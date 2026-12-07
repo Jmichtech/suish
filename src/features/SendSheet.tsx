@@ -1,0 +1,208 @@
+import { useMemo, useState } from "react";
+import { useCurrentClient, useCurrentNetwork, useDAppKit } from "@mysten/dapp-kit-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
+import { isValidSuiAddress, normalizeSuiAddress, parseToUnits } from "@mysten/sui/utils";
+import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { Sheet } from "../components/Sheet";
+import { TokenIcon } from "../components/TokenIcon";
+import { formatAmount, shortAddress } from "../lib/format";
+import { SUI_TYPE, type TokenHolding } from "../hooks/usePortfolio";
+
+function looksLikeName(input: string) {
+  const v = input.trim().toLowerCase();
+  return v.endsWith(".sui") || v.startsWith("@");
+}
+
+function useRecipient(input: string) {
+  const client = useCurrentClient();
+  const network = useCurrentNetwork();
+  const value = input.trim();
+
+  return useQuery({
+    queryKey: ["resolve-recipient", network, value],
+    enabled: value.length > 0,
+    staleTime: 60_000,
+    queryFn: async (): Promise<{ address: string | null; name?: string }> => {
+      if (isValidSuiAddress(value)) return { address: normalizeSuiAddress(value) };
+      if (!looksLikeName(value)) return { address: null };
+      const { address } = await client.core.resolveNameServiceAddress({ name: value });
+      return { address, name: value };
+    },
+  });
+}
+
+export function SendSheet({
+  open,
+  onClose,
+  holdings,
+  initialCoinType,
+}: {
+  open: boolean;
+  onClose: () => void;
+  holdings: TokenHolding[];
+  initialCoinType?: string;
+}) {
+  const dAppKit = useDAppKit();
+  const queryClient = useQueryClient();
+  const [coinType, setCoinType] = useState(initialCoinType ?? SUI_TYPE);
+  const [to, setTo] = useState("");
+  const [amount, setAmount] = useState("");
+  const [status, setStatus] = useState<{ kind: "idle" | "pending" | "done" | "error"; msg?: string; digest?: string }>({ kind: "idle" });
+
+  const token = holdings.find((h) => h.coinType === coinType) ?? holdings[0];
+  const recipient = useRecipient(to);
+
+  const amountError = useMemo(() => {
+    if (!amount || !token) return null;
+    const n = Number(amount);
+    if (!Number.isFinite(n) || n <= 0) return "Enter a valid amount";
+    if (n > token.amount) return "Not enough balance";
+    // Keep a little SUI back for gas.
+    if (token.coinType === SUI_TYPE && n > token.amount - 0.01) return "Leave ~0.01 SUI for gas";
+    return null;
+  }, [amount, token]);
+
+  const canSend = !!token && !!recipient.data?.address && !!amount && !amountError && status.kind !== "pending";
+
+  function setMax() {
+    if (!token) return;
+    const max = token.coinType === SUI_TYPE ? Math.max(0, token.amount - 0.02) : token.amount;
+    setAmount(String(Number(max.toFixed(Math.min(token.decimals, 9)))));
+  }
+
+  async function send() {
+    if (!canSend || !token || !recipient.data?.address) return;
+    setStatus({ kind: "pending" });
+    try {
+      const tx = new Transaction();
+      const balance = parseToUnits(amount, token.decimals);
+      tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
+      const result = await dAppKit.signAndExecuteTransaction({ transaction: tx });
+      if (result.$kind === "FailedTransaction") {
+        throw new Error("Transaction failed on-chain");
+      }
+      setStatus({ kind: "done", digest: result.Transaction.digest });
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+    } catch (e) {
+      setStatus({ kind: "error", msg: e instanceof Error ? e.message : "Something went wrong" });
+    }
+  }
+
+  function close() {
+    setStatus({ kind: "idle" });
+    setAmount("");
+    setTo("");
+    onClose();
+  }
+
+  if (status.kind === "done") {
+    return (
+      <Sheet open={open} title="Sent" onClose={close}>
+        <div className="flex flex-col items-center gap-3 py-4 text-center">
+          <CheckCircle2 className="h-14 w-14 text-success" />
+          <p className="text-lg font-semibold">
+            {amount} {token?.symbol} on its way
+          </p>
+          <a
+            className="text-sm text-primary underline"
+            href={`https://suiscan.xyz/mainnet/tx/${status.digest}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View on Suiscan
+          </a>
+          <button onClick={close} className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+            Done
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
+
+  return (
+    <Sheet open={open} title="Send" onClose={close}>
+      <div className="space-y-4">
+        <label className="block">
+          <span className="mb-1.5 block text-sm text-muted-foreground">Token</span>
+          <div className="flex items-center gap-3 rounded-xl border bg-background/50 px-3 py-2">
+            {token && <TokenIcon src={token.iconUrl} symbol={token.symbol} size={28} />}
+            <select
+              value={coinType}
+              onChange={(e) => setCoinType(e.target.value)}
+              className="w-full bg-transparent py-1 outline-none"
+            >
+              {holdings.map((h) => (
+                <option key={h.coinType} value={h.coinType} className="bg-card">
+                  {h.symbol} — {formatAmount(h.amount)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block text-sm text-muted-foreground">To</span>
+          <input
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            placeholder="0x… address or name.sui"
+            className="w-full rounded-xl border bg-background/50 px-3 py-3 font-mono text-sm outline-none focus:border-primary"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <div className="mt-1.5 min-h-5 text-xs">
+            {to && recipient.isFetching && <span className="text-muted-foreground">Looking up…</span>}
+            {to && !recipient.isFetching && recipient.data?.address && recipient.data.name && (
+              <span className="text-success">✓ {recipient.data.name} → {shortAddress(recipient.data.address)}</span>
+            )}
+            {to && !recipient.isFetching && recipient.data && !recipient.data.address && (
+              <span className="text-destructive-foreground">Not a valid address or SuiNS name</span>
+            )}
+          </div>
+        </label>
+
+        <label className="block">
+          <div className="mb-1.5 flex justify-between text-sm text-muted-foreground">
+            <span>Amount</span>
+            {token && (
+              <button type="button" onClick={setMax} className="text-primary">
+                Max: {formatAmount(token.amount)}
+              </button>
+            )}
+          </div>
+          <input
+            type="number"
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.0"
+            className="w-full rounded-xl border bg-background/50 px-3 py-3 text-2xl font-semibold outline-none focus:border-primary"
+          />
+          {token?.priceUsd != null && amount && !amountError && (
+            <p className="mt-1.5 text-xs text-muted-foreground">
+              ≈ ${(Number(amount) * token.priceUsd).toFixed(2)}
+            </p>
+          )}
+          {amountError && <p className="mt-1.5 text-xs text-destructive-foreground">{amountError}</p>}
+        </label>
+
+        {status.kind === "error" && (
+          <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {status.msg}
+          </div>
+        )}
+
+        <button
+          disabled={!canSend}
+          onClick={send}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
+        >
+          {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
+          {status.kind === "pending" ? "Confirm in your wallet…" : "Send"}
+        </button>
+      </div>
+    </Sheet>
+  );
+}

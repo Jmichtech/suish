@@ -1,0 +1,29 @@
+# Suish — swish your Sui
+
+One app for everything on Sui: hold, send, swap, trade perps, earn and play. Built for CLAY Hackathon III (Lofi the Yeti × Sui).
+
+## Features
+
+| Status | Feature |
+|---|---|
+| ✅ | Connect any Sui wallet (Slush, Suiet, etc. — Slush supports Google sign-in) |
+| ✅ | Portfolio: all token balances with live USD prices |
+| ✅ | Send to an address or a SuiNS name (`name.sui`) |
+| ✅ | Receive with QR code |
+| 🔜 | Swap at the best price across Sui DEXs (7K aggregator), limit orders, DCA |
+| 🔜 | Perps trading (Bluefin) |
+| 🔜 | Earn: SUI staking and liquid staking |
+| 🔜 | Ask Yeti — AI that builds and explains transactions |
+| 🔜 | Yeti Predicts (DeepBook Predict) |
+| 🔜 | Lofi Run mini-game |
+
+## Stack
+
+React + Vite + TypeScript, Tailwind CSS, `@mysten/dapp-kit-react`, `@mysten/sui` (gRPC), `@bluefin-exchange/bluefin7k-aggregator-sdk`.
+
+## Run locally
+
+```bash
+pnpm install
+pnpm dev
+```
