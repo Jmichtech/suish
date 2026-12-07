@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useCurrentClient, useCurrentNetwork, useDAppKit } from "@mysten/dapp-kit-react";
+import { useWallet } from "../wallet/WalletProvider";
+import { useNetwork, explorerTxUrl } from "../wallet/network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
 import { isValidSuiAddress, normalizeSuiAddress, parseToUnits } from "@mysten/sui/utils";
@@ -15,8 +16,7 @@ function looksLikeName(input: string) {
 }
 
 function useRecipient(input: string) {
-  const client = useCurrentClient();
-  const network = useCurrentNetwork();
+  const { client, network } = useNetwork();
   const value = input.trim();
 
   return useQuery({
@@ -43,7 +43,8 @@ export function SendSheet({
   holdings: TokenHolding[];
   initialCoinType?: string;
 }) {
-  const dAppKit = useDAppKit();
+  const wallet = useWallet();
+  const { network } = useNetwork();
   const queryClient = useQueryClient();
   const [coinType, setCoinType] = useState(initialCoinType ?? SUI_TYPE);
   const [to, setTo] = useState("");
@@ -78,11 +79,8 @@ export function SendSheet({
       const tx = new Transaction();
       const balance = parseToUnits(amount, token.decimals);
       tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
-      const result = await dAppKit.signAndExecuteTransaction({ transaction: tx });
-      if (result.$kind === "FailedTransaction") {
-        throw new Error("Transaction failed on-chain");
-      }
-      setStatus({ kind: "done", digest: result.Transaction.digest });
+      const { digest } = await wallet.signAndExecute(tx);
+      setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
       setStatus({ kind: "error", msg: e instanceof Error ? e.message : "Something went wrong" });
@@ -106,7 +104,7 @@ export function SendSheet({
           </p>
           <a
             className="text-sm text-primary underline"
-            href={`https://suiscan.xyz/mainnet/tx/${status.digest}`}
+            href={explorerTxUrl(network, status.digest ?? "")}
             target="_blank"
             rel="noreferrer"
           >
@@ -200,7 +198,7 @@ export function SendSheet({
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
         >
           {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
-          {status.kind === "pending" ? "Confirm in your wallet…" : "Send"}
+          {status.kind === "pending" ? "Sending…" : "Send"}
         </button>
       </div>
     </Sheet>

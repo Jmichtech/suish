@@ -1,0 +1,315 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { Transaction } from "@mysten/sui/transactions";
+import type { Keypair } from "@mysten/sui/cryptography";
+import { decryptJson, encryptJson, type EncryptedBlob } from "./crypto";
+import {
+  isValidMnemonic,
+  keypairFor,
+  keypairFromMnemonic,
+  keypairFromPrivateKey,
+  normalizeMnemonic,
+  randomId,
+  type VaultAccount,
+  type VaultData,
+} from "./keys";
+import { useNetwork } from "./network";
+
+const VAULT_KEY = "suish.vault.v1";
+const META_KEY = "suish.meta.v1";
+
+export interface AccountInfo {
+  id: string;
+  name: string;
+  address: string;
+  kind: VaultAccount["kind"];
+}
+
+interface Meta {
+  accounts: AccountInfo[];
+  activeId: string | null;
+  autoLockMinutes: number;
+}
+
+export type ImportSecret = { mnemonic: string } | { privateKey: string };
+export type WalletStatus = "empty" | "locked" | "unlocked";
+
+interface WalletCtx {
+  status: WalletStatus;
+  accounts: AccountInfo[];
+  active: AccountInfo | null;
+  autoLockMinutes: number;
+  createWallet: (password: string, mnemonic: string) => Promise<void>;
+  importWallet: (password: string, secret: ImportSecret) => Promise<void>;
+  unlock: (password: string) => Promise<boolean>;
+  lock: () => void;
+  addAccount: () => Promise<void>;
+  importAccount: (secret: ImportSecret, name?: string) => Promise<void>;
+  removeAccount: (id: string) => Promise<void>;
+  renameAccount: (id: string, name: string) => Promise<void>;
+  setActive: (id: string) => void;
+  setAutoLockMinutes: (m: number) => void;
+  revealMnemonic: (id: string, password: string) => Promise<string>;
+  exportPrivateKey: (id: string, password: string) => Promise<string>;
+  resetWallet: () => void;
+  signAndExecute: (tx: Transaction) => Promise<{ digest: string }>;
+}
+
+const Ctx = createContext<WalletCtx | null>(null);
+
+function loadMeta(): Meta {
+  try {
+    const raw = localStorage.getItem(META_KEY);
+    if (raw) return { autoLockMinutes: 15, ...JSON.parse(raw) };
+  } catch {
+    /* fall through */
+  }
+  return { accounts: [], activeId: null, autoLockMinutes: 15 };
+}
+
+function loadVault(): EncryptedBlob | null {
+  try {
+    const raw = localStorage.getItem(VAULT_KEY);
+    return raw ? (JSON.parse(raw) as EncryptedBlob) : null;
+  } catch {
+    return null;
+  }
+}
+
+function describe(data: VaultData): AccountInfo[] {
+  return data.accounts.map((a) => ({
+    id: a.id,
+    name: a.name,
+    kind: a.kind,
+    address: keypairFor(a, data).toSuiAddress(),
+  }));
+}
+
+/** Build a vault entry (and maybe a new mnemonic) from user input. */
+function entryFromSecret(data: VaultData, secret: ImportSecret, name: string): VaultAccount {
+  if ("mnemonic" in secret) {
+    const phrase = normalizeMnemonic(secret.mnemonic);
+    if (!isValidMnemonic(phrase)) throw new Error("That recovery phrase isn't valid");
+    const existing = Object.entries(data.mnemonics).find(([, p]) => p === phrase)?.[0];
+    const mnemonicId = existing ?? randomId();
+    data.mnemonics[mnemonicId] = phrase;
+    const used = data.accounts.filter((a) => a.kind === "mnemonic" && a.mnemonicId === mnemonicId).map((a) => (a.kind === "mnemonic" ? a.index : -1));
+    const index = used.length ? Math.max(...used) + 1 : 0;
+    return { id: randomId(), name, kind: "mnemonic", mnemonicId, index };
+  }
+  const kp = keypairFromPrivateKey(secret.privateKey); // throws if invalid
+  if (data.accounts.some((a) => a.kind === "privateKey" && keypairFromPrivateKey(a.privateKey).toSuiAddress() === kp.toSuiAddress())) {
+    throw new Error("This account is already in your wallet");
+  }
+  return { id: randomId(), name, kind: "privateKey", privateKey: secret.privateKey.trim() };
+}
+
+export function WalletProvider({ children }: { children: ReactNode }) {
+  const { client } = useNetwork();
+  const [meta, setMeta] = useState<Meta>(loadMeta);
+  const [status, setStatus] = useState<WalletStatus>(() => (loadVault() ? "locked" : "empty"));
+  // Secrets live only in memory while unlocked.
+  const session = useRef<{ data: VaultData; password: string } | null>(null);
+
+  const saveMeta = useCallback((next: Meta) => {
+    localStorage.setItem(META_KEY, JSON.stringify(next));
+    setMeta(next);
+  }, []);
+
+  const persist = useCallback(
+    async (data: VaultData, password: string, activeId?: string | null) => {
+      const blob = await encryptJson(data, password);
+      localStorage.setItem(VAULT_KEY, JSON.stringify(blob));
+      session.current = { data, password };
+      const accounts = describe(data);
+      const current = activeId ?? meta.activeId;
+      saveMeta({
+        ...meta,
+        accounts,
+        activeId: accounts.some((a) => a.id === current) ? current : (accounts[0]?.id ?? null),
+      });
+    },
+    [meta, saveMeta],
+  );
+
+  const lock = useCallback(() => {
+    session.current = null;
+    setStatus(loadVault() ? "locked" : "empty");
+  }, []);
+
+  // Auto-lock after inactivity.
+  useEffect(() => {
+    if (status !== "unlocked" || meta.autoLockMinutes <= 0) return;
+    let timer = window.setTimeout(lock, meta.autoLockMinutes * 60_000);
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(lock, meta.autoLockMinutes * 60_000);
+    };
+    const events = ["pointerdown", "keydown", "scroll"];
+    events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, reset));
+    };
+  }, [status, meta.autoLockMinutes, lock]);
+
+  const requireSession = () => {
+    if (!session.current) throw new Error("Wallet is locked");
+    return session.current;
+  };
+
+  const verifyPassword = async (password: string): Promise<VaultData> => {
+    const blob = loadVault();
+    if (!blob) throw new Error("No wallet found");
+    try {
+      return await decryptJson<VaultData>(blob, password);
+    } catch {
+      throw new Error("Wrong password");
+    }
+  };
+
+  const value = useMemo<WalletCtx>(() => {
+    const active = meta.accounts.find((a) => a.id === meta.activeId) ?? meta.accounts[0] ?? null;
+
+    const keypairOf = (id: string): Keypair => {
+      const { data } = requireSession();
+      const acct = data.accounts.find((a) => a.id === id);
+      if (!acct) throw new Error("Account not found");
+      return keypairFor(acct, data);
+    };
+
+    return {
+      status,
+      accounts: meta.accounts,
+      active,
+      autoLockMinutes: meta.autoLockMinutes,
+
+      async createWallet(password, mnemonic) {
+        const data: VaultData = { mnemonics: {}, accounts: [] };
+        data.accounts.push(entryFromSecret(data, { mnemonic }, "Account 1"));
+        await persist(data, password, data.accounts[0].id);
+        setStatus("unlocked");
+      },
+
+      async importWallet(password, secret) {
+        const data: VaultData = { mnemonics: {}, accounts: [] };
+        data.accounts.push(entryFromSecret(data, secret, "Account 1"));
+        await persist(data, password, data.accounts[0].id);
+        setStatus("unlocked");
+      },
+
+      async unlock(password) {
+        try {
+          const data = await verifyPassword(password);
+          session.current = { data, password };
+          saveMeta({ ...meta, accounts: describe(data) });
+          setStatus("unlocked");
+          return true;
+        } catch {
+          return false;
+        }
+      },
+
+      lock,
+
+      async addAccount() {
+        const { data, password } = requireSession();
+        const mnemonicId = Object.keys(data.mnemonics)[0];
+        const next: VaultData = structuredClone(data);
+        const name = `Account ${next.accounts.length + 1}`;
+        let entry: VaultAccount;
+        if (mnemonicId) {
+          entry = entryFromSecret(next, { mnemonic: next.mnemonics[mnemonicId] }, name);
+        } else {
+          // Imported-key-only wallet: start a fresh phrase for new accounts.
+          const { newMnemonic } = await import("./keys");
+          entry = entryFromSecret(next, { mnemonic: newMnemonic() }, name);
+        }
+        next.accounts.push(entry);
+        await persist(next, password, entry.id);
+      },
+
+      async importAccount(secret, name) {
+        const { data, password } = requireSession();
+        const next: VaultData = structuredClone(data);
+        const entry = entryFromSecret(next, secret, name || `Imported ${next.accounts.length + 1}`);
+        const addr = keypairFor(entry, next).toSuiAddress();
+        if (describe(data).some((a) => a.address === addr)) throw new Error("This account is already in your wallet");
+        next.accounts.push(entry);
+        await persist(next, password, entry.id);
+      },
+
+      async removeAccount(id) {
+        const { data, password } = requireSession();
+        const next: VaultData = structuredClone(data);
+        next.accounts = next.accounts.filter((a) => a.id !== id);
+        if (next.accounts.length === 0) throw new Error("You can't remove your only account. Use Reset wallet instead.");
+        // Drop recovery phrases no account uses any more.
+        const used = new Set(next.accounts.flatMap((a) => (a.kind === "mnemonic" ? [a.mnemonicId] : [])));
+        for (const mid of Object.keys(next.mnemonics)) if (!used.has(mid)) delete next.mnemonics[mid];
+        await persist(next, password);
+      },
+
+      async renameAccount(id, name) {
+        const { data, password } = requireSession();
+        const next: VaultData = structuredClone(data);
+        const acct = next.accounts.find((a) => a.id === id);
+        if (acct) acct.name = name.trim() || acct.name;
+        await persist(next, password);
+      },
+
+      setActive(id) {
+        saveMeta({ ...meta, activeId: id });
+      },
+
+      setAutoLockMinutes(m) {
+        saveMeta({ ...meta, autoLockMinutes: m });
+      },
+
+      async revealMnemonic(id, password) {
+        const data = await verifyPassword(password);
+        const acct = data.accounts.find((a) => a.id === id);
+        if (!acct || acct.kind !== "mnemonic") throw new Error("This account was imported with a private key and has no recovery phrase");
+        return data.mnemonics[acct.mnemonicId];
+      },
+
+      async exportPrivateKey(id, password) {
+        const data = await verifyPassword(password);
+        const acct = data.accounts.find((a) => a.id === id);
+        if (!acct) throw new Error("Account not found");
+        return acct.kind === "privateKey" ? acct.privateKey : keypairFor(acct, data).getSecretKey();
+      },
+
+      resetWallet() {
+        localStorage.removeItem(VAULT_KEY);
+        localStorage.removeItem(META_KEY);
+        session.current = null;
+        setMeta({ accounts: [], activeId: null, autoLockMinutes: 15 });
+        setStatus("empty");
+      },
+
+      async signAndExecute(tx) {
+        if (!active) throw new Error("No account selected");
+        const signer = keypairOf(active.id);
+        tx.setSenderIfNotSet(signer.toSuiAddress());
+        const result = await signer.signAndExecuteTransaction({ transaction: tx, client });
+        if (result.$kind === "FailedTransaction") {
+          throw new Error("Transaction failed on-chain");
+        }
+        await client.core.waitForTransaction({ digest: result.Transaction.digest }).catch(() => undefined);
+        return { digest: result.Transaction.digest };
+      },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, status, persist, lock, saveMeta, client]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useWallet() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useWallet must be used inside WalletProvider");
+  return v;
+}
+
+/** Re-export so screens can derive an address without unlocking. */
+export { keypairFromMnemonic };

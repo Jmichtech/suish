@@ -6,7 +6,7 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 
 | Status | Feature |
 |---|---|
-| ✅ | Connect any Sui wallet (Slush, Suiet, etc. — Slush supports Google sign-in) |
+| ✅ | Built-in self-custody wallet: create, import (phrase or private key), multiple accounts, export keys, password lock + auto-lock |
 | ✅ | Portfolio: all token balances with live USD prices |
 | ✅ | Send to an address or a SuiNS name (`name.sui`) |
 | ✅ | Receive with QR code |

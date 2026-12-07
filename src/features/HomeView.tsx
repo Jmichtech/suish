@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useCurrentAccount, useCurrentClient, useCurrentNetwork } from "@mysten/dapp-kit-react";
+import { useWallet } from "../wallet/WalletProvider";
+import { useNetwork } from "../wallet/network";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Copy, Loader2, RefreshCw } from "lucide-react";
 import { usePortfolio } from "../hooks/usePortfolio";
@@ -10,8 +11,7 @@ import { ReceiveSheet } from "./ReceiveSheet";
 import type { Tab } from "../App";
 
 function useSuiNsName(address?: string) {
-  const client = useCurrentClient();
-  const network = useCurrentNetwork();
+  const { client, network } = useNetwork();
   return useQuery({
     queryKey: ["suins-name", network, address],
     enabled: !!address,
@@ -29,8 +29,8 @@ function useSuiNsName(address?: string) {
 }
 
 export function HomeView({ goTo }: { goTo: (tab: Tab) => void }) {
-  const account = useCurrentAccount();
-  const network = useCurrentNetwork();
+  const { active: account } = useWallet();
+  const { network } = useNetwork();
   const portfolio = usePortfolio();
   const suins = useSuiNsName(account?.address);
   const [sheet, setSheet] = useState<"send" | "receive" | null>(null);

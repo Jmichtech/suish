@@ -1,4 +1,5 @@
-import { useCurrentAccount, useCurrentClient, useCurrentNetwork } from "@mysten/dapp-kit-react";
+import { useWallet } from "../wallet/WalletProvider";
+import { useNetwork } from "../wallet/network";
 import { useQuery } from "@tanstack/react-query";
 import { normalizeStructTag } from "@mysten/sui/utils";
 import { getTokenPrices } from "@bluefin-exchange/bluefin7k-aggregator-sdk";
@@ -34,9 +35,8 @@ async function fetchPrices(coinTypes: string[]): Promise<Record<string, number>>
 }
 
 export function usePortfolio() {
-  const account = useCurrentAccount();
-  const client = useCurrentClient();
-  const network = useCurrentNetwork();
+  const { active: account } = useWallet();
+  const { client, network } = useNetwork();
 
   return useQuery({
     queryKey: ["portfolio", network, account?.address],
