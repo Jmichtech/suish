@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ArrowLeftRight, CandlestickChart, Gamepad2, Home, LayoutGrid, Lock, MessageCircle, Settings, Sprout, Target } from "lucide-react";
 import { Logo } from "./components/Logo";
+import { Snowfall } from "./components/Snowfall";
 import { HomeView } from "./features/HomeView";
 import { ComingSoon } from "./features/ComingSoon";
 import { SwapView } from "./features/swap/SwapView";
@@ -26,7 +27,7 @@ const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
 ];
 
 function readTab(): Tab {
-  const t = window.location.hash.replace("#", "") as Tab;
+  const t = window.location.hash.replace("#", "").split("?")[0] as Tab;
   return [...NAV.map((n) => n.id), "settings"].includes(t) ? t : "home";
 }
 
@@ -51,15 +52,17 @@ function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const goTo = (t: Tab) => {
+  // Accepts a tab, optionally with params, e.g. "swap?from=…&to=…".
+  const goTo = (t: Tab | string) => {
     window.location.hash = t;
-    setTab(t);
+    setTab(t.split("?")[0] as Tab);
   };
 
   const unlocked = wallet.status === "unlocked";
 
   return (
     <div className="min-h-screen pb-24">
+      <Snowfall />
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-2 px-4">
           <button onClick={() => goTo("home")}>

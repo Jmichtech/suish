@@ -11,7 +11,7 @@ import { useTokenInfos, type TokenInfo } from "../../hooks/useTokenInfo";
 import { TokenIcon } from "../../components/TokenIcon";
 import { Sheet } from "../../components/Sheet";
 import { TokenPicker } from "./TokenPicker";
-import { USDC_TYPE } from "../../lib/tokens";
+import { USDC_TYPE, isCoinType } from "../../lib/tokens";
 import { formatAmount, formatUsd, toDecimal } from "../../lib/format";
 
 const GAS_BUFFER_SUI = 0.05;
@@ -66,8 +66,14 @@ export function SwapView() {
   const portfolio = usePortfolio();
   const holdings = network === "mainnet" ? (portfolio.data ?? []) : [];
 
-  const [fromType, setFromType] = useState(SUI_TYPE);
-  const [toType, setToType] = useState(USDC_TYPE);
+  // Optional pre-selected pair from the URL, e.g. #swap?from=…&to=…
+  const [initial] = useState(() => {
+    const params = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    const valid = (t: string | null) => (t && isCoinType(t) ? normalizeStructTag(t) : null);
+    return { from: valid(params.get("from")) ?? SUI_TYPE, to: valid(params.get("to")) ?? USDC_TYPE };
+  });
+  const [fromType, setFromType] = useState(initial.from);
+  const [toType, setToType] = useState(initial.to === initial.from ? USDC_TYPE : initial.to);
   const [amount, setAmount] = useState("");
   const [slippage, setSlippage] = useState(0.005);
   const [picker, setPicker] = useState<"from" | "to" | null>(null);

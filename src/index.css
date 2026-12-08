@@ -53,3 +53,20 @@ input[type="number"]::-webkit-inner-spin-button {
 input[type="number"] {
   -moz-appearance: textfield;
 }
+
+/* Snowfall */
+@keyframes suish-fall {
+  to {
+    transform: translate3d(var(--drift, 0px), 105vh, 0);
+  }
+}
+.suish-flake {
+  animation-name: suish-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+/* Keep page content above the snow (header and nav are already positioned). */
+#root > div > main {
+  position: relative;
+  z-index: 1;
+}

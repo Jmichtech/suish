@@ -7,7 +7,9 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 | Status | Feature |
 |---|---|
 | ✅ | Built-in self-custody wallet: create, import (phrase or private key), multiple accounts, export keys, password lock + auto-lock |
-| ✅ | Portfolio: all token balances with live USD prices |
+| ✅ | Portfolio: net worth (wallet + staked + perps), allocation bar, token details, hide small balances, unverified-token filter, privacy toggle |
+| ✅ | Activity feed: sends, receives, swaps and staking with amounts |
+| ✅ | $LOFI spotlight with one-tap buy, icy Yeti theme |
 | ✅ | Send to an address or a SuiNS name (`name.sui`) |
 | ✅ | Receive with QR code |
 | ✅ | Swap at the best price across Sui DEXs (7K aggregator): token search, custom coin types, slippage, price impact, route |
