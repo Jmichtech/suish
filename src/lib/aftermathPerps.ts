@@ -1,6 +1,7 @@
-import { Aftermath, PerpetualsOrderSide, type PerpetualsAccount, type PerpetualsAccountCap, type PerpetualsMarket, type PerpetualsPosition } from "aftermath-ts-sdk";
+import { Aftermath, AftermathApi, PerpetualsOrderSide, type ConfigAddresses, type PerpetualsAccount, type PerpetualsAccountCap, type PerpetualsMarket, type PerpetualsPosition } from "aftermath-ts-sdk";
 import type { Transaction } from "@mysten/sui/transactions";
 import { USDC_TYPE } from "./tokens";
+import { getClient } from "../wallet/network";
 
 export type { PerpetualsAccount, PerpetualsMarket, PerpetualsPosition };
 export { PerpetualsOrderSide };
@@ -10,10 +11,18 @@ export const USDC_DECIMALS = 6;
 export const SLIPPAGE = 0.01;
 
 // Aftermath's API is reached through a same-origin proxy (see vercel.json / vite.config.mts).
+// We hand the SDK a gRPC-only AftermathApi: its default setup also builds a JSON-RPC client,
+// which current @mysten/sui no longer supports (and perps never needs).
 let sdkPromise: Promise<Aftermath> | null = null;
 function getSdk(): Promise<Aftermath> {
   if (!sdkPromise) {
-    sdkPromise = Aftermath.create({ network: "MAINNET", baseUrl: `${window.location.origin}/af` });
+    sdkPromise = (async () => {
+      const baseUrl = `${window.location.origin}/af`;
+      const res = await fetch(`${baseUrl}/api/addresses`);
+      if (!res.ok) throw new Error("Couldn't reach Aftermath");
+      const addresses = (await res.json()) as ConfigAddresses;
+      return Aftermath.create({ network: "MAINNET", baseUrl, api: new AftermathApi(getClient("mainnet"), addresses) });
+    })();
     sdkPromise.catch(() => (sdkPromise = null));
   }
   return sdkPromise;
