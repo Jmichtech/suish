@@ -10,11 +10,12 @@
   },
   "dependencies": {
     "@bluefin-exchange/bluefin7k-aggregator-sdk": "^7.7.0",
-    "@bluefin-exchange/pro-sdk": "^2.5.0",
+    "@mysten/deepbook-v3": "^3.1.2",
     "@mysten/sui": "^3.1.1",
     "@pythnetwork/pyth-sui-js": "^4.0.0",
     "@scure/bip39": "^2.4.0",
     "@tanstack/react-query": "^5.101.4",
+    "aftermath-ts-sdk": "^6.7.0",
     "buffer": "^6.0.3",
     "lucide-react": "^1.31.0",
     "qrcode.react": "^4.2.0",
@@ -30,14 +31,5 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.4"
-  },
-  "pnpm": {
-    "packageExtensions": {
-      "@firefly-exchange/library-sui": {
-        "dependencies": {
-          "@noble/curves": "^1.9.0"
-        }
-      }
-    }
   }
 }

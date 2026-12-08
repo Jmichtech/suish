@@ -1,7 +1,8 @@
 {
   "rewrites": [
-    { "source": "/bf/auth/:path*", "destination": "https://auth.api.sui-prod.bluefin.io/:path*" },
-    { "source": "/bf/api/:path*", "destination": "https://api.sui-prod.bluefin.io/:path*" },
-    { "source": "/bf/trade/:path*", "destination": "https://trade.api.sui-prod.bluefin.io/:path*" }
+    {
+      "source": "/af/:path*",
+      "destination": "https://aftermath.finance/:path*"
+    }
   ]
 }

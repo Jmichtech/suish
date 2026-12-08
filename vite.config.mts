@@ -5,12 +5,10 @@ import tailwindcss from "@tailwindcss/vite";
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // Same proxy as vercel.json, so Bluefin works in local dev too (its API blocks cross-origin browser calls).
+  // Same proxy as vercel.json, so Aftermath's API works in local dev too.
   server: {
     proxy: {
-      "/bf/auth": { target: "https://auth.api.sui-prod.bluefin.io", changeOrigin: true, rewrite: (p) => p.replace(/^\/bf\/auth/, "") },
-      "/bf/api": { target: "https://api.sui-prod.bluefin.io", changeOrigin: true, rewrite: (p) => p.replace(/^\/bf\/api/, "") },
-      "/bf/trade": { target: "https://trade.api.sui-prod.bluefin.io", changeOrigin: true, rewrite: (p) => p.replace(/^\/bf\/trade/, "") },
+      "/af": { target: "https://aftermath.finance", changeOrigin: true, rewrite: (p) => p.replace(/^\/af/, "") },
     },
   },
   resolve: {
