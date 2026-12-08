@@ -4,6 +4,7 @@ import { Logo } from "./components/Logo";
 import { HomeView } from "./features/HomeView";
 import { ComingSoon } from "./features/ComingSoon";
 import { SwapView } from "./features/swap/SwapView";
+import { EarnView } from "./features/earn/EarnView";
 import { useWallet } from "./wallet/WalletProvider";
 import { useNetwork } from "./wallet/network";
 import { Onboarding } from "./wallet/ui/Onboarding";
@@ -88,7 +89,7 @@ function App() {
         ) : tab === "trade" ? (
           <ComingSoon icon={<CandlestickChart />} title="Perps" blurb="Long or short SUI, BTC, ETH and more with leverage, powered by Bluefin." />
         ) : tab === "earn" ? (
-          <ComingSoon icon={<Sprout />} title="Earn" blurb="Stake SUI or go liquid with afSUI and haSUI — earn while you hold." />
+          <EarnView />
         ) : tab === "settings" ? (
           <SettingsView />
         ) : (

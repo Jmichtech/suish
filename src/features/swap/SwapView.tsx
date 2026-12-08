@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
-import { Config, buildTx, getQuote, getTokenPrices, isSuiTransaction } from "@bluefin-exchange/bluefin7k-aggregator-sdk";
+import { getTokenPrices } from "@bluefin-exchange/bluefin7k-aggregator-sdk";
+import { buildSwapTx, friendlySwapError, getQuote } from "../../lib/swapExec";
 import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, Loader2, Route, Settings2 } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl, getClient, useNetwork } from "../../wallet/network";
+import { explorerTxUrl, useNetwork } from "../../wallet/network";
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
 import { useTokenInfos, type TokenInfo } from "../../hooks/useTokenInfo";
 import { TokenIcon } from "../../components/TokenIcon";
@@ -12,9 +13,6 @@ import { Sheet } from "../../components/Sheet";
 import { TokenPicker } from "./TokenPicker";
 import { USDC_TYPE } from "../../lib/tokens";
 import { formatAmount, formatUsd, toDecimal } from "../../lib/format";
-
-// The aggregator only supports mainnet.
-Config.setSuiClient(getClient("mainnet"));
 
 const GAS_BUFFER_SUI = 0.05;
 const SLIPPAGE_PRESETS = [0.001, 0.005, 0.01];
@@ -163,19 +161,12 @@ export function SwapView() {
     if (!canSwap || !q || !wallet.active) return;
     setStatus({ kind: "pending" });
     try {
-      const { tx } = await buildTx({
-        quoteResponse: q,
-        accountAddress: wallet.active.address,
-        slippage,
-        commission: { partner: wallet.active.address, commissionBps: 0 },
-      });
-      if (!isSuiTransaction(tx)) throw new Error("This route isn't supported yet — try a different amount");
+      const tx = await buildSwapTx(q, wallet.active.address, slippage);
       const { digest } = await wallet.signAndExecute(tx);
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Swap failed";
-      setStatus({ kind: "error", msg: /slippage|MoveAbort/i.test(msg) ? "Price moved too much. Try again or raise slippage." : msg });
+      setStatus({ kind: "error", msg: friendlySwapError(e) });
     }
   }
 
