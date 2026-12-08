@@ -7,6 +7,7 @@ import {
   keypairFor,
   keypairFromMnemonic,
   keypairFromPrivateKey,
+  newMnemonic,
   normalizeMnemonic,
   randomId,
   type VaultAccount,
@@ -221,7 +222,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           entry = entryFromSecret(next, { mnemonic: next.mnemonics[mnemonicId] }, name);
         } else {
           // Imported-key-only wallet: start a fresh phrase for new accounts.
-          const { newMnemonic } = await import("./keys");
           entry = entryFromSecret(next, { mnemonic: newMnemonic() }, name);
         }
         next.accounts.push(entry);

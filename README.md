@@ -10,7 +10,8 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 | ✅ | Portfolio: all token balances with live USD prices |
 | ✅ | Send to an address or a SuiNS name (`name.sui`) |
 | ✅ | Receive with QR code |
-| 🔜 | Swap at the best price across Sui DEXs (7K aggregator), limit orders, DCA |
+| ✅ | Swap at the best price across Sui DEXs (7K aggregator): token search, custom coin types, slippage, price impact, route |
+| 🔜 | Limit orders and DCA |
 | 🔜 | Perps trading (Bluefin) |
 | 🔜 | Earn: SUI staking and liquid staking |
 | 🔜 | Ask Yeti — AI that builds and explains transactions |

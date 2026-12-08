@@ -3,6 +3,7 @@ import { ArrowLeftRight, CandlestickChart, Gamepad2, Home, LayoutGrid, Lock, Mes
 import { Logo } from "./components/Logo";
 import { HomeView } from "./features/HomeView";
 import { ComingSoon } from "./features/ComingSoon";
+import { SwapView } from "./features/swap/SwapView";
 import { useWallet } from "./wallet/WalletProvider";
 import { useNetwork } from "./wallet/network";
 import { Onboarding } from "./wallet/ui/Onboarding";
@@ -83,7 +84,7 @@ function App() {
         ) : tab === "home" ? (
           <HomeView goTo={goTo} />
         ) : tab === "swap" ? (
-          <ComingSoon icon={<ArrowLeftRight />} title="Swap" blurb="Best-price swaps across every Sui DEX, plus limit orders and DCA." />
+          <SwapView />
         ) : tab === "trade" ? (
           <ComingSoon icon={<CandlestickChart />} title="Perps" blurb="Long or short SUI, BTC, ETH and more with leverage, powered by Bluefin." />
         ) : tab === "earn" ? (
