@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@bluefin-exchange/bluefin7k-aggregator-sdk": "^7.7.0",
+    "@bluefin-exchange/pro-sdk": "^2.5.0",
     "@mysten/sui": "^3.1.1",
     "@pythnetwork/pyth-sui-js": "^4.0.0",
     "@scure/bip39": "^2.4.0",
@@ -29,5 +30,14 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.4"
+  },
+  "pnpm": {
+    "packageExtensions": {
+      "@firefly-exchange/library-sui": {
+        "dependencies": {
+          "@noble/curves": "^1.9.0"
+        }
+      }
+    }
   }
 }

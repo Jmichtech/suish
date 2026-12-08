@@ -12,7 +12,7 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 | ✅ | Receive with QR code |
 | ✅ | Swap at the best price across Sui DEXs (7K aggregator): token search, custom coin types, slippage, price impact, route |
 | 🔜 | Limit orders and DCA |
-| 🔜 | Perps trading (Bluefin) |
+| ✅ | Perps trading (Bluefin Pro): markets, long/short with leverage, market & limit orders, positions with PnL, close, open orders, USDC deposit/withdraw |
 | ✅ | Earn: native SUI staking with validator picker + est. APY, unstake; liquid staking into afSUI, haSUI, vSUI, sSUI, stSUI |
 | 🔜 | Ask Yeti — AI that builds and explains transactions |
 | 🔜 | Yeti Predicts (DeepBook Predict) |

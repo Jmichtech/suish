@@ -53,6 +53,8 @@ interface WalletCtx {
   exportPrivateKey: (id: string, password: string) => Promise<string>;
   resetWallet: () => void;
   signAndExecute: (tx: Transaction) => Promise<{ digest: string }>;
+  /** The active account's keypair, for protocols that need to sign their own requests (e.g. perps). */
+  getActiveKeypair: () => Keypair;
 }
 
 const Ctx = createContext<WalletCtx | null>(null);
@@ -285,6 +287,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         session.current = null;
         setMeta({ accounts: [], activeId: null, autoLockMinutes: 15 });
         setStatus("empty");
+      },
+
+      getActiveKeypair() {
+        if (!active) throw new Error("No account selected");
+        return keypairOf(active.id);
       },
 
       async signAndExecute(tx) {

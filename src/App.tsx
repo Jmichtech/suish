@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { ArrowLeftRight, CandlestickChart, Gamepad2, Home, LayoutGrid, Lock, MessageCircle, Settings, Sprout, Target } from "lucide-react";
 import { Logo } from "./components/Logo";
 import { HomeView } from "./features/HomeView";
 import { ComingSoon } from "./features/ComingSoon";
 import { SwapView } from "./features/swap/SwapView";
 import { EarnView } from "./features/earn/EarnView";
+
+// Perps pulls in the Bluefin SDK, so load it only when the tab opens.
+const PerpsView = lazy(() => import("./features/perps/PerpsView").then((m) => ({ default: m.PerpsView })));
 import { useWallet } from "./wallet/WalletProvider";
 import { useNetwork } from "./wallet/network";
 import { Onboarding } from "./wallet/ui/Onboarding";
@@ -87,7 +90,9 @@ function App() {
         ) : tab === "swap" ? (
           <SwapView />
         ) : tab === "trade" ? (
-          <ComingSoon icon={<CandlestickChart />} title="Perps" blurb="Long or short SUI, BTC, ETH and more with leverage, powered by Bluefin." />
+          <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-card/60" />}>
+            <PerpsView />
+          </Suspense>
         ) : tab === "earn" ? (
           <EarnView />
         ) : tab === "settings" ? (

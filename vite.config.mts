@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     // Some Sui SDKs (Pyth) import Node's Buffer; use the browser polyfill.
-    alias: { "node:buffer": "buffer" },
+    alias: [
+      { find: "node:buffer", replacement: "buffer" },
+    ],
   },
 });
