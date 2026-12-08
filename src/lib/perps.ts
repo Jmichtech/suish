@@ -21,6 +21,13 @@ export function toE9(value: number, stepE9?: string): string {
 
 const mainnet = () => getClient("mainnet");
 
+// Bluefin's API doesn't accept cross-origin browser requests, so calls go through
+// same-origin proxy paths (see vercel.json / vite.config.mts).
+const hosts = () => {
+  const o = window.location.origin;
+  return { authHost: `${o}/bf/auth`, apiHost: `${o}/bf/api`, tradeHost: `${o}/bf/trade` };
+};
+
 // Read-only client for public market data (never logs in).
 let publicSdk: BluefinProSdk | null = null;
 export function getPublicSdk(): BluefinProSdk {
@@ -28,6 +35,7 @@ export function getPublicSdk(): BluefinProSdk {
     const throwaway = new Ed25519Keypair();
     publicSdk = new BluefinProSdk(new BluefinRequestSigner(makeSigner(throwaway, false)), "mainnet", mainnet(), {
       disableLoginPromptOnLogout: true,
+      ...hosts(),
     });
   }
   return publicSdk;
@@ -44,6 +52,7 @@ export function getTradingSdk(keypair: Keypair): Promise<BluefinProSdk> {
       const sdk = new BluefinProSdk(new BluefinRequestSigner(makeSigner(keypair, false)), "mainnet", mainnet(), {
         currentAccountAddress: address,
         disableLoginPromptOnLogout: true,
+        ...hosts(),
       });
       await sdk.initialize();
       return sdk;
