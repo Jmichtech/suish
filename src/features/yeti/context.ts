@@ -90,7 +90,7 @@ export function walletContext(inputs: {
 export type YetiAction =
   | { type: "swap"; from: string; to: string; amount?: string }
   | { type: "send"; token: string; to: string; amount?: string }
-  | { type: "open"; tab: "home" | "swap" | "trade" | "earn" };
+  | { type: "open"; tab: "home" | "swap" | "trade" | "earn" | "predict" };
 
 const ACTION_RE = /\[\[(swap|send|open)([^\]]*)\]\]/gi;
 
@@ -103,7 +103,7 @@ export function parseReply(reply: string): { text: string; actions: YetiAction[]
     const type = match[1].toLowerCase();
     if (type === "swap" && kv.from && kv.to) actions.push({ type: "swap", from: kv.from, to: kv.to, amount });
     else if (type === "send" && kv.token && kv.to) actions.push({ type: "send", token: kv.token, to: kv.to, amount });
-    else if (type === "open" && ["home", "swap", "trade", "earn"].includes(kv.tab)) actions.push({ type: "open", tab: kv.tab as "home" });
+    else if (type === "open" && ["home", "swap", "trade", "earn", "predict"].includes(kv.tab)) actions.push({ type: "open", tab: kv.tab as "home" });
   }
   const text = reply
     .replace(ACTION_RE, "")

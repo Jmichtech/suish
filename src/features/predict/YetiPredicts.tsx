@@ -1,0 +1,379 @@
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Loader2, Target, Trophy, Wallet, XCircle } from "lucide-react";
+import { useWallet } from "../../wallet/WalletProvider";
+import { explorerTxUrl, useNetwork } from "../../wallet/network";
+import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
+import { USDC_TYPE } from "../../lib/tokens";
+import { formatUsd } from "../../lib/format";
+import { swapLink } from "../HomeView";
+import { P, boardFor, friendlyPredictError, preflightText, loadBets, refreshBet, saveBets, tradeableMarkets, type Bet, type Side } from "../../lib/predict";
+
+const PRESETS = [2, 5, 10];
+
+function useNow(ms = 1000) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+const usdStrike = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+const cents = (p: number) => `${Math.round(p * 100)}¢`;
+
+export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
+  const wallet = useWallet();
+  const { network } = useNetwork();
+  const queryClient = useQueryClient();
+  const owner = wallet.active?.address ?? "";
+  const portfolio = usePortfolio();
+  const now = useNow();
+  const live = network === "mainnet";
+
+  const mode = useQuery({ queryKey: ["predict-mode"], enabled: live, staleTime: 5 * 60_000, queryFn: () => P().read.executionMode() });
+  const markets = useQuery({ queryKey: ["predict-markets"], enabled: live, refetchInterval: 10_000, queryFn: tradeableMarkets });
+  const balance = useQuery({
+    queryKey: ["predict-balance", owner],
+    enabled: live && !!owner,
+    refetchInterval: 15_000,
+    queryFn: () => P().read.balance(owner).catch(() => 0),
+  });
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const list = useMemo(() => (markets.data ?? []).filter((m) => Number(m.expiryMs) > now + 15_000).slice(0, 8), [markets.data, now]);
+  const market = list.find((m) => m.id === selectedId) ?? list[0];
+
+  const board = useQuery({
+    queryKey: ["predict-board", market?.id],
+    enabled: !!market,
+    refetchInterval: 5_000,
+    queryFn: () => boardFor(market!),
+  });
+
+  const [side, setSide] = useState<Side | null>(null);
+  const [amount, setAmount] = useState("2");
+  const [step, setStep] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [placed, setPlaced] = useState<Bet | null>(null);
+  const [bets, setBets] = useState<Bet[]>(() => loadBets(owner));
+
+  useEffect(() => {
+    saveBets(owner, bets);
+  }, [owner, bets]);
+
+  // Follow open bets until they settle.
+  useEffect(() => {
+    const open = bets.filter((b) => b.status === "pending" || b.status === "filled");
+    if (!open.length || !live) return;
+    const t = setInterval(async () => {
+      const updated = await Promise.all(open.map((b) => refreshBet(b).catch(() => b)));
+      const changed = updated.filter((u, i) => u.status !== open[i].status || u.orderId !== open[i].orderId);
+      if (!changed.length) return;
+      setBets((cur) => cur.map((b) => changed.find((c) => c.key === b.key) ?? b));
+      if (changed.some((c) => c.status === "won" || c.status === "refunded")) {
+        queryClient.invalidateQueries({ queryKey: ["predict-balance"] });
+      }
+    }, 4_000);
+    return () => clearInterval(t);
+  }, [bets, live, queryClient]);
+
+  const walletUsdc = portfolio.data?.find((h) => h.coinType === USDC_TYPE)?.amount ?? 0;
+  const predictBal = balance.data ?? 0;
+  const amt = Number(amount);
+  const short = Number.isFinite(amt) && amt > 0 && walletUsdc + predictBal < amt;
+
+  const placeBet = async () => {
+    if (!market || !board.data || !side) return;
+    setError(null);
+    setPlaced(null);
+    try {
+      if (!Number.isFinite(amt) || amt < 1.5) throw new Error("Minimum bet is about $2.");
+      const desc = { underlying: market.underlying!, expiryMs: market.expiryMs, marketId: market.id, strike: board.data.strike, side };
+
+      setStep("Getting the latest price…");
+      let plan = await P().read.planMint(owner, desc, { amount: amt, slippageCents: "auto" });
+
+      if (!plan.accepting && plan.refusal === "fee") {
+        const have = plan.balance.available ?? 0;
+        const need = Math.ceil((plan.totalDebit - have) * 100) / 100 + 0.01;
+        if (need > walletUsdc) throw new Error(`You need ${formatUsd(need)} USDC in your wallet. Swap some SUI to USDC first.`);
+        setStep(plan.balance.hasAccount ? "Moving USDC to your Predict balance…" : "Opening your Predict account…");
+        await wallet.signAndExecute(P().tx.deposit(owner, need.toFixed(2), { create: !plan.balance.hasAccount }));
+        setStep("Getting the latest price…");
+        plan = await P().read.planMint(owner, desc, { amount: amt, slippageCents: "auto" });
+      }
+      if (!plan.accepting) throw new Error(preflightText(plan.refusal));
+
+      setStep("Placing your bet…");
+      const { transaction } = await P().tx.enqueuePlan(owner, desc, plan);
+      const res = await wallet.signAndExecute(transaction, { events: true });
+      const receipt = P().decode.enqueue(res);
+
+      const bet: Bet = {
+        key: `${market.id}:${receipt.recordId}`,
+        marketId: market.id,
+        recordId: receipt.recordId.toString(),
+        underlying: market.underlying!,
+        expiryMs: market.expiryMs.toString(),
+        strikeUsd: board.data.strikeUsd,
+        side,
+        spent: plan.totalDebit,
+        orderFee: plan.orderFee,
+        potentialPayout: plan.potentialPayout,
+        digest: res.digest,
+        placedAt: Date.now(),
+        status: "pending",
+      };
+      setBets((cur) => [bet, ...cur]);
+
+      setStep("Waiting for the fill (about a second)…");
+      const out = await P().read.waitForOutcome({ underlying: bet.underlying, expiryMs: market.expiryMs, marketId: bet.marketId }, receipt.recordId, { timeoutMs: 20_000 });
+      const updated = await refreshBet(bet);
+      setBets((cur) => cur.map((b) => (b.key === bet.key ? updated : b)));
+      setPlaced(updated);
+      if (out.outcome === "refunded") setError(`Order refunded: ${updated.note ?? "the price moved too much"}. Your USDC is back in your Predict balance.`);
+    } catch (e) {
+      setError(friendlyPredictError(e));
+    } finally {
+      setStep(null);
+      queryClient.invalidateQueries({ queryKey: ["predict-balance"] });
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+    }
+  };
+
+  const withdraw = async () => {
+    if (predictBal <= 0) return;
+    setError(null);
+    setStep("Withdrawing to your wallet…");
+    try {
+      await wallet.signAndExecute(P().tx.withdraw(owner, (Math.floor(predictBal * 1e6) / 1e6).toString(), { toCoinObject: true }));
+    } catch (e) {
+      setError(friendlyPredictError(e));
+    } finally {
+      setStep(null);
+      queryClient.invalidateQueries({ queryKey: ["predict-balance"] });
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+    }
+  };
+
+  if (!live) {
+    return <Shell><Notice text="Yeti Predicts runs on mainnet. Switch network in Settings." /></Shell>;
+  }
+  if (mode.data && mode.data !== "delayed" && mode.data !== "immediate") {
+    return <Shell><Notice text={`DeepBook Predict isn't taking orders right now (${mode.data}).`} /></Shell>;
+  }
+
+  const timeLeft = market ? Number(market.expiryMs) - now : 0;
+  const b = board.data;
+
+  return (
+    <Shell>
+      {/* Rounds */}
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        {markets.isPending && [0, 1, 2].map((i) => <div key={i} className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-card/60" />)}
+        {list.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => {
+              setSelectedId(m.id);
+              setPlaced(null);
+              setError(null);
+            }}
+            className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${m.id === market?.id ? "border-primary bg-primary/15 text-primary" : "bg-card/60 text-muted-foreground"}`}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            {m.underlying} · {clock(Number(m.expiryMs) - now)}
+          </button>
+        ))}
+      </div>
+      {markets.isError && <Notice text="Couldn't load rounds. Pull to refresh in a moment." />}
+      {!markets.isPending && !list.length && !markets.isError && <Notice text="No open rounds right now. New ones start every minute." />}
+
+      {market && (
+        <section className="rounded-2xl border bg-card/70 p-5 backdrop-blur">
+          <p className="text-center text-sm text-muted-foreground">Will {market.underlying} be above</p>
+          <p className="mt-1 text-center text-3xl font-bold tracking-tight">{b ? usdStrike(b.strikeUsd) : "…"}</p>
+          <p className="mt-1 text-center text-sm text-muted-foreground">
+            at {new Date(Number(market.expiryMs)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} ·{" "}
+            <span className={timeLeft < 30_000 ? "text-amber-300" : "text-foreground"}>{clock(timeLeft)} left</span>
+          </p>
+
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <SideButton side="up" price={b?.up} active={side === "up"} onClick={() => setSide("up")} />
+            <SideButton side="down" price={b?.down} active={side === "down"} onClick={() => setSide("down")} />
+          </div>
+
+          <div className="mt-5">
+            <div className="flex items-center gap-2 rounded-xl border bg-background/60 px-3 py-2">
+              <span className="text-muted-foreground">$</span>
+              <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" className="w-full bg-transparent text-lg font-semibold outline-none" />
+              <span className="text-xs text-muted-foreground">USDC</span>
+            </div>
+            <div className="mt-2 flex gap-2">
+              {PRESETS.map((p) => (
+                <button key={p} onClick={() => setAmount(String(p))} className={`flex-1 rounded-lg py-1.5 text-xs ${Number(amount) === p ? "bg-primary/20 text-primary" : "bg-accent/60 text-muted-foreground"}`}>
+                  ${p}
+                </button>
+              ))}
+            </div>
+            {side && b && amt > 0 && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                If {market.underlying} ends {side === "up" ? "above" : "at or below"} {usdStrike(b.strikeUsd)}, you get about{" "}
+                <span className="text-foreground">{formatUsd(amt / (side === "up" ? b.up : b.down))}</span> (fees not shown).
+              </p>
+            )}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <Wallet className="h-3.5 w-3.5" /> Predict {formatUsd(predictBal)} · Wallet {formatUsd(walletUsdc)}
+            </span>
+            {predictBal > 0.01 && !step && (
+              <button onClick={withdraw} className="text-primary">
+                Withdraw
+              </button>
+            )}
+          </div>
+
+          {short ? (
+            <button onClick={() => goTo(swapLink(SUI_TYPE, USDC_TYPE))} className="mt-4 w-full rounded-xl bg-accent py-3 font-semibold text-primary">
+              Get USDC to play
+            </button>
+          ) : (
+            <button
+              onClick={placeBet}
+              disabled={!side || !b || !!step || timeLeft < 20_000}
+              className={`mt-4 w-full rounded-xl py-3 font-semibold text-background disabled:opacity-40 ${side === "down" ? "bg-destructive" : "bg-success"}`}
+            >
+              {step ? (
+                <span className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" /> {step}
+                </span>
+              ) : !side ? (
+                "Pick Up or Down"
+              ) : timeLeft < 20_000 ? (
+                "Round closing — pick the next"
+              ) : (
+                `Bet ${formatUsd(amt || 0)} on ${side === "up" ? "UP" : "DOWN"}`
+              )}
+            </button>
+          )}
+
+          {error && (
+            <div className="mt-3 flex gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
+            </div>
+          )}
+          {placed && placed.status !== "refunded" && (
+            <div className="mt-3 flex gap-2 rounded-xl border border-success/40 bg-success/10 p-3 text-sm">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              <span>
+                You're in! {placed.quantity ? `${placed.quantity.toFixed(2)} contracts` : "Your bet"} pay {formatUsd(placed.quantity ?? placed.potentialPayout)} if {placed.underlying} ends{" "}
+                {placed.side === "up" ? "above" : "at or below"} {usdStrike(placed.strikeUsd)}. Winnings land in your Predict balance.
+              </span>
+            </div>
+          )}
+        </section>
+      )}
+
+      <MyBets bets={bets} now={now} network={network} onClear={() => setBets((cur) => cur.filter((x) => x.status === "pending" || x.status === "filled"))} />
+
+      <p className="text-center text-[11px] text-muted-foreground">
+        Powered by DeepBook Predict. Each contract pays $1 if you're right, $0 if not. Prices come from Pyth. Only bet what you can lose.
+      </p>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="rounded-2xl bg-primary/15 p-2.5 text-primary">
+          <Target className="h-6 w-6" />
+        </div>
+        <div>
+          <h1 className="text-xl font-semibold">Yeti Predicts</h1>
+          <p className="text-xs text-muted-foreground">Call where BTC goes next. Settled on-chain by DeepBook.</p>
+        </div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Notice({ text }: { text: string }) {
+  return <div className="rounded-2xl border bg-card/60 p-6 text-center text-sm text-muted-foreground">{text}</div>;
+}
+
+function SideButton({ side, price, active, onClick }: { side: Side; price?: number; active: boolean; onClick: () => void }) {
+  const up = side === "up";
+  const activeCls = up ? "border-success bg-success/15" : "border-destructive bg-destructive/15";
+  return (
+    <button onClick={onClick} className={`rounded-2xl border-2 p-3 text-left transition ${active ? activeCls : "border-transparent bg-accent/60"}`}>
+      <span className={`flex items-center gap-1 text-sm font-semibold ${up ? "text-success" : "text-destructive"}`}>
+        {up ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+        {up ? "UP" : "DOWN"}
+      </span>
+      <span className="mt-1 block text-2xl font-bold">{price != null ? cents(price) : "…"}</span>
+      <span className="text-xs text-muted-foreground">{price ? `pays ${(1 / price).toFixed(2)}x` : " "}</span>
+    </button>
+  );
+}
+
+function MyBets({ bets, now, network, onClear }: { bets: Bet[]; now: number; network: string; onClear: () => void }) {
+  if (!bets.length) return null;
+  const finished = bets.some((b) => b.status !== "pending" && b.status !== "filled");
+  return (
+    <section>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold">My predictions</h2>
+        {finished && (
+          <button onClick={onClear} className="text-xs text-muted-foreground hover:text-foreground">
+            Clear finished
+          </button>
+        )}
+      </div>
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card/60">
+        {bets.slice(0, 12).map((b) => {
+          const left = Number(b.expiryMs) - now;
+          const label =
+            b.status === "won"
+              ? `Won ${formatUsd(b.payout ?? 0)}`
+              : b.status === "lost"
+                ? "Lost"
+                : b.status === "refunded"
+                  ? "Refunded"
+                  : left > 0
+                    ? `${clock(left)} left`
+                    : "Settling…";
+          const icon =
+            b.status === "won" ? <Trophy className="h-4 w-4 text-success" /> : b.status === "lost" ? <XCircle className="h-4 w-4 text-destructive" /> : b.status === "refunded" ? <AlertCircle className="h-4 w-4 text-muted-foreground" /> : <Loader2 className="h-4 w-4 animate-spin text-primary" />;
+          return (
+            <li key={b.key}>
+              <a href={explorerTxUrl(network as "mainnet", b.digest)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
+                <div className="rounded-full bg-accent p-2">{icon}</div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">
+                    {b.underlying} {b.side === "up" ? "above" : "below"} {usdStrike(b.strikeUsd)}
+                  </p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {formatUsd(b.spent)} · {new Date(Number(b.expiryMs)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    {b.note ? ` · ${b.note}` : ""}
+                  </p>
+                </div>
+                <span className={`text-sm font-medium ${b.status === "won" ? "text-success" : b.status === "lost" ? "text-destructive" : "text-muted-foreground"}`}>{label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
