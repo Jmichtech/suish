@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getTokenPrice } from "@bluefin-exchange/bluefin7k-aggregator-sdk";
+import { getPrice } from "../lib/prices";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Copy, Eye, EyeOff, Loader2, RefreshCw, Snowflake } from "lucide-react";
 import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
@@ -42,12 +42,7 @@ function usePrice(coinType: string) {
     queryKey: ["price", coinType],
     refetchInterval: 60_000,
     queryFn: async () => {
-      try {
-        const p = Number(await getTokenPrice(coinType));
-        return p > 0 ? p : null;
-      } catch {
-        return null;
-      }
+      return getPrice(coinType);
     },
   });
 }

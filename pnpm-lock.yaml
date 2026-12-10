@@ -8,18 +8,12 @@ importers:
 
   .:
     dependencies:
-      '@bluefin-exchange/bluefin7k-aggregator-sdk':
-        specifier: ^7.7.0
-        version: 7.7.0(@mysten/sui@3.1.1(typescript@7.0.2))(@pythnetwork/pyth-sui-js@4.0.0(@mysten/sui@3.1.1(typescript@7.0.2))(axios@1.22.0))
       '@mysten/deepbook-v3':
         specifier: ^3.1.2
         version: 3.1.2(@mysten/sui@3.1.1(typescript@7.0.2))
       '@mysten/sui':
         specifier: ^3.1.1
         version: 3.1.1(typescript@7.0.2)
-      '@pythnetwork/pyth-sui-js':
-        specifier: ^4.0.0
-        version: 4.0.0(@mysten/sui@3.1.1(typescript@7.0.2))(axios@1.22.0)
       '@scure/bip39':
         specifier: ^2.4.0
         version: 2.4.0
@@ -85,13 +79,6 @@ packages:
     peerDependencies:
       graphql: ^15.5.0 || ^16.0.0 || ^17.0.0
       typescript: ^5.0.0 || ^6.0.0 || ^7.1.0-0
-
-  '@bluefin-exchange/bluefin7k-aggregator-sdk@7.7.0':
-    resolution: {integrity: sha512-9/Caqr3eEXnft7v7hc4MJ75eEn0k5qf2AEKiaAsQLgbgXptitt4fDlcBQvlDS1yaXvKarPmdwm0mv2SSnxTCYA==}
-    engines: {node: '>=24'}
-    peerDependencies:
-      '@mysten/sui': ^2.31.3
-      '@pythnetwork/pyth-sui-js': ^4.0.0
 
   '@gql.tada/cli-utils@1.9.6':
     resolution: {integrity: sha512-kCtYP36vQbeMJgHtp8baoZTXUObuq6GPu+eHPoS05u2J9pmnfETEicorEQpOJxB1klqQRC+4JA/8TZVMeCA9rQ==}
@@ -185,16 +172,6 @@ packages:
 
   '@protobuf-ts/runtime@2.11.1':
     resolution: {integrity: sha512-KuDaT1IfHkugM2pyz+FwiY80ejWrkH1pAtOBOZFuR6SXEFTsnb/jiQWQ1rCIrcKx2BtyxnxW6BWwsVSA/Ie+WQ==}
-
-  '@pythnetwork/hermes-client@3.1.0':
-    resolution: {integrity: sha512-KEILjOCtnq/CRfnmDSnNS3egBuSupDglAE/dIDy8Y9S+zMm69lFQJUP87fuymWdpkI0JKmGHWtVX6R9edEGNtA==}
-    engines: {node: ^24.0.0}
-
-  '@pythnetwork/pyth-sui-js@4.0.0':
-    resolution: {integrity: sha512-O/RX3X6NmgJCJGMN4zCaxdqhqcyWCSuqV+3Wnzr50cxa2d2eyNkyuLgMEjqSQ5TJuY8XobX9OPuXQwbwNl/NnQ==}
-    engines: {node: ^24.0.0}
-    peerDependencies:
-      '@mysten/sui': ^2.7.0
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
@@ -628,12 +605,6 @@ packages:
     peerDependencies:
       vite: ^4 || ^5 || ^6 || ^7 || ^8
 
-  '@zodios/core@10.9.6':
-    resolution: {integrity: sha512-aH4rOdb3AcezN7ws8vDgBfGboZMk2JGGzEq/DtW65MhnRxyTGRuLJRWVQ/2KxDgWvV2F5oTkAS+5pnjKbl0n+A==}
-    peerDependencies:
-      axios: ^0.x || ^1.0.0
-      zod: ^3.x
-
   aftermath-ts-sdk@6.7.0:
     resolution: {integrity: sha512-hyjF+3OUk6Z7NR0Z3qDzFG0/PC3NOtMu6wn5W/c3NkJY9eCffl6/56J2ZH1lq6OWWUgb7r9SOtgtWMN2efohOA==}
     peerDependencies:
@@ -715,14 +686,6 @@ packages:
   es-set-tostringtag@2.1.0:
     resolution: {integrity: sha512-j6vWzfrGVfyXxge+O0x5sh6cvxAog0a/4Rdd2K36zCMV5eJ+/+tOAngRO8cODMNWbVRdVlmGZQL2YS3yR8bIUA==}
     engines: {node: '>= 0.4'}
-
-  eventsource-parser@3.1.1:
-    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
-    engines: {node: '>=18.0.0'}
-
-  eventsource@3.0.7:
-    resolution: {integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==}
-    engines: {node: '>=18.0.0'}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -981,10 +944,6 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  uuid@13.0.2:
-    resolution: {integrity: sha512-vzi9uRZ926x4XV73S/4qQaTwPXM2JBj6/6lI/byHH1jOpCzb0zDbfytgA9LcN/hzb2l7WQSQnxITOVx5un/wGw==}
-    hasBin: true
-
   valibot@1.6.0:
     resolution: {integrity: sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ==}
     peerDependencies:
@@ -1036,9 +995,6 @@ packages:
       yaml:
         optional: true
 
-  zod@3.25.76:
-    resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
-
 snapshots:
 
   '@0no-co/graphql.web@1.3.4(graphql@17.1.0)':
@@ -1050,12 +1006,6 @@ snapshots:
       '@gql.tada/internal': 1.3.0(graphql@17.1.0)(typescript@7.0.2)
       graphql: 17.1.0
       typescript: 7.0.2
-
-  '@bluefin-exchange/bluefin7k-aggregator-sdk@7.7.0(@mysten/sui@3.1.1(typescript@7.0.2))(@pythnetwork/pyth-sui-js@4.0.0(@mysten/sui@3.1.1(typescript@7.0.2))(axios@1.22.0))':
-    dependencies:
-      '@mysten/sui': 3.1.1(typescript@7.0.2)
-      '@pythnetwork/pyth-sui-js': 4.0.0(@mysten/sui@3.1.1(typescript@7.0.2))(axios@1.22.0)
-      uuid: 13.0.2
 
   '@gql.tada/cli-utils@1.9.6(@0no-co/graphqlsp@1.19.0(graphql@17.1.0)(typescript@7.0.2))(graphql@17.1.0)(typescript@7.0.2)':
     dependencies:
@@ -1167,22 +1117,6 @@ snapshots:
       '@protobuf-ts/runtime': 2.11.1
 
   '@protobuf-ts/runtime@2.11.1': {}
-
-  '@pythnetwork/hermes-client@3.1.0(axios@1.22.0)':
-    dependencies:
-      '@zodios/core': 10.9.6(axios@1.22.0)(zod@3.25.76)
-      eventsource: 3.0.7
-      zod: 3.25.76
-    transitivePeerDependencies:
-      - axios
-
-  '@pythnetwork/pyth-sui-js@4.0.0(@mysten/sui@3.1.1(typescript@7.0.2))(axios@1.22.0)':
-    dependencies:
-      '@mysten/sui': 3.1.1(typescript@7.0.2)
-      '@pythnetwork/hermes-client': 3.1.0(axios@1.22.0)
-      buffer: 6.0.3
-    transitivePeerDependencies:
-      - axios
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
@@ -1466,11 +1400,6 @@ snapshots:
     transitivePeerDependencies:
       - '@swc/helpers'
 
-  '@zodios/core@10.9.6(axios@1.22.0)(zod@3.25.76)':
-    dependencies:
-      axios: 1.22.0
-      zod: 3.25.76
-
   aftermath-ts-sdk@6.7.0(@mysten/sui@3.1.1(typescript@7.0.2)):
     dependencies:
       '@mysten/sui': 3.1.1(typescript@7.0.2)
@@ -1551,12 +1480,6 @@ snapshots:
       get-intrinsic: 1.3.0
       has-tostringtag: 1.0.2
       hasown: 2.0.4
-
-  eventsource-parser@3.1.1: {}
-
-  eventsource@3.0.7:
-    dependencies:
-      eventsource-parser: 3.1.1
 
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
@@ -1798,8 +1721,6 @@ snapshots:
   undici-types@8.9.0:
     optional: true
 
-  uuid@13.0.2: {}
-
   valibot@1.6.0(typescript@7.0.2):
     optionalDependencies:
       typescript: 7.0.2
@@ -1816,5 +1737,3 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
-
-  zod@3.25.76: {}

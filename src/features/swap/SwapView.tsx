@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
-import { getTokenPrices } from "@bluefin-exchange/bluefin7k-aggregator-sdk";
+import { getPrices } from "../../lib/prices";
 import { buildSwapTx, friendlySwapError, getQuote } from "../../lib/swapExec";
 import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, Loader2, Route, Settings2 } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
@@ -16,30 +16,6 @@ import { formatAmount, formatUsd, toDecimal } from "../../lib/format";
 
 const GAS_BUFFER_SUI = 0.05;
 const SLIPPAGE_PRESETS = [0.001, 0.005, 0.01];
-
-const DEX_NAMES: Record<string, string> = {
-  cetus: "Cetus",
-  cetus_dlmm: "Cetus",
-  turbos: "Turbos",
-  aftermath: "Aftermath",
-  deepbook_v3: "DeepBook",
-  bluefin: "Bluefin",
-  bluefinx: "BluefinX",
-  flowx: "FlowX",
-  flowx_v3: "FlowX",
-  kriya: "Kriya",
-  kriya_v3: "Kriya",
-  momentum: "Momentum",
-  fullsail: "Full Sail",
-  magma: "Magma",
-  steamm: "STEAMM",
-  springsui: "SpringSui",
-  stsui: "stSUI",
-  bluemove: "BlueMove",
-  suiswap: "SuiSwap",
-  ferra_dlmm: "Ferra",
-  ferra_clmm: "Ferra",
-};
 
 function useDebounced<T>(value: T, ms: number) {
   const [v, setV] = useState(value);
@@ -102,14 +78,8 @@ export function SwapView() {
     queryKey: ["swap-prices", fromType, toType],
     refetchInterval: 30_000,
     queryFn: async () => {
-      try {
-        const raw = await getTokenPrices([fromType, toType]);
-        const p: Record<string, number> = {};
-        for (const [k, v] of Object.entries(raw ?? {})) p[normalizeStructTag(k)] = Number(v);
-        return { from: p[fromType] || null, to: p[toType] || null };
-      } catch {
-        return { from: null, to: null };
-      }
+      const p = await getPrices([fromType, toType]);
+      return { from: p[fromType] ?? null, to: p[toType] ?? null };
     },
   });
 
@@ -122,11 +92,7 @@ export function SwapView() {
   const outUsd = prices.data?.to ? outAmount * prices.data.to : null;
   const priceImpact = inUsd && outUsd && inUsd > 0 ? Math.max(0, 1 - outUsd / inUsd) : null;
 
-  const dexes = useMemo(() => {
-    const names = new Set<string>();
-    q?.routes?.forEach((r) => r.hops.forEach((h) => names.add(DEX_NAMES[h.pool.type] ?? h.pool.type)));
-    return [...names];
-  }, [q]);
+  const dexes = q?.dexes ?? [];
 
   const balance = fromHolding?.amount ?? 0;
   const amountError = useMemo(() => {
@@ -269,7 +235,7 @@ export function SwapView() {
                   value={dexes.join(" + ")}
                 />
               )}
-              <p className="pt-1 text-xs text-muted-foreground">Best price across Sui DEXs. No Suish fee.</p>
+              <p className="pt-1 text-xs text-muted-foreground">Best price across Sui DEXs via Aftermath. No Suish fee.</p>
             </>
           ) : (
             <p className="flex items-center gap-2 text-muted-foreground">

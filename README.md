@@ -12,7 +12,7 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 | ✅ | $LOFI spotlight with one-tap buy, icy Yeti theme |
 | ✅ | Send to an address or a SuiNS name (`name.sui`) |
 | ✅ | Receive with QR code |
-| ✅ | Swap at the best price across Sui DEXs (7K aggregator): token search, custom coin types, slippage, price impact, route |
+| ✅ | Swap at the best price across Sui DEXs (Aftermath router): token search, custom coin types, slippage, price impact, route |
 | 🔜 | Limit orders and DCA |
 | ✅ | Perps on Aftermath: markets, long/short with leverage, positions with PnL, close, USDC deposit/withdraw |
 | ✅ | Margin on DeepBook: leveraged long/short on SUI/USDC-style pools via DeepBook margin accounts, risk ratio, close, withdraw |
@@ -23,7 +23,7 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 
 ## Stack
 
-React + Vite + TypeScript, Tailwind CSS, `@mysten/dapp-kit-react`, `@mysten/sui` (gRPC), `@bluefin-exchange/bluefin7k-aggregator-sdk`.
+React + Vite + TypeScript, Tailwind CSS, `@mysten/dapp-kit-react`, `@mysten/sui` (gRPC), `aftermath-ts-sdk`, `@mysten/deepbook-v3`.
 
 ## Run locally
 

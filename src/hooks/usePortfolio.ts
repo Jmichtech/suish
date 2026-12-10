@@ -2,7 +2,7 @@ import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
 import { useQuery } from "@tanstack/react-query";
 import { normalizeStructTag } from "@mysten/sui/utils";
-import { getTokenPrices } from "@bluefin-exchange/bluefin7k-aggregator-sdk";
+import { getPrices } from "../lib/prices";
 import { toDecimal } from "../lib/format";
 
 export const SUI_TYPE = normalizeStructTag("0x2::sui::SUI");
@@ -19,20 +19,7 @@ export interface TokenHolding {
   valueUsd: number | null;
 }
 
-async function fetchPrices(coinTypes: string[]): Promise<Record<string, number>> {
-  try {
-    const prices = await getTokenPrices(coinTypes);
-    const out: Record<string, number> = {};
-    for (const [type, price] of Object.entries(prices ?? {})) {
-      const n = Number(price);
-      if (Number.isFinite(n) && n > 0) out[normalizeStructTag(type)] = n;
-    }
-    return out;
-  } catch {
-    // Prices are best-effort; balances still render without them.
-    return {};
-  }
-}
+const fetchPrices = getPrices;
 
 export function usePortfolio() {
   const { active: account } = useWallet();
