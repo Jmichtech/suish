@@ -216,7 +216,7 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
           e.preventDefault();
           send(input);
         }}
-        className="sticky bottom-20 mt-4 flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur"
+        className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-4 flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur"
       >
         <input
           value={input}

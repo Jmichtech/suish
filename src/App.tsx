@@ -70,7 +70,7 @@ function App() {
   const unlocked = wallet.status === "unlocked";
 
   return (
-    <div className="min-h-screen pb-24">
+    <div className="min-h-screen pb-[calc(7rem+env(safe-area-inset-bottom))]">
       <Snowfall />
       <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-2 px-4">
@@ -120,7 +120,7 @@ function App() {
 
       {unlocked && (
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur">
-          <div className="mx-auto grid max-w-xl grid-cols-5">
+          <div className="mx-auto grid max-w-xl grid-cols-5 pb-[env(safe-area-inset-bottom)]">
             {NAV.map((t) => (
               <button
                 key={t.id}
