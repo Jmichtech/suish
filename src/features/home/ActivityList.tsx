@@ -33,7 +33,15 @@ export function ActivityList() {
       </div>
     );
   }
-  if (activity.isError) return <p className="rounded-xl border p-4 text-sm text-destructive-foreground">Couldn't load activity.</p>;
+  if (activity.isError)
+    return (
+      <div className="rounded-xl border bg-card/50 p-5 text-center text-sm">
+        <p className="text-muted-foreground">Couldn't load activity right now.</p>
+        <button onClick={() => activity.refetch()} className="mt-3 rounded-full bg-accent px-4 py-1.5 text-xs text-primary hover:bg-accent/70">
+          {activity.isFetching ? "Retrying…" : "Try again"}
+        </button>
+      </div>
+    );
   if (!activity.data?.length) return <p className="rounded-xl border bg-card/50 p-6 text-center text-sm text-muted-foreground">No activity yet.</p>;
 
   return (

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { normalizeStructTag, normalizeSuiAddress } from "@mysten/sui/utils";
 import { useWallet } from "../wallet/WalletProvider";
-import { useNetwork } from "../wallet/network";
+import { getGraphQLClient, useNetwork } from "../wallet/network";
 import { SUI_TYPE } from "./usePortfolio";
 
 export interface ActivityItem {
@@ -24,14 +24,18 @@ export function useActivity(limit = 25) {
     queryKey: ["activity", network, active?.address, limit],
     enabled: !!active,
     refetchInterval: 30_000,
+    retry: 1,
     queryFn: async (): Promise<ActivityItem[]> => {
       const me = normalizeSuiAddress(active!.address);
-      const res = await client.core.listTransactions({
-        filter: { affectedAddress: me },
-        order: "descending",
-        limit,
-        include: { balanceChanges: true, events: true },
-      });
+      const opts = { filter: { affectedAddress: me }, order: "descending" as const, limit, include: { balanceChanges: true, events: true } as const };
+      // Indexer (GraphQL) first; the fullnode's streaming history scan is the fallback.
+      let res;
+      try {
+        res = await getGraphQLClient(network).core.listTransactions({ ...opts, signal: AbortSignal.timeout(15_000) });
+      } catch (e) {
+        console.warn("[activity] GraphQL failed, trying fullnode", e);
+        res = await client.core.listTransactions({ ...opts, signal: AbortSignal.timeout(15_000) });
+      }
 
       return res.transactions.map((r) => {
         const t = r.$kind === "Transaction" ? r.Transaction : r.FailedTransaction;

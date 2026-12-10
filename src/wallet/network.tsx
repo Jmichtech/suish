@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import { SuiGrpcClient } from "@mysten/sui/grpc";
+import { SuiGraphQLClient } from "@mysten/sui/graphql";
 
 export type Network = "mainnet" | "testnet";
 
@@ -11,6 +12,16 @@ const GRPC_URLS: Record<Network, string> = {
 const clients: Partial<Record<Network, SuiGrpcClient>> = {};
 export function getClient(network: Network): SuiGrpcClient {
   return (clients[network] ??= new SuiGrpcClient({ network, baseUrl: GRPC_URLS[network] }));
+}
+
+// GraphQL is backed by Sui's indexer — the reliable way to read an address's history.
+const GRAPHQL_URLS: Record<Network, string> = {
+  mainnet: "https://graphql.mainnet.sui.io/graphql",
+  testnet: "https://graphql.testnet.sui.io/graphql",
+};
+const gqlClients: Partial<Record<Network, SuiGraphQLClient>> = {};
+export function getGraphQLClient(network: Network): SuiGraphQLClient {
+  return (gqlClients[network] ??= new SuiGraphQLClient({ network, url: GRAPHQL_URLS[network] }));
 }
 
 const KEY = "suish.network";
