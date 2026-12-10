@@ -78,20 +78,53 @@ async function askClaude(key: string, system: string, messages: Msg[]): Promise<
     .trim();
 }
 
-async function askGroq(key: string, system: string, messages: Msg[]): Promise<string> {
+// Groq's model list changes often and differs per account, so pick from what this key can actually use.
+const GROQ_PREFERRED = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant"];
+const NOT_CHAT = /whisper|tts|guard|playai|orpheus|distil|vision|compound/i;
+let groqModel: string | null = null;
+
+async function pickGroqModel(key: string): Promise<string> {
+  if (groqModel) return groqModel;
+  const res = await fetch("https://api.groq.com/openai/v1/models", { headers: { authorization: `Bearer ${key}` } });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error?.message || `Groq error ${res.status}`);
+  const ids: string[] = (data?.data ?? []).filter((m: { active?: boolean }) => m.active !== false).map((m: { id: string }) => m.id);
+  const chosen = GROQ_PREFERRED.find((id) => ids.includes(id)) ?? ids.find((id) => !NOT_CHAT.test(id));
+  if (!chosen) throw new Error("Your Groq key has no chat models available.");
+  groqModel = chosen;
+  return chosen;
+}
+
+async function groqCall(key: string, model: string, system: string, messages: Msg[]) {
+  const reasoning = model.includes("gpt-oss");
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      model: env.GROQ_MODEL || "llama-3.3-70b-versatile",
-      max_tokens: MAX_TOKENS,
+      model,
+      max_completion_tokens: reasoning ? 1500 : MAX_TOKENS,
       temperature: 0.4,
+      ...(reasoning ? { reasoning_effort: "low" } : {}),
       messages: [{ role: "system", content: system }, ...messages],
     }),
   });
   const data = await res.json().catch(() => null);
+  return { res, data };
+}
+
+async function askGroq(key: string, system: string, messages: Msg[]): Promise<string> {
+  let model = env.GROQ_MODEL || (await pickGroqModel(key));
+  let { res, data } = await groqCall(key, model, system, messages);
+  // Model retired or not on this account: forget it, pick again once.
+  if (!res.ok && /model/i.test(data?.error?.message ?? "") && (res.status === 404 || res.status === 400)) {
+    groqModel = null;
+    model = await pickGroqModel(key);
+    ({ res, data } = await groqCall(key, model, system, messages));
+  }
   if (!res.ok) throw new Error(data?.error?.message || `Groq error ${res.status}`);
-  return String(data?.choices?.[0]?.message?.content ?? "").trim();
+  const text = String(data?.choices?.[0]?.message?.content ?? "").trim();
+  if (!text) throw new Error("Yeti went quiet — try asking again.");
+  return text;
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
