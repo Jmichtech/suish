@@ -90,6 +90,23 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
   const stakedUsd = suiPrice.data ? stakedSui * suiPrice.data : 0;
   const perpsUsd = perps.data?.account?.account.totalEquityUsd ?? 0;
   const total = walletUsd + stakedUsd + perpsUsd;
+
+  // 24h change: what the same holdings gained or lost from price moves (Phantom-style).
+  const suiChange = holdings.find((h) => h.coinType === SUI_TYPE)?.change24h ?? null;
+  const pnl = useMemo(() => {
+    let delta = 0;
+    let known = false;
+    const add = (value: number, change: number | null) => {
+      if (change == null || value <= 0) return;
+      delta += value - value / (1 + change);
+      known = true;
+    };
+    for (const h of holdings) add(h.valueUsd ?? 0, h.change24h);
+    add(stakedUsd, suiChange);
+    return known ? delta : null;
+  }, [holdings, stakedUsd, suiChange]);
+  const pnlBase = pnl != null ? total - perpsUsd - pnl : 0;
+  const pnlPct = pnl != null && pnlBase > 0 ? (pnl / pnlBase) * 100 : null;
   const anyPriced = holdings.some((h) => h.valueUsd != null) || stakedUsd > 0 || perpsUsd > 0;
 
   const priced = holdings.filter((h) => h.valueUsd != null || h.coinType === SUI_TYPE);
@@ -132,6 +149,16 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
         <p className="mt-1 text-4xl font-bold tracking-tight">
           {portfolio.isPending ? <Loader2 className="mx-auto h-8 w-8 animate-spin" /> : anyPriced ? money(total) : "—"}
         </p>
+        {pnl != null && pnlPct != null && (
+          <p className={`mt-1 text-sm font-medium ${pnl > 0.000001 ? "text-success" : pnl < -0.000001 ? "text-destructive" : "text-muted-foreground"}`}>
+            {hidden ? "••••" : `${pnl >= 0 ? "+" : "-"}$${fmtDelta(Math.abs(pnl))}`}{" "}
+            <span className="opacity-90">
+              {pnlPct >= 0 ? "+" : ""}
+              {pnlPct.toFixed(2)}%
+            </span>
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">24h</span>
+          </p>
+        )}
         {(stakedUsd > 0 || perpsUsd > 0) && (
           <div className="mt-2 flex justify-center gap-4 text-xs text-muted-foreground">
             <span>Wallet {money(walletUsd)}</span>
@@ -293,6 +320,14 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
   );
 }
 
+/** Small deltas keep enough digits to be visible: 0.0012 → "0.0012". */
+function fmtDelta(v: number): string {
+  if (v >= 1) return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (v >= 0.01) return v.toFixed(2);
+  if (v === 0) return "0.00";
+  return v.toFixed(Math.min(6, Math.max(3, -Math.floor(Math.log10(v)) + 1)));
+}
+
 function TokenRow({ h, hidden, onClick }: { h: TokenHolding; hidden: boolean; onClick: () => void }) {
   return (
     <li>
@@ -300,7 +335,15 @@ function TokenRow({ h, hidden, onClick }: { h: TokenHolding; hidden: boolean; on
         <TokenIcon src={h.iconUrl} symbol={h.symbol} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{h.symbol}</p>
-          <p className="truncate text-xs text-muted-foreground">{h.priceUsd != null ? formatUsd(h.priceUsd) : h.name}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {h.priceUsd != null ? formatUsd(h.priceUsd) : h.name}
+            {h.change24h != null && (
+              <span className={`ml-1.5 ${h.change24h > 0 ? "text-success" : h.change24h < 0 ? "text-destructive" : ""}`}>
+                {h.change24h >= 0 ? "+" : ""}
+                {(h.change24h * 100).toFixed(2)}%
+              </span>
+            )}
+          </p>
         </div>
         <div className="text-right">
           <p className="font-medium">{hidden ? "••••" : formatAmount(h.amount)}</p>

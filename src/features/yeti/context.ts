@@ -76,7 +76,8 @@ export function walletContext(inputs: {
   else {
     lines.push("Wallet balances:");
     for (const h of priced.slice(0, 20)) {
-      const value = h.valueUsd != null ? ` (${usd(h.valueUsd)}${h.priceUsd ? `, price ${usd(h.priceUsd)}` : ""})` : "";
+      const ch = h.change24h != null ? `, 24h ${h.change24h >= 0 ? "+" : ""}${(h.change24h * 100).toFixed(2)}%` : "";
+      const value = h.valueUsd != null ? ` (${usd(h.valueUsd)}${h.priceUsd ? `, price ${usd(h.priceUsd)}` : ""}${ch})` : "";
       lines.push(`- ${safeSymbol(h.symbol)}: ${formatAmount(h.amount)}${value}`);
     }
   }

@@ -2,7 +2,7 @@ import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
 import { useQuery } from "@tanstack/react-query";
 import { normalizeStructTag } from "@mysten/sui/utils";
-import { getPrices } from "../lib/prices";
+import { getPriceInfo } from "../lib/prices";
 import { toDecimal } from "../lib/format";
 
 export const SUI_TYPE = normalizeStructTag("0x2::sui::SUI");
@@ -17,9 +17,10 @@ export interface TokenHolding {
   amount: number;
   priceUsd: number | null;
   valueUsd: number | null;
+  /** 24h price change as a fraction (0.05 = +5%). */
+  change24h: number | null;
 }
 
-const fetchPrices = getPrices;
 
 export function usePortfolio() {
   const { active: account } = useWallet();
@@ -53,13 +54,13 @@ export function usePortfolio() {
         ),
       );
 
-      const prices = network === "mainnet" ? await fetchPrices(nonZero.map((b) => b.coinType)) : {};
+      const prices = network === "mainnet" ? await getPriceInfo(nonZero.map((b) => b.coinType)) : {};
 
       const holdings = nonZero.map((b, i) => {
         const meta = metas[i];
         const decimals = meta?.decimals ?? (b.coinType === SUI_TYPE ? 9 : 0);
         const amount = toDecimal(b.balance, decimals);
-        const priceUsd = prices[b.coinType] ?? null;
+        const priceUsd = prices[b.coinType]?.price ?? null;
         return {
           coinType: b.coinType,
           symbol: meta?.symbol || b.coinType.split("::").pop() || "?",
@@ -70,6 +71,7 @@ export function usePortfolio() {
           amount,
           priceUsd,
           valueUsd: priceUsd != null ? amount * priceUsd : null,
+          change24h: prices[b.coinType]?.change24h ?? null,
         } satisfies TokenHolding;
       });
 
