@@ -7,7 +7,8 @@ import { ComingSoon } from "./features/ComingSoon";
 import { SwapView } from "./features/swap/SwapView";
 import { EarnView } from "./features/earn/EarnView";
 
-// Perps pulls in the Bluefin SDK, so load it only when the tab opens.
+// Heavy views load only when opened.
+const AskYeti = lazy(() => import("./features/yeti/AskYeti").then((m) => ({ default: m.AskYeti })));
 const PerpsView = lazy(() => import("./features/perps/PerpsView").then((m) => ({ default: m.PerpsView })));
 import { useWallet } from "./wallet/WalletProvider";
 import { useNetwork } from "./wallet/network";
@@ -16,7 +17,7 @@ import { UnlockScreen } from "./wallet/ui/UnlockScreen";
 import { AccountSwitcher } from "./wallet/ui/AccountSwitcher";
 import { SettingsView } from "./wallet/ui/SettingsView";
 
-export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings";
+export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings" | "yeti";
 
 const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "home", label: "Home", icon: <Home /> },
@@ -28,13 +29,21 @@ const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
 
 function readTab(): Tab {
   const t = window.location.hash.replace("#", "").split("?")[0] as Tab;
-  return [...NAV.map((n) => n.id), "settings"].includes(t) ? t : "home";
+  return [...NAV.map((n) => n.id), "settings", "yeti"].includes(t) ? t : "home";
 }
 
-function MoreView() {
+function MoreView({ goTo }: { goTo: (t: Tab) => void }) {
   return (
     <div className="space-y-3">
-      <ComingSoon icon={<MessageCircle />} title="Ask Yeti" blurb="Tell Suish what you want in plain words — it builds the transaction and explains it before you sign." />
+      <button onClick={() => goTo("yeti")} className="flex w-full items-center gap-4 rounded-2xl border border-primary/40 bg-gradient-to-r from-sky-500/15 to-indigo-500/10 p-5 text-left hover:border-primary">
+        <div className="rounded-2xl bg-primary/15 p-3 text-primary">
+          <MessageCircle className="h-7 w-7" />
+        </div>
+        <div className="flex-1">
+          <h2 className="font-semibold">Ask Yeti</h2>
+          <p className="text-sm text-muted-foreground">Your AI wallet assistant: balances, DeepBook prices, and swaps or sends set up for you to sign.</p>
+        </div>
+      </button>
       <ComingSoon icon={<Target />} title="Yeti Predicts" blurb="Call where SUI goes next with DeepBook Predict markets." />
       <ComingSoon icon={<Gamepad2 />} title="Lofi Run" blurb="A quick Lofi mini-game with on-chain high scores." />
     </div>
@@ -100,8 +109,12 @@ function App() {
           <EarnView />
         ) : tab === "settings" ? (
           <SettingsView />
+        ) : tab === "yeti" ? (
+          <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-card/60" />}>
+            <AskYeti goTo={goTo} />
+          </Suspense>
         ) : (
-          <MoreView />
+          <MoreView goTo={goTo} />
         )}
       </main>
 

@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPrice } from "../lib/prices";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Copy, Eye, EyeOff, Loader2, RefreshCw, Snowflake } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Copy, Eye, EyeOff, Loader2, MessageCircle, RefreshCw, Snowflake } from "lucide-react";
 import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
 import { usePortfolio, SUI_TYPE, type TokenHolding } from "../hooks/usePortfolio";
@@ -62,10 +62,22 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
   const lofiPrice = usePrice(LOFI_TYPE);
   const lofiInfo = useQuery(tokenInfoQuery(LOFI_TYPE));
   // Perps account value is cached by the Trade tab once the user enables perps.
-  const perps = useQuery<{ account: { totalAccountValueE9: string } }>({ queryKey: ["perps-account", account?.address], enabled: false });
+  const perps = useQuery<{ account: { account: { totalEquityUsd: number } } | null }>({ queryKey: ["af-account", account?.address], enabled: false });
 
   const [sheet, setSheet] = useState<"send" | "receive" | null>(null);
   const [sendType, setSendType] = useState<string>(SUI_TYPE);
+  const [sendPrefill, setSendPrefill] = useState<{ to?: string; amount?: string }>({});
+
+  // Ask Yeti can open Send pre-filled: #home?send=<coinType>&to=…&amount=…
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    const type = params.get("send");
+    if (!type) return;
+    setSendType(type);
+    setSendPrefill({ to: params.get("to") ?? undefined, amount: params.get("amount") ?? undefined });
+    setSheet("send");
+    history.replaceState(null, "", "#home");
+  }, []);
   const [tokenOpen, setTokenOpen] = useState<TokenHolding | null>(null);
   const [view, setView] = useState<"tokens" | "activity">("tokens");
   const [hideSmall, setHideSmall] = useState(() => localStorage.getItem(HIDE_SMALL_KEY) === "1");
@@ -76,7 +88,7 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
   const walletUsd = holdings.reduce((s, h) => s + (h.valueUsd ?? 0), 0);
   const stakedSui = (stakes.data ?? []).reduce((s, p) => s + p.principalSui, 0);
   const stakedUsd = suiPrice.data ? stakedSui * suiPrice.data : 0;
-  const perpsUsd = perps.data ? Number(perps.data.account.totalAccountValueE9) / 1e9 : 0;
+  const perpsUsd = perps.data?.account?.account.totalEquityUsd ?? 0;
   const total = walletUsd + stakedUsd + perpsUsd;
   const anyPriced = holdings.some((h) => h.valueUsd != null) || stakedUsd > 0 || perpsUsd > 0;
 
@@ -147,18 +159,20 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
           </div>
         )}
 
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-5 grid grid-cols-4 gap-2.5">
           <ActionButton
             icon={<ArrowUpRight />}
             label="Send"
             onClick={() => {
               setSendType(SUI_TYPE);
+              setSendPrefill({});
               setSheet("send");
             }}
             disabled={!holdings.length}
           />
           <ActionButton icon={<ArrowDownLeft />} label="Receive" onClick={() => setSheet("receive")} />
           <ActionButton icon={<ArrowLeftRight />} label="Swap" onClick={() => goTo("swap")} />
+          <ActionButton icon={<MessageCircle />} label="Yeti" onClick={() => goTo("yeti")} />
         </div>
       </section>
 
@@ -251,7 +265,15 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
         )}
       </section>
 
-      <SendSheet key={sendType} open={sheet === "send"} onClose={() => setSheet(null)} holdings={holdings} initialCoinType={sendType} />
+      <SendSheet
+        key={`${sendType}|${sendPrefill.to ?? ""}|${sendPrefill.amount ?? ""}`}
+        open={sheet === "send"}
+        onClose={() => setSheet(null)}
+        holdings={holdings}
+        initialCoinType={sendType}
+        initialTo={sendPrefill.to}
+        initialAmount={sendPrefill.amount}
+      />
       <ReceiveSheet open={sheet === "receive"} onClose={() => setSheet(null)} address={account.address} name={suins.data} />
       <TokenSheet
         token={tokenOpen}

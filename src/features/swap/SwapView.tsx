@@ -46,11 +46,12 @@ export function SwapView() {
   const [initial] = useState(() => {
     const params = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
     const valid = (t: string | null) => (t && isCoinType(t) ? normalizeStructTag(t) : null);
-    return { from: valid(params.get("from")) ?? SUI_TYPE, to: valid(params.get("to")) ?? USDC_TYPE };
+    const amt = Number(params.get("amount"));
+    return { from: valid(params.get("from")) ?? SUI_TYPE, to: valid(params.get("to")) ?? USDC_TYPE, amount: amt > 0 ? String(amt) : "" };
   });
   const [fromType, setFromType] = useState(initial.from);
   const [toType, setToType] = useState(initial.to === initial.from ? USDC_TYPE : initial.to);
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(initial.amount);
   const [slippage, setSlippage] = useState(0.005);
   const [picker, setPicker] = useState<"from" | "to" | null>(null);
   const [showSettings, setShowSettings] = useState(false);

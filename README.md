@@ -17,7 +17,7 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 | ✅ | Perps on Aftermath: markets, long/short with leverage, positions with PnL, close, USDC deposit/withdraw |
 | ✅ | Margin on DeepBook: leveraged long/short on SUI/USDC-style pools via DeepBook margin accounts, risk ratio, close, withdraw |
 | ✅ | Earn: native SUI staking with validator picker + est. APY, unstake; liquid staking into afSUI, haSUI, vSUI, sSUI, stSUI |
-| 🔜 | Ask Yeti — AI that builds and explains transactions |
+| ✅ | Ask Yeti — AI wallet assistant: reads your balances, spot + DeepBook + perps prices, and sets up swaps/sends as one-tap buttons you review and sign (`api/yeti.ts`, key in Vercel env: `GROQ_API_KEY` or `ANTHROPIC_API_KEY`) |
 | 🔜 | Yeti Predicts (DeepBook Predict) |
 | 🔜 | Lofi Run mini-game |
 

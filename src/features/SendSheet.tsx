@@ -37,18 +37,22 @@ export function SendSheet({
   onClose,
   holdings,
   initialCoinType,
+  initialTo,
+  initialAmount,
 }: {
   open: boolean;
   onClose: () => void;
   holdings: TokenHolding[];
   initialCoinType?: string;
+  initialTo?: string;
+  initialAmount?: string;
 }) {
   const wallet = useWallet();
   const { network } = useNetwork();
   const queryClient = useQueryClient();
   const [coinType, setCoinType] = useState(initialCoinType ?? SUI_TYPE);
-  const [to, setTo] = useState("");
-  const [amount, setAmount] = useState("");
+  const [to, setTo] = useState(initialTo ?? "");
+  const [amount, setAmount] = useState(initialAmount ?? "");
   const [status, setStatus] = useState<{ kind: "idle" | "pending" | "done" | "error"; msg?: string; digest?: string }>({ kind: "idle" });
 
   const token = holdings.find((h) => h.coinType === coinType) ?? holdings[0];
