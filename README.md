@@ -19,7 +19,7 @@ One app for everything on Sui: hold, send, swap, trade perps, earn and play. Bui
 | ✅ | Earn: native SUI staking with validator picker + est. APY, unstake; liquid staking into afSUI, haSUI, vSUI, sSUI, stSUI |
 | ✅ | Ask Yeti — AI wallet assistant: reads your balances, spot + DeepBook + perps prices, and sets up swaps/sends as one-tap buttons you review and sign (`api/yeti.ts`, key in Vercel env: `GROQ_API_KEY` or `ANTHROPIC_API_KEY`) |
 | ✅ | Yeti Predicts on DeepBook Predict: live BTC up/down rounds (1–5 min), odds in cents, one-tap bet (auto-funds the Predict account from wallet USDC), queued fills, win/loss tracking, withdraw winnings |
-| 🔜 | Lofi Run mini-game |
+| ✅ | Lofi Run — snowy endless-runner mini-game (canvas, tap/double-jump, snowflakes, speed ramp, best score per account, Buy $LOFI) |
 
 ## Stack
 
