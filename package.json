@@ -11,6 +11,7 @@
   "dependencies": {
     "@mysten/deepbook-v3": "^3.1.2",
     "@mysten/sui": "^3.1.1",
+    "@neondatabase/serverless": "^1.2.2",
     "@scure/bip39": "^2.4.0",
     "@tanstack/react-query": "^5.101.4",
     "aftermath-ts-sdk": "^6.7.0",

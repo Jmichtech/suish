@@ -17,6 +17,7 @@ import { Onboarding } from "./wallet/ui/Onboarding";
 import { UnlockScreen } from "./wallet/ui/UnlockScreen";
 import { AccountSwitcher } from "./wallet/ui/AccountSwitcher";
 import { SettingsView } from "./wallet/ui/SettingsView";
+import { STATS_EVENT, applyTheme, loadStats } from "./features/game/stats";
 
 export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings" | "yeti" | "predict" | "game";
 
@@ -71,6 +72,15 @@ function App() {
   const wallet = useWallet();
   const { network } = useNetwork();
   const [tab, setTab] = useState<Tab>(readTab);
+
+  // Snow Shop theme of the active account.
+  const activeAddr = wallet.active?.address;
+  useEffect(() => {
+    const apply = () => applyTheme(loadStats(activeAddr ?? "guest").activeTheme);
+    apply();
+    window.addEventListener(STATS_EVENT, apply);
+    return () => window.removeEventListener(STATS_EVENT, apply);
+  }, [activeAddr]);
 
   useEffect(() => {
     const onHash = () => setTab(readTab());

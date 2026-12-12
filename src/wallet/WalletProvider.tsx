@@ -53,7 +53,10 @@ interface WalletCtx {
   exportPrivateKey: (id: string, password: string) => Promise<string>;
   resetWallet: () => void;
   /** Signs and executes with the active account. Pass `{ events: true }` to get the tx events back. */
-  signAndExecute: (tx: Transaction, opts?: { events?: boolean }) => Promise<{ digest: string; events?: { eventType: string; bcs: Uint8Array }[] }>;
+  signAndExecute: (
+    tx: Transaction,
+    opts?: { events?: boolean; created?: boolean },
+  ) => Promise<{ digest: string; events?: { eventType: string; bcs: Uint8Array }[]; created?: { id: string; type: string }[] }>;
   /** The active account's keypair, for protocols that need to sign their own requests (e.g. perps). */
   getActiveKeypair: () => Keypair;
 }
@@ -304,10 +307,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           throw new Error("Transaction failed on-chain");
         }
         const digest = result.Transaction.digest;
-        if (opts?.events) {
-          const done = await client.core.waitForTransaction({ digest, include: { events: true } });
+        if (opts?.events || opts?.created) {
+          const done = await client.core.waitForTransaction({ digest, include: { events: true, effects: true, objectTypes: true } });
           const t = done.$kind === "Transaction" ? done.Transaction : done.FailedTransaction;
-          return { digest, events: (t.events ?? []).map((e) => ({ eventType: e.eventType, bcs: e.bcs })) };
+          const created = (t.effects?.changedObjects ?? [])
+            .filter((o) => o.idOperation === "Created" || o.outputState === "PackageWrite")
+            .map((o) => ({ id: o.objectId, type: o.outputState === "PackageWrite" ? "package" : (t.objectTypes?.[o.objectId] ?? "") }));
+          return { digest, events: (t.events ?? []).map((e) => ({ eventType: e.eventType, bcs: e.bcs })), created };
         }
         await client.core.waitForTransaction({ digest }).catch(() => undefined);
         return { digest };

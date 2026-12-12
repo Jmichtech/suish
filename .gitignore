@@ -6,3 +6,5 @@ dist
 .vercel
 *.log
 .DS_Store
+move/badges/build/
+move/badges/Move.lock

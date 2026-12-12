@@ -14,6 +14,9 @@ importers:
       '@mysten/sui':
         specifier: ^3.1.1
         version: 3.1.1(typescript@7.0.2)
+      '@neondatabase/serverless':
+        specifier: ^1.2.2
+        version: 1.2.2
       '@scure/bip39':
         specifier: ^2.4.0
         version: 2.4.0
@@ -136,6 +139,10 @@ packages:
 
   '@mysten/utils@0.4.2':
     resolution: {integrity: sha512-K/5eBuYKxUFCrYcic1lvYvWE9OVSH581cjVjwsSJGUqPit91nZq2acUwes+B4lo98VE/CILIUeBcyEIvuNxMhA==}
+
+  '@neondatabase/serverless@1.2.2':
+    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
+    engines: {node: '>=19.0.0'}
 
   '@noble/ciphers@2.4.0':
     resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
@@ -1084,6 +1091,8 @@ snapshots:
       - typescript
 
   '@mysten/utils@0.4.2': {}
+
+  '@neondatabase/serverless@1.2.2': {}
 
   '@noble/ciphers@2.4.0': {}
 
