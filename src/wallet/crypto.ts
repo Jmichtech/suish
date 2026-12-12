@@ -1,6 +1,8 @@
 // Password-based encryption for the local vault (WebCrypto: PBKDF2 + AES-GCM).
 
 const ITERATIONS = 310_000;
+/** Refuse vaults weaker than this (a tampered blob can't downgrade the key derivation). */
+const MIN_ITERATIONS = 100_000;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -46,7 +48,36 @@ export async function encryptJson(value: unknown, password: string): Promise<Enc
 
 /** Throws if the password is wrong (AES-GCM authentication fails). */
 export async function decryptJson<T>(blob: EncryptedBlob, password: string): Promise<T> {
-  const key = await deriveKey(password, fromB64(blob.salt), blob.iterations);
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(blob.iv) }, key, fromB64(blob.data));
+  return decryptWithKey<T>(blob, await vaultKeyFor(blob, password));
+}
+
+/**
+ * A derived, non-extractable AES key plus the salt it came from. While the wallet is unlocked the
+ * app keeps this instead of the password, so the password itself never sits in memory.
+ */
+export interface VaultKey {
+  key: CryptoKey;
+  salt: string;
+  iterations: number;
+}
+
+export async function newVaultKey(password: string): Promise<VaultKey> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  return { key: await deriveKey(password, salt, ITERATIONS), salt: toB64(salt), iterations: ITERATIONS };
+}
+
+export async function vaultKeyFor(blob: EncryptedBlob, password: string): Promise<VaultKey> {
+  if (!Number.isInteger(blob.iterations) || blob.iterations < MIN_ITERATIONS) throw new Error("Vault uses unsafe settings");
+  return { key: await deriveKey(password, fromB64(blob.salt), blob.iterations), salt: blob.salt, iterations: blob.iterations };
+}
+
+export async function encryptWithKey(value: unknown, vk: VaultKey): Promise<EncryptedBlob> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, vk.key, enc.encode(JSON.stringify(value)));
+  return { v: 1, salt: vk.salt, iv: toB64(iv), data: toB64(new Uint8Array(data)), iterations: vk.iterations };
+}
+
+export async function decryptWithKey<T>(blob: EncryptedBlob, vk: VaultKey): Promise<T> {
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(blob.iv) }, vk.key, fromB64(blob.data));
   return JSON.parse(dec.decode(plain)) as T;
 }

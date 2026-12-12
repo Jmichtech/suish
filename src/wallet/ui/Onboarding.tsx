@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, KeyRound, Loader2, Plus, ShieldAlert, Snowflake } from "lucide-react";
 import { useWallet } from "../WalletProvider";
 import { isValidMnemonic, isValidPrivateKey, newMnemonic } from "../keys";
+import { copySecret } from "../../lib/clipboard";
 
 type Step = "welcome" | "create-password" | "create-phrase" | "import-secret" | "import-password";
 
@@ -139,7 +140,7 @@ export function Onboarding() {
         </ol>
         <button
           onClick={() => {
-            navigator.clipboard?.writeText(mnemonic);
+            copySecret(mnemonic);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}

@@ -106,7 +106,11 @@ export function SwapView() {
   }, [amount, balance, fromType, fromInfo]);
 
   const stale = amount !== debouncedAmount || quote.isFetching;
-  const canSwap = network === "mainnet" && hasRoute && !amountError && !stale && status.kind !== "pending" && !!wallet.active;
+  // Above 15% impact the user must explicitly acknowledge the loss before swapping.
+  const extremeImpact = priceImpact != null && priceImpact > 0.15;
+  const [impactOk, setImpactOk] = useState(false);
+  useEffect(() => setImpactOk(false), [amount, fromType, toType]);
+  const canSwap = network === "mainnet" && hasRoute && !amountError && !stale && status.kind !== "pending" && !!wallet.active && (!extremeImpact || impactOk);
 
   function setMax() {
     const max = fromType === SUI_TYPE ? Math.max(0, balance - GAS_BUFFER_SUI) : balance;
@@ -251,6 +255,11 @@ export function SwapView() {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> High price impact — you'll get noticeably less than market value. Consider a smaller amount.
         </div>
       )}
+      {extremeImpact && (
+        <label className="flex items-center gap-2 text-xs text-amber-200">
+          <input type="checkbox" checked={impactOk} onChange={(e) => setImpactOk(e.target.checked)} />I understand I'll lose about {(priceImpact! * 100).toFixed(0)}% of the value on this swap.
+        </label>
+      )}
       {amountError && <p className="text-sm text-destructive-foreground">{amountError}</p>}
       {status.kind === "error" && (
         <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
@@ -279,7 +288,7 @@ export function SwapView() {
             placeholder="Custom"
             onChange={(e) => {
               const v = Number(e.target.value) / 100;
-              if (v > 0 && v <= 0.5) setSlippage(v);
+              if (v > 0 && v <= 0.1) setSlippage(v); // capped at 10%: higher just invites sandwich attacks
             }}
             className="rounded-xl border bg-background/50 px-2 text-center text-sm outline-none focus:border-primary"
           />

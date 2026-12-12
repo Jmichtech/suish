@@ -7,6 +7,7 @@ import { Sheet } from "../../components/Sheet";
 import { AccountAvatar } from "./AccountSwitcher";
 import { shortAddress } from "../../lib/format";
 import { BadgesDevSetup } from "./BadgesDevSetup";
+import { copySecret } from "../../lib/clipboard";
 
 type Reveal = { account: AccountInfo; what: "phrase" | "key" } | null;
 
@@ -75,7 +76,7 @@ function RevealSheet({ reveal, onClose }: { reveal: Reveal; onClose: () => void 
           {!visible && <p className="text-center text-xs text-muted-foreground">Tap to reveal — make sure nobody is watching.</p>}
           <button
             onClick={() => {
-              navigator.clipboard?.writeText(secret);
+              copySecret(secret);
               setCopied(true);
               setTimeout(() => setCopied(false), 1500);
             }}
@@ -158,6 +159,7 @@ function AccountRow({ account, onReveal }: { account: AccountInfo; onReveal: (r:
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(account.name);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removePw, setRemovePw] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   return (
@@ -205,21 +207,38 @@ function AccountRow({ account, onReveal }: { account: AccountInfo; onReveal: (r:
             <Trash2 className="h-3.5 w-3.5" /> Remove
           </button>
         ) : (
-          <span className="flex items-center gap-2">
+          <span className="flex w-full flex-wrap items-center gap-2">
+            <input
+              type="password"
+              value={removePw}
+              onChange={(e) => setRemovePw(e.target.value)}
+              placeholder="Password to confirm"
+              autoComplete="current-password"
+              className="min-w-0 flex-1 rounded-lg border bg-background/60 px-2.5 py-1.5 text-xs outline-none focus:border-primary"
+            />
             <button
+              disabled={!removePw}
               onClick={async () => {
+                setError(null);
                 try {
-                  await wallet.removeAccount(account.id);
+                  await wallet.removeAccount(account.id, removePw);
                 } catch (e) {
                   setError(e instanceof Error ? e.message : "Couldn't remove");
-                  setConfirmRemove(false);
+                } finally {
+                  setRemovePw("");
                 }
               }}
-              className="rounded-lg bg-destructive px-2.5 py-1.5 text-destructive-foreground"
+              className="rounded-lg bg-destructive px-2.5 py-1.5 text-destructive-foreground disabled:opacity-50"
             >
-              Confirm remove
+              Remove
             </button>
-            <button onClick={() => setConfirmRemove(false)} className="text-muted-foreground">
+            <button
+              onClick={() => {
+                setConfirmRemove(false);
+                setRemovePw("");
+              }}
+              className="text-muted-foreground"
+            >
               Cancel
             </button>
           </span>
@@ -286,7 +305,7 @@ export function SettingsView() {
                   {m} minutes
                 </option>
               ))}
-              <option value={0}>Never</option>
+              <option value={0}>Never (not recommended)</option>
             </select>
           </label>
           <button onClick={wallet.lock} className="flex w-full items-center gap-2 p-4 text-left text-sm hover:bg-accent/50">

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Transaction } from "@mysten/sui/transactions";
 import type { Keypair } from "@mysten/sui/cryptography";
-import { decryptJson, encryptJson, type EncryptedBlob } from "./crypto";
+import { decryptWithKey, encryptWithKey, newVaultKey, vaultKeyFor, type EncryptedBlob, type VaultKey } from "./crypto";
 import {
   isValidMnemonic,
   keypairFor,
@@ -45,7 +45,8 @@ interface WalletCtx {
   lock: () => void;
   addAccount: () => Promise<void>;
   importAccount: (secret: ImportSecret, name?: string) => Promise<void>;
-  removeAccount: (id: string) => Promise<void>;
+  /** Requires the password: removing deletes the account's key from this device. */
+  removeAccount: (id: string, password: string) => Promise<void>;
   renameAccount: (id: string, name: string) => Promise<void>;
   setActive: (id: string) => void;
   setAutoLockMinutes: (m: number) => void;
@@ -114,8 +115,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const { client } = useNetwork();
   const [meta, setMeta] = useState<Meta>(loadMeta);
   const [status, setStatus] = useState<WalletStatus>(() => (loadVault() ? "locked" : "empty"));
-  // Secrets live only in memory while unlocked.
-  const session = useRef<{ data: VaultData; password: string } | null>(null);
+  // Secrets live only in memory while unlocked — the decrypted vault plus a non-extractable
+  // AES key derived from the password (never the password itself).
+  const session = useRef<{ data: VaultData; key: VaultKey } | null>(null);
+
+  const writingVault = useRef(false);
 
   const saveMeta = useCallback((next: Meta) => {
     localStorage.setItem(META_KEY, JSON.stringify(next));
@@ -123,10 +127,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(
-    async (data: VaultData, password: string, activeId?: string | null) => {
-      const blob = await encryptJson(data, password);
+    async (data: VaultData, key: VaultKey, activeId?: string | null) => {
+      const blob = await encryptWithKey(data, key);
+      writingVault.current = true;
       localStorage.setItem(VAULT_KEY, JSON.stringify(blob));
-      session.current = { data, password };
+      writingVault.current = false;
+      session.current = { data, key };
       const accounts = describe(data);
       const current = activeId ?? meta.activeId;
       saveMeta({
@@ -143,32 +149,60 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setStatus(loadVault() ? "locked" : "empty");
   }, []);
 
-  // Auto-lock after inactivity.
+  // Auto-lock after inactivity. Timers are paused while a phone sleeps or a tab is in the
+  // background, so also compare wall-clock time whenever the app becomes visible again.
   useEffect(() => {
     if (status !== "unlocked" || meta.autoLockMinutes <= 0) return;
-    let timer = window.setTimeout(lock, meta.autoLockMinutes * 60_000);
+    const limit = meta.autoLockMinutes * 60_000;
+    let last = Date.now();
+    let timer = window.setTimeout(lock, limit);
     const reset = () => {
+      last = Date.now();
       window.clearTimeout(timer);
-      timer = window.setTimeout(lock, meta.autoLockMinutes * 60_000);
+      timer = window.setTimeout(lock, limit);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - last >= limit) lock();
     };
     const events = ["pointerdown", "keydown", "scroll"];
     events.forEach((e) => window.addEventListener(e, reset, { passive: true }));
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       window.clearTimeout(timer);
       events.forEach((e) => window.removeEventListener(e, reset));
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, [status, meta.autoLockMinutes, lock]);
+
+  // Another tab changed the vault (added/removed an account, reset): this tab's copy is stale,
+  // and saving from it would overwrite those changes. Lock and reload state from storage.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === VAULT_KEY && !writingVault.current) {
+        session.current = null;
+        setMeta(loadMeta());
+        setStatus(loadVault() ? "locked" : "empty");
+      } else if (e.key === META_KEY) {
+        setMeta(loadMeta());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   const requireSession = () => {
     if (!session.current) throw new Error("Wallet is locked");
     return session.current;
   };
 
-  const verifyPassword = async (password: string): Promise<VaultData> => {
+  const verifyPassword = async (password: string): Promise<{ data: VaultData; key: VaultKey }> => {
     const blob = loadVault();
     if (!blob) throw new Error("No wallet found");
     try {
-      return await decryptJson<VaultData>(blob, password);
+      const key = await vaultKeyFor(blob, password);
+      return { data: await decryptWithKey<VaultData>(blob, key), key };
     } catch {
       throw new Error("Wrong password");
     }
@@ -193,21 +227,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       async createWallet(password, mnemonic) {
         const data: VaultData = { mnemonics: {}, accounts: [] };
         data.accounts.push(entryFromSecret(data, { mnemonic }, "Account 1"));
-        await persist(data, password, data.accounts[0].id);
+        await persist(data, await newVaultKey(password), data.accounts[0].id);
         setStatus("unlocked");
       },
 
       async importWallet(password, secret) {
         const data: VaultData = { mnemonics: {}, accounts: [] };
         data.accounts.push(entryFromSecret(data, secret, "Account 1"));
-        await persist(data, password, data.accounts[0].id);
+        await persist(data, await newVaultKey(password), data.accounts[0].id);
         setStatus("unlocked");
       },
 
       async unlock(password) {
         try {
-          const data = await verifyPassword(password);
-          session.current = { data, password };
+          const { data, key } = await verifyPassword(password);
+          session.current = { data, key };
           saveMeta({ ...meta, accounts: describe(data) });
           setStatus("unlocked");
           return true;
@@ -219,7 +253,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       lock,
 
       async addAccount() {
-        const { data, password } = requireSession();
+        const { data, key } = requireSession();
         const mnemonicId = Object.keys(data.mnemonics)[0];
         const next: VaultData = structuredClone(data);
         const name = `Account ${next.accounts.length + 1}`;
@@ -231,36 +265,37 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           entry = entryFromSecret(next, { mnemonic: newMnemonic() }, name);
         }
         next.accounts.push(entry);
-        await persist(next, password, entry.id);
+        await persist(next, key, entry.id);
       },
 
       async importAccount(secret, name) {
-        const { data, password } = requireSession();
+        const { data, key } = requireSession();
         const next: VaultData = structuredClone(data);
         const entry = entryFromSecret(next, secret, name || `Imported ${next.accounts.length + 1}`);
         const addr = keypairFor(entry, next).toSuiAddress();
         if (describe(data).some((a) => a.address === addr)) throw new Error("This account is already in your wallet");
         next.accounts.push(entry);
-        await persist(next, password, entry.id);
+        await persist(next, key, entry.id);
       },
 
-      async removeAccount(id) {
-        const { data, password } = requireSession();
+      async removeAccount(id, password) {
+        await verifyPassword(password);
+        const { data, key } = requireSession();
         const next: VaultData = structuredClone(data);
         next.accounts = next.accounts.filter((a) => a.id !== id);
         if (next.accounts.length === 0) throw new Error("You can't remove your only account. Use Reset wallet instead.");
         // Drop recovery phrases no account uses any more.
         const used = new Set(next.accounts.flatMap((a) => (a.kind === "mnemonic" ? [a.mnemonicId] : [])));
         for (const mid of Object.keys(next.mnemonics)) if (!used.has(mid)) delete next.mnemonics[mid];
-        await persist(next, password);
+        await persist(next, key);
       },
 
       async renameAccount(id, name) {
-        const { data, password } = requireSession();
+        const { data, key } = requireSession();
         const next: VaultData = structuredClone(data);
         const acct = next.accounts.find((a) => a.id === id);
         if (acct) acct.name = name.trim() || acct.name;
-        await persist(next, password);
+        await persist(next, key);
       },
 
       setActive(id) {
@@ -272,14 +307,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       },
 
       async revealMnemonic(id, password) {
-        const data = await verifyPassword(password);
+        const { data } = await verifyPassword(password);
         const acct = data.accounts.find((a) => a.id === id);
         if (!acct || acct.kind !== "mnemonic") throw new Error("This account was imported with a private key and has no recovery phrase");
         return data.mnemonics[acct.mnemonicId];
       },
 
       async exportPrivateKey(id, password) {
-        const data = await verifyPassword(password);
+        const { data } = await verifyPassword(password);
         const acct = data.accounts.find((a) => a.id === id);
         if (!acct) throw new Error("Account not found");
         return acct.kind === "privateKey" ? acct.privateKey : keypairFor(acct, data).getSecretKey();

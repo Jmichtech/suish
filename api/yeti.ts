@@ -131,6 +131,7 @@ async function askGroq(key: string, system: string, messages: Msg[]): Promise<st
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 export async function POST(req: Request): Promise<Response> {
+  if (!allowedOrigin(req)) return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403, headers: { "content-type": "application/json" } });
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anon";
   if (limited(ip)) return json({ error: "Easy there — too many messages. Try again in a minute." }, 429);
 
@@ -146,5 +147,23 @@ export async function POST(req: Request): Promise<Response> {
     return json({ error: "not_configured" }, 503);
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "AI request failed" }, 502);
+  }
+}
+
+// Only accept browser calls from Suish itself (production, its preview deploys, local dev).
+// This doesn't stop a determined script (headers can be faked), but it stops other websites
+// from quietly using our AI key or leaderboard from their visitors' browsers.
+const ALLOWED = [/^https:\/\/suish\.vercel\.app$/, /^https:\/\/suish-[a-z0-9-]+-michaeljvianney-4611s-projects\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
+
+function allowedOrigin(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (origin) return ALLOWED.some((re) => re.test(origin));
+  // Same-origin GETs may omit Origin; fall back to the referer.
+  const ref = req.headers.get("referer");
+  if (!ref) return false;
+  try {
+    return ALLOWED.some((re) => re.test(new URL(ref).origin));
+  } catch {
+    return false;
   }
 }

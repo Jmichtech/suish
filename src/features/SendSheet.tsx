@@ -4,7 +4,7 @@ import { useNetwork, explorerTxUrl } from "../wallet/network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
 import { isValidSuiAddress, normalizeSuiAddress, parseToUnits } from "@mysten/sui/utils";
-import { CheckCircle2, Loader2, AlertCircle } from "lucide-react";
+import { CheckCircle2, Loader2, AlertCircle, AlertTriangle, ArrowLeft } from "lucide-react";
 import { Sheet } from "../components/Sheet";
 import { TokenIcon } from "../components/TokenIcon";
 import { formatAmount, shortAddress } from "../lib/format";
@@ -54,6 +54,8 @@ export function SendSheet({
   const [to, setTo] = useState(initialTo ?? "");
   const [amount, setAmount] = useState(initialAmount ?? "");
   const [status, setStatus] = useState<{ kind: "idle" | "pending" | "done" | "error"; msg?: string; digest?: string }>({ kind: "idle" });
+  // Two-step send: fill in → review the full recipient address → confirm.
+  const [reviewing, setReviewing] = useState(false);
 
   const token = holdings.find((h) => h.coinType === coinType) ?? holdings[0];
   const recipient = useRecipient(to);
@@ -84,6 +86,7 @@ export function SendSheet({
       const balance = parseToUnits(amount, token.decimals);
       tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
       const { digest } = await wallet.signAndExecute(tx);
+      setReviewing(false);
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
@@ -92,6 +95,7 @@ export function SendSheet({
   }
 
   function close() {
+    setReviewing(false);
     setStatus({ kind: "idle" });
     setAmount("");
     setTo("");
@@ -117,6 +121,54 @@ export function SendSheet({
           <button onClick={close} className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>
+        </div>
+      </Sheet>
+    );
+  }
+
+  if (reviewing && token && recipient.data?.address) {
+    const dest = recipient.data.address;
+    const toSelf = wallet.active?.address && normalizeSuiAddress(wallet.active.address) === dest;
+    return (
+      <Sheet open={open} title="Review send" onClose={close}>
+        <div className="space-y-4">
+          <div className="rounded-xl border bg-background/50 p-4 text-center">
+            <p className="text-sm text-muted-foreground">You're sending</p>
+            <p className="mt-1 text-3xl font-bold">
+              {amount} {token.symbol}
+            </p>
+            {token.priceUsd != null && <p className="text-sm text-muted-foreground">≈ ${(Number(amount) * token.priceUsd).toFixed(2)}</p>}
+          </div>
+          <div className="rounded-xl border bg-background/50 p-4">
+            <p className="text-sm text-muted-foreground">To{recipient.data.name ? ` ${recipient.data.name}` : ""}</p>
+            <p className="mt-1 font-mono text-xs break-all">{dest}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Check the first and last characters match where you mean to send. Transfers can't be undone.</p>
+          </div>
+          {toSelf && (
+            <div className="flex gap-2 rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> This is your own address.
+            </div>
+          )}
+          <p className="text-center text-xs text-muted-foreground">Network: {network} · Gas is paid in SUI from this account</p>
+          {status.kind === "error" && (
+            <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              {status.msg}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <button onClick={() => setReviewing(false)} disabled={status.kind === "pending"} className="flex items-center justify-center gap-1 rounded-xl border px-4 py-3 text-sm">
+              <ArrowLeft className="h-4 w-4" /> Back
+            </button>
+            <button
+              onClick={send}
+              disabled={status.kind === "pending"}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
+              {status.kind === "pending" ? "Sending…" : "Confirm send"}
+            </button>
+          </div>
         </div>
       </Sheet>
     );
@@ -198,11 +250,10 @@ export function SendSheet({
 
         <button
           disabled={!canSend}
-          onClick={send}
+          onClick={() => setReviewing(true)}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
         >
-          {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
-          {status.kind === "pending" ? "Sending…" : "Send"}
+          Review
         </button>
       </div>
     </Sheet>
