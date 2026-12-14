@@ -339,7 +339,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         tx.setSenderIfNotSet(signer.toSuiAddress());
         const result = await signer.signAndExecuteTransaction({ transaction: tx, client });
         if (result.$kind === "FailedTransaction") {
-          throw new Error("Transaction failed on-chain");
+          const f = result.FailedTransaction;
+          const reason = f.status && !f.status.success ? f.status.error.message : "unknown reason";
+          const err = new Error(`Transaction failed on-chain (${reason}). Digest: ${f.digest}`);
+          (err as Error & { digest?: string }).digest = f.digest;
+          throw err;
         }
         const digest = result.Transaction.digest;
         if (opts?.events || opts?.created) {

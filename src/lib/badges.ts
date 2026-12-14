@@ -116,6 +116,34 @@ export function readPublish(created: { id: string; type: string }[]): BadgesConf
   return { packageId, registryId, adminCapId };
 }
 
+export interface DryRun {
+  ok: boolean;
+  error?: string;
+  /** Total charged (computation + storage − rebate), in MIST. */
+  netMist: bigint;
+  computationMist: bigint;
+  storageMist: bigint;
+}
+
+/**
+ * Simulate the publish on mainnet. Free — nothing is signed or charged. Uses the whole coin
+ * balance as the budget so a gas shortfall shows up as a clear number instead of a burnt budget.
+ */
+export async function dryRunPublish(sender: string, plan: PublishPlan): Promise<DryRun> {
+  const client = getClient("mainnet");
+  const probe: PublishPlan = { ...plan, budget: plan.coinTotal > 5_000_000n ? plan.coinTotal - 5_000_000n : plan.budget };
+  const tx = publishTx(sender, probe);
+  tx.setSender(sender);
+  const res = await client.core.simulateTransaction({ transaction: tx, include: { effects: true } });
+  const t = res.$kind === "Transaction" ? res.Transaction : res.FailedTransaction;
+  const g = t.effects?.gasUsed;
+  const computationMist = BigInt(g?.computationCost ?? 0);
+  const storageMist = BigInt(g?.storageCost ?? 0);
+  const netMist = computationMist + storageMist - BigInt(g?.storageRebate ?? 0);
+  const ok = res.$kind === "Transaction" && t.status.success;
+  return { ok, error: t.status.success ? undefined : t.status.error.message, netMist, computationMist, storageMist };
+}
+
 export function setupDisplayTx(c: BadgesConfig): Transaction {
   const tx = new Transaction();
   tx.setGasBudget(SETUP_BUDGET);
