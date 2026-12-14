@@ -35,25 +35,25 @@ export function ActivityList() {
   }
   if (activity.isError)
     return (
-      <div className="rounded-xl border bg-card/50 p-5 text-center text-sm">
+      <div className="rounded-3xl bg-card/60 p-5 text-center text-sm">
         <p className="text-muted-foreground">Couldn't load activity right now.</p>
         <button onClick={() => activity.refetch()} className="mt-3 rounded-full bg-accent px-4 py-1.5 text-xs text-primary hover:bg-accent/70">
           {activity.isFetching ? "Retrying…" : "Try again"}
         </button>
       </div>
     );
-  if (!activity.data?.length) return <p className="rounded-xl border bg-card/50 p-6 text-center text-sm text-muted-foreground">No activity yet.</p>;
+  if (!activity.data?.length) return <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">No activity yet.</p>;
 
   return (
-    <ul className="divide-y overflow-hidden rounded-xl border bg-card/60">
+    <ul className="-mx-2">
       {activity.data.map((a) => {
         const meta = META[a.kind];
         const ups = a.changes.filter((c) => c.amount > 0n);
         const downs = a.changes.filter((c) => c.amount < 0n);
         return (
           <li key={a.digest}>
-            <a href={explorerTxUrl(network, a.digest)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
-              <div className={`rounded-full p-2 [&_svg]:h-4 [&_svg]:w-4 ${a.success ? "bg-accent text-primary" : "bg-destructive/30 text-destructive-foreground"}`}>
+            <a href={explorerTxUrl(network, a.digest)} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-card/70">
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] ${a.success ? "bg-card text-primary" : "bg-destructive/30 text-destructive-foreground"}`}>
                 {a.success ? meta.icon : <XCircle />}
               </div>
               <div className="min-w-0 flex-1">

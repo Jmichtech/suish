@@ -29,14 +29,19 @@ export function AccountSwitcher({ onOpenSettings }: { onOpenSettings: () => void
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 rounded-full border bg-card py-1 pr-2.5 pl-1 text-sm">
-        <AccountAvatar address={wallet.active.address} size={24} />
-        <span className="max-w-24 truncate font-medium">{wallet.active.name}</span>
-        <ChevronDown className="h-4 w-4 text-muted-foreground" />
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2.5 rounded-full py-1 pr-2 text-left">
+        <AccountAvatar address={wallet.active.address} size={34} />
+        <span className="min-w-0">
+          <span className="flex items-center gap-0.5 text-sm leading-tight font-semibold">
+            <span className="max-w-32 truncate">{wallet.active.name}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+          </span>
+          <span className="block font-mono text-[11px] leading-tight text-muted-foreground">{shortAddress(wallet.active.address)}</span>
+        </span>
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-card shadow-2xl">
+        <div className="absolute left-0 z-50 mt-2 w-72 overflow-hidden rounded-2xl border bg-card shadow-2xl">
           <ul className="max-h-72 overflow-y-auto p-1.5">
             {wallet.accounts.map((a) => (
               <li key={a.id}>

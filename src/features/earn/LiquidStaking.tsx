@@ -76,7 +76,7 @@ export function LiquidStaking({ holdings }: { holdings: TokenHolding[] }) {
         const held = holdings.find((h) => h.coinType === l.coinType);
         const rate = rates[l.coinType];
         return (
-          <div key={l.coinType} className="rounded-2xl border bg-card/60 p-4">
+          <div key={l.coinType} className="rounded-3xl bg-card/60 p-4">
             <div className="flex items-center gap-3">
               <TokenIcon src={info.iconUrl} symbol={info.symbol} size={40} />
               <div className="min-w-0 flex-1">
@@ -193,7 +193,7 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
           <a className="text-sm text-primary underline" href={explorerTxUrl("mainnet", status.digest ?? "")} target="_blank" rel="noreferrer">
             View on Suiscan
           </a>
-          <button onClick={close} className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+          <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>
         </div>
@@ -240,7 +240,7 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {status.msg}
           </div>
         )}
-        <button onClick={confirm} disabled={!ready} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
+        <button onClick={confirm} disabled={!ready} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
           {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
           {status.kind === "pending" ? "Confirming…" : title}
         </button>

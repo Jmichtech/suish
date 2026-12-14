@@ -23,7 +23,7 @@ export function EarnView() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Earn</h1>
 
-      <div className="rounded-2xl border bg-card/70 p-5 text-center">
+      <div className="rounded-3xl bg-card/70 p-5 text-center">
         <p className="text-sm text-muted-foreground">Total staked</p>
         <p className="mt-1 text-3xl font-bold">{formatAmount(nativeSui + liquidSui)} SUI</p>
         <div className="mt-3 flex justify-center gap-6 text-xs text-muted-foreground">
@@ -44,7 +44,7 @@ export function EarnView() {
         network === "mainnet" ? (
           <LiquidStaking holdings={holdings} />
         ) : (
-          <p className="rounded-2xl border bg-card/60 p-6 text-center text-sm text-muted-foreground">Liquid staking runs on mainnet. Switch networks in Settings.</p>
+          <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Liquid staking runs on mainnet. Switch networks in Settings.</p>
         )
       ) : (
         <NativeStaking holdings={holdings} />

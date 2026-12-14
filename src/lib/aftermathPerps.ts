@@ -95,3 +95,45 @@ export function friendlyError(e: unknown): string {
   if (/fetch|network|Failed to fetch/i.test(msg)) return "Couldn't reach Aftermath. Check your connection and try again.";
   return msg;
 }
+
+export type ChartInterval = "1m" | "5m" | "15m" | "1h" | "4h" | "1d";
+const INTERVAL_MS: Record<ChartInterval, number> = { "1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000 };
+export const CHART_INTERVALS = Object.keys(INTERVAL_MS) as ChartInterval[];
+export const intervalMs = (i: ChartInterval) => INTERVAL_MS[i];
+
+export interface Candle {
+  time: number; // unix seconds
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+/** OHLCV candles for a market, oldest first (about `bars` of them). */
+export async function fetchCandles(marketId: string, interval: ChartInterval, bars = 160): Promise<Candle[]> {
+  const to = Date.now();
+  const from = to - INTERVAL_MS[interval] * bars;
+  const { candles } = await (await perps()).getMarketCandleHistory({ marketId, fromTimestamp: from, toTimestamp: to, resolution: interval });
+  const byTime = new Map<number, Candle>();
+  for (const c of candles ?? []) {
+    const ts = Number(c.timestamp);
+    if (!Number.isFinite(ts) || !(c.close > 0)) continue;
+    const time = Math.floor((ts > 1e12 ? ts : ts * 1000) / 1000);
+    byTime.set(time, { time, open: c.open, high: c.high, low: c.low, close: c.close, volume: c.volume });
+  }
+  return [...byTime.values()].sort((a, b) => a.time - b.time);
+}
+
+/** 24h change, high, low and volume (USD) from hourly candles. */
+export async function fetch24h(marketId: string, price: number) {
+  const c = await fetchCandles(marketId, "1h", 24);
+  if (!c.length) return null;
+  const open = c[0].open;
+  return {
+    change: open > 0 && price > 0 ? (price - open) / open : null,
+    high: Math.max(price, ...c.map((x) => x.high)),
+    low: Math.min(...[price, ...c.map((x) => x.low)].filter((x) => x > 0)),
+    volumeUsd: c.reduce((s, x) => s + x.volume * x.close, 0),
+  };
+}

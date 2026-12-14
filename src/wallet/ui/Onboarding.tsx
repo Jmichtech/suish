@@ -82,7 +82,7 @@ export function Onboarding() {
     </button>
   );
 
-  const primaryBtn = "flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40";
+  const primaryBtn = "flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40";
 
   if (step === "welcome") {
     return (

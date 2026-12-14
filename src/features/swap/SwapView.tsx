@@ -149,7 +149,7 @@ export function SwapView() {
 
   if (network !== "mainnet") {
     return (
-      <div className="rounded-2xl border bg-card/60 p-6 text-center text-sm text-muted-foreground">
+      <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">
         Swaps run on Sui mainnet. Switch to mainnet in Settings to swap.
       </div>
     );
@@ -166,7 +166,7 @@ export function SwapView() {
 
       <div className="relative space-y-1.5">
         {/* From */}
-        <div className="rounded-2xl border bg-card/70 p-4">
+        <div className="rounded-3xl bg-card/70 p-4">
           <div className="mb-2 flex justify-between text-xs text-muted-foreground">
             <span>You pay</span>
             <button onClick={setMax} className="hover:text-primary">
@@ -196,7 +196,7 @@ export function SwapView() {
         </button>
 
         {/* To */}
-        <div className="rounded-2xl border bg-card/70 p-4">
+        <div className="rounded-3xl bg-card/70 p-4">
           <div className="mb-2 flex justify-between text-xs text-muted-foreground">
             <span>You receive</span>
             <span>Balance: {formatAmount(toHolding?.amount ?? 0)}</span>
@@ -213,7 +213,7 @@ export function SwapView() {
 
       {/* Quote details */}
       {rawIn > 0n && (
-        <div className="space-y-2 rounded-2xl border bg-card/50 p-4 text-sm">
+        <div className="space-y-2 rounded-3xl bg-card/50 p-4 text-sm">
           {quote.isError ? (
             <p className="flex items-center gap-2 text-destructive-foreground">
               <AlertCircle className="h-4 w-4" /> Couldn't get a quote. Check your connection and try again.
@@ -267,7 +267,7 @@ export function SwapView() {
         </div>
       )}
 
-      <button onClick={swap} disabled={!canSwap} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-40">
+      <button onClick={swap} disabled={!canSwap} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-40">
         {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
         {status.kind === "pending" ? "Swapping…" : !amount ? "Enter an amount" : amountError ? amountError : stale && rawIn > 0n ? "Getting best price…" : "Swap"}
       </button>
@@ -294,7 +294,7 @@ export function SwapView() {
           />
         </div>
         {slippage > 0.03 && <p className="mt-3 text-xs text-amber-300">High slippage makes your swap easier to front-run.</p>}
-        <button onClick={() => setShowSettings(false)} className="mt-5 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+        <button onClick={() => setShowSettings(false)} className="mt-5 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
           Done
         </button>
       </Sheet>
@@ -320,7 +320,7 @@ export function SwapView() {
               setStatus({ kind: "idle" });
               setAmount("");
             }}
-            className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground"
+            className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground"
           >
             Done
           </button>

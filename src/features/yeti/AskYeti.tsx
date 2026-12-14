@@ -159,7 +159,7 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
 
       <div className="flex-1 space-y-3">
         {messages.length === 0 && (
-          <div className="rounded-2xl border bg-card/60 p-4">
+          <div className="rounded-3xl bg-card/60 p-4">
             <p className="text-sm">
               Hey, I'm Yeti ❄️ Ask me about your balances, prices on DeepBook, staking or trading — or tell me what to do and I'll set it up for you to review.
             </p>

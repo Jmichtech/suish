@@ -129,7 +129,7 @@ export function WalrusSync({ goTo }: { goTo?: (t: string) => void }) {
   return (
     <section>
       <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Walrus Sync</h2>
-      <div className="space-y-3 rounded-2xl border bg-card/60 p-4 text-sm">
+      <div className="space-y-3 rounded-3xl bg-card/60 p-4 text-sm">
         <p className="flex gap-2 text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           Back up your Suish setup to Walrus, encrypted with a key only this wallet can make: account names, game progress, predictions and settings. Never your keys or phrase. On a new device, import your phrase, then tap Restore.

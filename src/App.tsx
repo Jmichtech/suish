@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { ArrowLeftRight, CandlestickChart, Gamepad2, Home, LayoutGrid, Lock, MessageCircle, Settings, Sprout, Target } from "lucide-react";
+import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Gamepad2, Home, Lock, MessageCircle, Settings, Sprout, Target } from "lucide-react";
 import { Logo } from "./components/Logo";
 import { Snowfall } from "./components/Snowfall";
 import { HomeView } from "./features/HomeView";
@@ -26,7 +26,7 @@ const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "swap", label: "Swap", icon: <ArrowLeftRight /> },
   { id: "trade", label: "Trade", icon: <CandlestickChart /> },
   { id: "earn", label: "Earn", icon: <Sprout /> },
-  { id: "more", label: "More", icon: <LayoutGrid /> },
+  { id: "more", label: "Explore", icon: <Compass /> },
 ];
 
 function readTab(): Tab {
@@ -34,37 +34,42 @@ function readTab(): Tab {
   return [...NAV.map((n) => n.id), "settings", "yeti", "predict", "game"].includes(t) ? t : "home";
 }
 
+const MORE: { id: Tab; title: string; text: string; icon: React.ReactNode; tint: string }[] = [
+  { id: "yeti", title: "Ask Yeti", text: "AI assistant for your wallet: balances, prices, swaps and sends you sign.", icon: <MessageCircle />, tint: "from-sky-400/25 to-sky-400/5" },
+  { id: "predict", title: "Yeti Predicts", text: "Call BTC up or down for the next few minutes. Settled by DeepBook.", icon: <Target />, tint: "from-emerald-400/25 to-emerald-400/5" },
+  { id: "game", title: "Lofi Run", text: "Weekly sled race. Verified scores, ghost races, prizes.", icon: <Gamepad2 />, tint: "from-indigo-400/25 to-indigo-400/5" },
+];
+
 function MoreView({ goTo }: { goTo: (t: Tab) => void }) {
   return (
-    <div className="space-y-3">
-      <button onClick={() => goTo("yeti")} className="flex w-full items-center gap-4 rounded-2xl border border-primary/40 bg-gradient-to-r from-sky-500/15 to-indigo-500/10 p-5 text-left hover:border-primary">
-        <div className="rounded-2xl bg-primary/15 p-3 text-primary">
-          <MessageCircle className="h-7 w-7" />
-        </div>
-        <div className="flex-1">
-          <h2 className="font-semibold">Ask Yeti</h2>
-          <p className="text-sm text-muted-foreground">Your AI wallet assistant: balances, DeepBook prices, and swaps or sends set up for you to sign.</p>
-        </div>
-      </button>
-      <button onClick={() => goTo("predict")} className="flex w-full items-center gap-4 rounded-2xl border border-primary/40 bg-gradient-to-r from-emerald-500/10 to-sky-500/10 p-5 text-left hover:border-primary">
-        <div className="rounded-2xl bg-primary/15 p-3 text-primary">
-          <Target className="h-7 w-7" />
-        </div>
-        <div className="flex-1">
-          <h2 className="font-semibold">Yeti Predicts</h2>
-          <p className="text-sm text-muted-foreground">Up or down on BTC in the next few minutes. Settled on-chain by DeepBook Predict.</p>
-        </div>
-      </button>
-      <button onClick={() => goTo("game")} className="flex w-full items-center gap-4 rounded-2xl border border-primary/40 bg-gradient-to-r from-indigo-500/15 to-sky-500/10 p-5 text-left hover:border-primary">
-        <div className="rounded-2xl bg-primary/15 p-3 text-primary">
-          <Gamepad2 className="h-7 w-7" />
-        </div>
-        <div className="flex-1">
-          <h2 className="font-semibold">Lofi Run</h2>
-          <p className="text-sm text-muted-foreground">Sled down the slope, dodge rocks and trees, grab snowflakes. Beat your best.</p>
-        </div>
-      </button>
+    <div className="space-y-4">
+      <h1 className="text-2xl font-bold">Explore</h1>
+      <div className="overflow-hidden rounded-3xl bg-card/70">
+        {MORE.map((m) => (
+          <button key={m.id} onClick={() => goTo(m.id)} className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-accent/40">
+            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-primary [&_svg]:h-6 [&_svg]:w-6 ${m.tint}`}>{m.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">{m.title}</span>
+              <span className="block text-sm text-muted-foreground">{m.text}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+          </button>
+        ))}
+      </div>
     </div>
+  );
+}
+
+function HeaderIcon({ label, onClick, active, children }: { label: string; onClick: () => void; active?: boolean; children: React.ReactNode }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`flex h-10 w-10 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5 ${active ? "bg-primary/15 text-primary" : "bg-card/80 text-muted-foreground hover:text-foreground"}`}
+    >
+      {children}
+    </button>
   );
 }
 
@@ -97,29 +102,35 @@ function App() {
   const unlocked = wallet.status === "unlocked";
 
   return (
-    <div className="min-h-screen pb-[calc(7rem+env(safe-area-inset-bottom))]">
+    <div className="min-h-screen pb-[calc(6.5rem+env(safe-area-inset-bottom))]">
       <Snowfall />
-      <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-xl items-center justify-between gap-2 px-4">
-          <button onClick={() => goTo("home")}>
-            <Logo />
-          </button>
+      <header className="sticky top-0 z-40 bg-background/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-xl items-center justify-between gap-2 px-4">
+          {unlocked ? (
+            <AccountSwitcher onOpenSettings={() => goTo("settings")} />
+          ) : (
+            <button onClick={() => goTo("home")}>
+              <Logo />
+            </button>
+          )}
           {unlocked && (
-            <div className="flex items-center gap-1.5">
-              {network !== "mainnet" && <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300 uppercase">{network}</span>}
-              <AccountSwitcher onOpenSettings={() => goTo("settings")} />
-              <button onClick={() => goTo("settings")} className="rounded-full p-2 text-muted-foreground hover:bg-accent" aria-label="Settings">
-                <Settings className="h-5 w-5" />
-              </button>
-              <button onClick={wallet.lock} className="rounded-full p-2 text-muted-foreground hover:bg-accent" aria-label="Lock">
-                <Lock className="h-5 w-5" />
-              </button>
+            <div className="flex items-center gap-1">
+              {network !== "mainnet" && <span className="mr-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300 uppercase">{network}</span>}
+              <HeaderIcon label="Ask Yeti" active={tab === "yeti"} onClick={() => goTo("yeti")}>
+                <MessageCircle />
+              </HeaderIcon>
+              <HeaderIcon label="Settings" active={tab === "settings"} onClick={() => goTo("settings")}>
+                <Settings />
+              </HeaderIcon>
+              <HeaderIcon label="Lock" onClick={wallet.lock}>
+                <Lock />
+              </HeaderIcon>
             </div>
           )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 py-6">
+      <main className="mx-auto max-w-xl px-4 pt-2 pb-6">
         {wallet.status === "empty" ? (
           <Onboarding />
         ) : wallet.status === "locked" ? (
@@ -154,18 +165,20 @@ function App() {
       </main>
 
       {unlocked && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur">
-          <div className="mx-auto grid max-w-xl grid-cols-5 pb-[env(safe-area-inset-bottom)]">
-            {NAV.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => goTo(t.id)}
-                className={`flex flex-col items-center gap-1 py-2.5 text-[11px] [&_svg]:h-5 [&_svg]:w-5 ${tab === t.id ? "text-primary" : "text-muted-foreground"}`}
-              >
-                {t.icon}
-                {t.label}
-              </button>
-            ))}
+        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-background/92 backdrop-blur-md">
+          <div className="mx-auto grid max-w-xl grid-cols-5 px-2 pb-[env(safe-area-inset-bottom)]">
+            {NAV.map((t) => {
+              const on = tab === t.id || (t.id === "more" && ["predict", "game"].includes(tab));
+              return (
+                <button key={t.id} onClick={() => goTo(t.id)} aria-label={t.label} title={t.label} className="flex h-16 items-center justify-center">
+                  <span
+                    className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors [&_svg]:h-[22px] [&_svg]:w-[22px] ${on ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {t.icon}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </nav>
       )}

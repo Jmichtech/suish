@@ -198,7 +198,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
       {!markets.isPending && !list.length && !markets.isError && <Notice text="No open rounds right now. New ones start every minute." />}
 
       {market && (
-        <section className="rounded-2xl border bg-card/70 p-5 backdrop-blur">
+        <section className="rounded-3xl bg-card/70 p-5 backdrop-blur">
           <p className="text-center text-sm text-muted-foreground">Will {market.underlying} be above</p>
           <p className="mt-1 text-center text-3xl font-bold tracking-tight">{b ? usdStrike(b.strikeUsd) : "…"}</p>
           <p className="mt-1 text-center text-sm text-muted-foreground">
@@ -326,7 +326,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Notice({ text }: { text: string }) {
-  return <div className="rounded-2xl border bg-card/60 p-6 text-center text-sm text-muted-foreground">{text}</div>;
+  return <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">{text}</div>;
 }
 
 function SideButton({ side, price, active, onClick }: { side: Side; price?: number; active: boolean; onClick: () => void }) {

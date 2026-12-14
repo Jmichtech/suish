@@ -61,7 +61,7 @@ function RevealSheet({ reveal, onClose }: { reveal: Reveal; onClose: () => void 
             className="w-full rounded-xl border bg-background/50 px-3 py-3 outline-none focus:border-primary"
           />
           {error && <p className="text-sm text-destructive-foreground">{error}</p>}
-          <button disabled={!password || busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
+          <button disabled={!password || busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Reveal
           </button>
         </form>
@@ -146,7 +146,7 @@ function ImportAccountSheet({ open, onClose }: { open: boolean; onClose: () => v
         />
         {secret && !ok && <p className="text-xs text-destructive-foreground">Not valid</p>}
         {error && <p className="text-sm text-destructive-foreground">{error}</p>}
-        <button disabled={!ok || busy} onClick={submit} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
+        <button disabled={!ok || busy} onClick={submit} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} Import
         </button>
       </div>
@@ -264,7 +264,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Accounts</h2>
-        <ul className="divide-y overflow-hidden rounded-2xl border bg-card/60">
+        <ul className="divide-y overflow-hidden rounded-3xl bg-card/60">
           {wallet.accounts.map((a) => (
             <AccountRow key={a.id} account={a} onReveal={setReveal} />
           ))}
@@ -292,7 +292,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Security</h2>
-        <div className="divide-y rounded-2xl border bg-card/60">
+        <div className="divide-y rounded-3xl bg-card/60">
           <label className="flex items-center justify-between p-4 text-sm">
             Auto-lock after
             <select
@@ -316,7 +316,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Network</h2>
-        <div className="grid grid-cols-2 gap-2 rounded-2xl border bg-card/60 p-1.5">
+        <div className="grid grid-cols-2 gap-2 rounded-3xl bg-card/60 p-1.5">
           {(["mainnet", "testnet"] as Network[]).map((n) => (
             <button key={n} onClick={() => setNetwork(n)} className={`rounded-xl py-2.5 text-sm capitalize ${network === n ? "bg-accent font-semibold" : "text-muted-foreground"}`}>
               {n}

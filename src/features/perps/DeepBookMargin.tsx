@@ -94,7 +94,7 @@ export function DeepBookMargin() {
       {pools.isPending ? (
         <div className="h-14 animate-pulse rounded-2xl bg-card/60" />
       ) : pools.data?.length === 0 ? (
-        <p className="rounded-2xl border bg-card/60 p-4 text-center text-sm text-muted-foreground">No DeepBook pools have margin enabled right now.</p>
+        <p className="rounded-3xl bg-card/60 p-4 text-center text-sm text-muted-foreground">No DeepBook pools have margin enabled right now.</p>
       ) : (
         <div className="flex gap-2">
           {pools.data?.map((k) => (
@@ -106,7 +106,7 @@ export function DeepBookMargin() {
       )}
 
       {selected && (
-        <div className="space-y-4 rounded-2xl border bg-card/70 p-4">
+        <div className="space-y-4 rounded-3xl bg-card/70 p-4">
           <div className="flex items-center justify-between">
             <p className="text-lg font-bold">{poolBase(selected)}/USDC</p>
             <p className="text-lg font-semibold">{price ? `$${fmtPrice(price)}` : "…"}</p>
@@ -162,7 +162,7 @@ export function DeepBookMargin() {
         {positions.isPending && managers.isPending ? (
           <div className="h-20 animate-pulse rounded-2xl bg-card/60" />
         ) : (positions.data ?? []).length === 0 ? (
-          <p className="rounded-2xl border bg-card/50 p-4 text-center text-sm text-muted-foreground">No margin positions.</p>
+          <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground">No margin positions.</p>
         ) : (
           positions.data!.map((p) => <MarginCard key={p.managerId} p={p} owner={owner} managers={managers.data ?? {}} lotSize={info.data?.lotSize ?? 0.01} onDone={refresh} />)
         )}
@@ -195,7 +195,7 @@ function MarginCard({ p, owner, managers, lotSize, onDone }: { p: MarginPosition
   }
 
   return (
-    <div className="rounded-2xl border bg-card/60 p-4">
+    <div className="rounded-3xl bg-card/60 p-4">
       <div className="flex items-center justify-between">
         <p className="font-semibold">
           {poolBase(p.poolKey)}/USDC{" "}

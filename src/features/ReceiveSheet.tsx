@@ -24,7 +24,7 @@ export function ReceiveSheet({ open, onClose, address, name }: { open: boolean; 
         </div>
         {name && <p className="text-lg font-semibold text-primary">{name}</p>}
         <p className="break-all rounded-xl bg-background/50 p-3 text-center font-mono text-xs">{address}</p>
-        <button onClick={copy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+        <button onClick={copy} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground">
           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
           {copied ? "Copied" : "Copy address"}
         </button>

@@ -45,7 +45,7 @@ export function UnlockScreen() {
           className="w-full rounded-xl border bg-background/50 px-3 py-3 outline-none focus:border-primary"
         />
         {error && <p className="text-sm text-destructive-foreground">Wrong password</p>}
-        <button disabled={!password || busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
+        <button disabled={!password || busy} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
           {busy && <Loader2 className="h-4 w-4 animate-spin" />} Unlock
         </button>
       </form>

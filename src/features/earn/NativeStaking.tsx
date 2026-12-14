@@ -83,7 +83,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
       )}
       {net.isError && <p className="text-sm text-destructive-foreground">Couldn't load validators right now.</p>}
 
-      <button onClick={() => setStaking(true)} disabled={!net.data} className="w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
+      <button onClick={() => setStaking(true)} disabled={!net.data} className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
         Stake SUI with a validator
       </button>
 
@@ -91,7 +91,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
       {stakes.isPending ? (
         <div className="h-20 animate-pulse rounded-2xl bg-card/60" />
       ) : positions.length === 0 ? (
-        <p className="rounded-2xl border bg-card/50 p-4 text-center text-sm text-muted-foreground">No native stakes yet.</p>
+        <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground">No native stakes yet.</p>
       ) : (
         <ul className="space-y-2">
           {positions.map((p) => {
@@ -99,7 +99,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
             const pending = net.data ? p.activationEpoch > net.data.epoch : false;
             const rewards = v && net.data ? estimateRewards(p, v.apy, net.data.epoch, net.data.epochDurationMs) : 0;
             return (
-              <li key={p.objectId} className="rounded-2xl border bg-card/60 p-4">
+              <li key={p.objectId} className="rounded-3xl bg-card/60 p-4">
                 <div className="flex items-center gap-3">
                   <TokenIcon src={v?.imageUrl ?? null} symbol={v?.name ?? "V"} size={36} />
                   <div className="min-w-0 flex-1">
@@ -200,7 +200,7 @@ function StakeSheet({ open, onClose, validators, holdings }: { open: boolean; on
           <a className="text-sm text-primary underline" href={explorerTxUrl(network, status.digest ?? "")} target="_blank" rel="noreferrer">
             View on Suiscan
           </a>
-          <button onClick={close} className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+          <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>
         </div>
@@ -281,7 +281,7 @@ function StakeSheet({ open, onClose, validators, holdings }: { open: boolean; on
         <button
           onClick={confirm}
           disabled={!amount || !!error || status.kind === "pending"}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
         >
           {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
           {status.kind === "pending" ? "Staking…" : "Stake"}

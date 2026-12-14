@@ -118,7 +118,7 @@ export function SendSheet({
           >
             View on Suiscan
           </a>
-          <button onClick={close} className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+          <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>
         </div>
@@ -163,7 +163,7 @@ export function SendSheet({
             <button
               onClick={send}
               disabled={status.kind === "pending"}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-60"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-60"
             >
               {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
               {status.kind === "pending" ? "Sending…" : "Confirm send"}
@@ -251,7 +251,7 @@ export function SendSheet({
         <button
           disabled={!canSend}
           onClick={() => setReviewing(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40"
         >
           Review
         </button>

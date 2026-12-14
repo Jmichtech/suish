@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Loader2, TrendingDown, TrendingUp, Zap } from "lucide-react";
+import { AlertCircle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronDown, Loader2, TrendingDown, TrendingUp, Zap } from "lucide-react";
+import { PerpsChart } from "./PerpsChart";
 import { useWallet } from "../../wallet/WalletProvider";
 import { usePortfolio } from "../../hooks/usePortfolio";
 import { USDC_TYPE } from "../../lib/tokens";
@@ -9,6 +10,7 @@ import { formatAmount, formatUsd } from "../../lib/format";
 import {
   PerpetualsOrderSide,
   depositTx,
+  fetch24h,
   fetchAccount,
   fetchMarkets,
   friendlyError,
@@ -25,12 +27,16 @@ import {
 
 export const fmtPrice = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { maximumFractionDigits: 1 }) : n >= 1 ? n.toFixed(3) : n.toPrecision(4));
 
+export const priceDecimals = (n: number) => (n >= 1000 ? 1 : n >= 1 ? 3 : n >= 0.01 ? 5 : 7);
+
 export function AftermathPerps() {
   const wallet = useWallet();
   const address = wallet.active?.address;
   const queryClient = useQueryClient();
-  const [marketId, setMarketId] = useState<string | null>(null);
+  const [marketId, setMarketId] = useState<string | null>(() => localStorage.getItem("suish.perpsMarket"));
   const [funding, setFunding] = useState<"deposit" | "withdraw" | null>(null);
+  const [picker, setPicker] = useState(false);
+  const [order, setOrder] = useState<"long" | "short" | null>(null);
 
   const markets = useQuery({ queryKey: ["af-markets"], queryFn: fetchMarkets, refetchInterval: 10_000 });
   const acct = useQuery({ queryKey: ["af-account", address], enabled: !!address, refetchInterval: 8_000, queryFn: () => fetchAccount(address!) });
@@ -40,76 +46,181 @@ export function AftermathPerps() {
   };
 
   const selected = markets.data?.find((m) => m.marketId === marketId) ?? markets.data?.[0];
+  const price = selected?.indexPrice ?? 0;
+  const day = useQuery({
+    queryKey: ["af-24h", selected?.marketId],
+    enabled: !!selected,
+    refetchInterval: 60_000,
+    queryFn: () => fetch24h(selected!.marketId, selected!.indexPrice),
+  });
   const account = acct.data?.account ?? null;
   const a = account?.account;
   const positions = (a?.positions ?? []).filter((p) => p.baseAssetAmount !== 0);
+  const change = day.data?.change ?? null;
+
+  const pick = (id: string) => {
+    localStorage.setItem("suish.perpsMarket", id);
+    setMarketId(id);
+    setPicker(false);
+  };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      {markets.isError && <p className="text-sm text-destructive-foreground">Couldn't load markets: {friendlyError(markets.error)}</p>}
+
+      {/* Market header */}
+      {markets.isPending || !selected ? (
+        <div className="h-20 animate-pulse rounded-3xl bg-card/60" />
+      ) : (
+        <div>
+          <button onClick={() => setPicker(true)} className="flex items-center gap-2.5 rounded-full bg-card/80 py-1.5 pr-3 pl-1.5">
+            <MarketBadge symbol={marketBase(selected)} />
+            <span className="font-semibold">{marketSymbol(selected)}</span>
+            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{Math.floor(selected.maxLeverage())}x</span>
+            <ChevronDown className="h-4 w-4 text-muted-foreground" />
+          </button>
+          <div className="mt-3 flex items-end gap-3">
+            <p className="text-[2.1rem] leading-none font-bold tracking-tight tabular-nums">${fmtPrice(price)}</p>
+            {change != null && (
+              <span className={`mb-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${change >= 0 ? "bg-success/15 text-success" : "bg-red-400/15 text-red-300"}`}>
+                {change >= 0 ? "+" : ""}
+                {(change * 100).toFixed(2)}%
+              </span>
+            )}
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-2 text-[11px]">
+            <MiniStat label="24h high" value={day.data ? `$${fmtPrice(day.data.high)}` : "—"} />
+            <MiniStat label="24h low" value={day.data ? `$${fmtPrice(day.data.low)}` : "—"} />
+            <MiniStat label="24h vol" value={day.data ? compactUsd(day.data.volumeUsd) : "—"} />
+            <MiniStat label="Funding" value={`${(selected.estimatedFundingRate() * 100).toFixed(4)}%`} tone={selected.estimatedFundingRate() >= 0 ? "up" : "down"} />
+          </div>
+        </div>
+      )}
+
+      {selected && <PerpsChart key={selected.marketId} marketId={selected.marketId} price={price} decimals={priceDecimals(price)} />}
+
+      {/* Account */}
       {acct.isPending ? (
-        <div className="h-32 animate-pulse rounded-2xl bg-card/60" />
+        <div className="h-28 animate-pulse rounded-3xl bg-card/60" />
       ) : !account ? (
-        <div className="rounded-2xl border bg-card/70 p-5 text-center">
-          <Zap className="mx-auto mb-2 h-8 w-8 text-primary" />
+        <div className="rounded-3xl bg-card/70 p-5 text-center">
+          <Zap className="mx-auto mb-2 h-7 w-7 text-primary" />
           <p className="font-semibold">Trade perpetuals with leverage</p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Long or short BTC, ETH, SUI and more on Aftermath. Start by depositing USDC — this creates your perps account.</p>
+          <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Long or short BTC, ETH, SUI and more on Aftermath. Deposit USDC to create your perps account.</p>
           {acct.isError && <p className="mt-2 text-sm text-destructive-foreground">{friendlyError(acct.error)}</p>}
-          <button onClick={() => setFunding("deposit")} className="mt-4 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+          <button onClick={() => setFunding("deposit")} className="mt-4 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Deposit USDC to start
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl border bg-card/70 p-4">
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <Stat label="Equity" value={formatUsd(a!.totalEquityUsd)} />
-            <Stat label="Available" value={formatUsd(a!.availableCollateralUsd)} />
-            <Stat label="Unrealized PnL" value={formatUsd(a!.totalUnrealizedPnlUsd)} tone={a!.totalUnrealizedPnlUsd >= 0 ? "up" : "down"} />
+        <div className="rounded-3xl bg-card/70 p-4">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-xs text-muted-foreground">Perps equity</p>
+              <p className="text-2xl font-bold tabular-nums">{formatUsd(a!.totalEquityUsd)}</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setFunding("deposit")} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary" aria-label="Deposit" title="Deposit">
+                <ArrowDownToLine className="h-4 w-4" />
+              </button>
+              <button onClick={() => setFunding("withdraw")} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary" aria-label="Withdraw" title="Withdraw">
+                <ArrowUpFromLine className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button onClick={() => setFunding("deposit")} className="flex items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-sm font-medium">
-              <ArrowDownToLine className="h-4 w-4 text-primary" /> Deposit
-            </button>
-            <button onClick={() => setFunding("withdraw")} className="flex items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-sm font-medium">
-              <ArrowUpFromLine className="h-4 w-4 text-primary" /> Withdraw
-            </button>
+            <Stat label="Available" value={formatUsd(a!.availableCollateralUsd)} />
+            <Stat label="Unrealized PnL" value={`${a!.totalUnrealizedPnlUsd >= 0 ? "+" : ""}${formatUsd(a!.totalUnrealizedPnlUsd)}`} tone={a!.totalUnrealizedPnlUsd >= 0 ? "up" : "down"} />
           </div>
         </div>
       )}
-
-      {markets.isError && <p className="text-sm text-destructive-foreground">Couldn't load markets: {friendlyError(markets.error)}</p>}
-      {markets.isPending ? (
-        <div className="h-16 animate-pulse rounded-2xl bg-card/60" />
-      ) : (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          {markets.data?.map((m) => (
-            <button
-              key={m.marketId}
-              onClick={() => setMarketId(m.marketId)}
-              className={`shrink-0 rounded-xl border px-3 py-2 text-left ${selected?.marketId === m.marketId ? "border-primary bg-accent" : "bg-card/60"}`}
-            >
-              <p className="text-sm font-semibold">{marketBase(m)}</p>
-              <p className="text-xs text-muted-foreground">${fmtPrice(m.indexPrice)}</p>
-            </button>
-          ))}
-        </div>
-      )}
-
-      {selected && <TradePanel market={selected} account={account} onDone={refresh} onNeedAccount={() => setFunding("deposit")} />}
 
       {account && (
         <section className="space-y-2">
-          <h2 className="px-1 font-semibold">Positions</h2>
+          <h2 className="px-1 font-semibold">
+            Positions <span className="text-muted-foreground">{positions.length || ""}</span>
+          </h2>
           {positions.length === 0 ? (
-            <p className="rounded-2xl border bg-card/50 p-4 text-center text-sm text-muted-foreground">No open positions.</p>
+            <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground">No open positions.</p>
           ) : (
             positions.map((p) => <PositionCard key={p.marketId} position={p} market={markets.data?.find((m) => m.marketId === p.marketId)} account={account} onDone={refresh} />)
           )}
         </section>
       )}
 
+      {selected && (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 bg-gradient-to-t from-background via-background/95 to-transparent pt-3 pb-3">
+          <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 px-4">
+            <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3.5 font-semibold text-background active:scale-[0.98]">
+              <TrendingUp className="h-4 w-4" /> Long
+            </button>
+            <button onClick={() => (account ? setOrder("short") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-red-400 py-3.5 font-semibold text-background active:scale-[0.98]">
+              <TrendingDown className="h-4 w-4" /> Short
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Sheet open={picker} title="Markets" onClose={() => setPicker(false)}>
+        <ul className="-mx-2">
+          {markets.data?.map((m) => (
+            <li key={m.marketId}>
+              <button onClick={() => pick(m.marketId)} className={`flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-accent/50 ${m.marketId === selected?.marketId ? "bg-accent/50" : ""}`}>
+                <MarketBadge symbol={marketBase(m)} size={36} />
+                <span className="flex-1">
+                  <span className="block font-semibold">{marketSymbol(m)}</span>
+                  <span className="block text-xs text-muted-foreground">Up to {Math.floor(m.maxLeverage())}x</span>
+                </span>
+                <span className="font-semibold tabular-nums">${fmtPrice(m.indexPrice)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+
+      <Sheet open={order !== null && !!selected} title={selected ? marketSymbol(selected) : "Order"} onClose={() => setOrder(null)}>
+        {selected && order && (
+          <TradePanel
+            key={`${selected.marketId}-${order}`}
+            market={selected}
+            account={account}
+            initialLong={order === "long"}
+            onDone={refresh}
+            onNeedAccount={() => {
+              setOrder(null);
+              setFunding("deposit");
+            }}
+          />
+        )}
+      </Sheet>
+
       <FundingSheet mode={funding} onClose={() => setFunding(null)} account={account} available={a?.availableCollateral ?? 0} onDone={refresh} />
     </div>
   );
+}
+
+const BADGE_HUES: Record<string, number> = { BTC: 35, ETH: 230, SUI: 200, SOL: 280, DEEP: 190, WAL: 170 };
+function MarketBadge({ symbol, size = 30 }: { symbol: string; size?: number }) {
+  const h = BADGE_HUES[symbol] ?? (symbol.charCodeAt(0) * 37) % 360;
+  return (
+    <span className="flex shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${h} 75% 58%), hsl(${(h + 40) % 360} 70% 40%))` }}>
+      {symbol.slice(0, 4)}
+    </span>
+  );
+}
+
+function MiniStat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
+  return (
+    <div className="min-w-0 rounded-2xl bg-card/60 px-2.5 py-2">
+      <p className="truncate text-muted-foreground">{label}</p>
+      <p className={`truncate font-semibold tabular-nums ${tone === "up" ? "text-success" : tone === "down" ? "text-red-300" : "text-foreground"}`}>{value}</p>
+    </div>
+  );
+}
+
+function compactUsd(v: number) {
+  if (!(v > 0)) return "—";
+  return "$" + Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(v);
 }
 
 export function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
@@ -130,9 +241,9 @@ export function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-function TradePanel({ market, account, onDone, onNeedAccount }: { market: PerpetualsMarket; account: PerpetualsAccount | null; onDone: () => void; onNeedAccount: () => void }) {
+function TradePanel({ market, account, onDone, onNeedAccount, initialLong = true }: { market: PerpetualsMarket; account: PerpetualsAccount | null; onDone: () => void; onNeedAccount: () => void; initialLong?: boolean }) {
   const wallet = useWallet();
-  const [long, setLong] = useState(true);
+  const [long, setLong] = useState(initialLong);
   const [sizeUsd, setSizeUsd] = useState("");
   const maxLev = Math.max(1, Math.floor(market.maxLeverage()));
   const [leverage, setLeverage] = useState(Math.min(5, maxLev));
@@ -179,22 +290,21 @@ function TradePanel({ market, account, onDone, onNeedAccount }: { market: Perpet
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border bg-card/70 p-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-lg font-bold">{marketSymbol(market)}</p>
-          <p className="text-xs text-muted-foreground">
-            Funding {(funding * 100).toFixed(4)}% · Max {maxLev}x
-          </p>
-        </div>
-        <p className="text-lg font-semibold">${fmtPrice(price)}</p>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span>
+          Mark <span className="font-semibold text-foreground">${fmtPrice(price)}</span>
+        </span>
+        <span>
+          Funding {(funding * 100).toFixed(4)}% · Max {maxLev}x
+        </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => setLong(true)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold ${long ? "bg-success text-background" : "bg-accent text-muted-foreground"}`}>
+        <button onClick={() => setLong(true)} className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 font-semibold ${long ? "bg-success text-background" : "bg-accent text-muted-foreground"}`}>
           <TrendingUp className="h-4 w-4" /> Long
         </button>
-        <button onClick={() => setLong(false)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold ${!long ? "bg-red-400 text-background" : "bg-accent text-muted-foreground"}`}>
+        <button onClick={() => setLong(false)} className={`flex items-center justify-center gap-1.5 rounded-full py-2.5 font-semibold ${!long ? "bg-red-400 text-background" : "bg-accent text-muted-foreground"}`}>
           <TrendingDown className="h-4 w-4" /> Short
         </button>
       </div>
@@ -228,7 +338,7 @@ function TradePanel({ market, account, onDone, onNeedAccount }: { market: Perpet
       <button
         onClick={submit}
         disabled={status.kind === "pending" || (!!account && (!!error || !usd))}
-        className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-semibold text-background disabled:opacity-40 ${long ? "bg-success" : "bg-red-400"}`}
+        className={`flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-semibold text-background disabled:opacity-40 ${long ? "bg-success" : "bg-red-400"}`}
       >
         {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
         {!account ? "Deposit USDC to trade" : `${long ? "Long" : "Short"} ${marketBase(market)}${usd > 0 ? ` · ${formatUsd(usd)}` : ""}`}
@@ -295,7 +405,7 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
   }
 
   return (
-    <div className="rounded-2xl border bg-card/60 p-4">
+    <div className="rounded-3xl bg-card/70 p-4">
       <div className="flex items-center justify-between">
         <p className="font-semibold">
           {market ? marketBase(market) : "Market"}{" "}
@@ -314,7 +424,7 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
         <Line label="Margin" value={formatUsd(v.margin)} />
       </div>
       {error && <p className="mt-2 text-xs text-destructive-foreground">{error}</p>}
-      <button onClick={close} disabled={busy || !market} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border py-2 text-sm font-medium disabled:opacity-50">
+      <button onClick={close} disabled={busy || !market} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-accent py-2.5 text-sm font-medium disabled:opacity-50">
         {busy && <Loader2 className="h-4 w-4 animate-spin" />} Close position
       </button>
     </div>
@@ -357,7 +467,7 @@ function FundingSheet({ mode, onClose, account, available, onDone }: { mode: "de
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <CheckCircle2 className="h-14 w-14 text-success" />
           <p className="font-semibold">{status.msg}</p>
-          <button onClick={close} className="mt-2 w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground">
+          <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>
         </div>
@@ -376,7 +486,7 @@ function FundingSheet({ mode, onClose, account, available, onDone }: { mode: "de
           </div>
           {error && <p className="text-sm text-destructive-foreground">{error}</p>}
           <StatusBox status={status} />
-          <button onClick={submit} disabled={!amount || !!error || status.kind === "pending"} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
+          <button onClick={submit} disabled={!amount || !!error || status.kind === "pending"} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
             {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
             {status.kind === "pending" ? "Confirming…" : deposit ? "Deposit" : "Withdraw"}
           </button>
