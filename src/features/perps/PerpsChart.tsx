@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { CHART_INTERVALS, fetchCandles, intervalMs, type Candle, type ChartInterval } from "../../lib/aftermathPerps";
+import { usePerpsLive } from "../../lib/perpsLive";
 
 const UP = "#3dd6a0";
 const DOWN = "#f87171";
 const IV_KEY = "suish.chartInterval";
 
-/** Candlestick chart for a perps market (Aftermath candle history + live index price). */
-export function PerpsChart({ marketId, price, decimals }: { marketId: string; price: number; decimals: number }) {
+/** Candlestick chart for a perps market: Aftermath candle history, then live candles and oracle ticks over websocket. */
+export function PerpsChart({ marketId, price, decimals, onLivePrice }: { marketId: string; price: number; decimals: number; onLivePrice?: (p: number | null) => void }) {
   const [interval, setIntervalState] = useState<ChartInterval>(() => {
     const v = localStorage.getItem(IV_KEY) as ChartInterval | null;
     return v && CHART_INTERVALS.includes(v) ? v : "15m";
@@ -25,10 +26,12 @@ export function PerpsChart({ marketId, price, decimals }: { marketId: string; pr
   const volume = useRef<ISeriesApi<"Histogram"> | null>(null);
   const last = useRef<Candle | null>(null);
 
+  const live = usePerpsLive(marketId, interval);
   const q = useQuery({
     queryKey: ["af-candles", marketId, interval],
     queryFn: () => fetchCandles(marketId, interval),
-    refetchInterval: Math.max(30_000, Math.min(intervalMs(interval), 120_000)),
+    // The websocket keeps the chart current; history is only refreshed to heal gaps.
+    refetchInterval: live.status === "live" ? 5 * 60_000 : 30_000,
     staleTime: 15_000,
   });
 
@@ -71,21 +74,37 @@ export function PerpsChart({ marketId, price, decimals }: { marketId: string; pr
     chart.current?.timeScale().fitContent();
   }, [q.data]);
 
-  // Live: move the latest candle with the index price.
+  const push = (bar: Candle) => {
+    const l = last.current;
+    if (!candles.current || (l && bar.time < l.time)) return;
+    last.current = bar;
+    candles.current.update({ time: bar.time as UTCTimestamp, open: bar.open, high: bar.high, low: bar.low, close: bar.close });
+    if (bar.volume > 0) volume.current?.update({ time: bar.time as UTCTimestamp, value: bar.volume, color: bar.close >= bar.open ? "rgba(61,214,160,0.35)" : "rgba(248,113,113,0.35)" });
+  };
+
+  // Every trade: Aftermath pushes the latest candle.
+  useEffect(() => {
+    if (live.candle) push(live.candle);
+  }, [live.candle]);
+
+  // Every oracle tick: move the last candle too, unless trades are already streaming.
+  const tick = live.price ?? (live.status === "live" ? null : price);
+  useEffect(() => {
+    onLivePrice?.(live.price);
+  }, [live.price]);
   useEffect(() => {
     const l = last.current;
-    if (!l || !candles.current || !(price > 0)) return;
+    if (!l || !tick || !(tick > 0) || live.candleFresh()) return;
     const step = intervalMs(interval) / 1000;
     const now = Math.floor(Date.now() / 1000);
     const bucket = now - (now % step);
-    const bar = bucket > l.time ? { time: bucket, open: l.close, high: Math.max(l.close, price), low: Math.min(l.close, price), close: price, volume: 0 } : { ...l, high: Math.max(l.high, price), low: Math.min(l.low, price), close: price };
-    last.current = bar;
-    candles.current.update({ time: bar.time as UTCTimestamp, open: bar.open, high: bar.high, low: bar.low, close: bar.close });
-  }, [price, interval]);
+    push(bucket > l.time ? { time: bucket, open: l.close, high: Math.max(l.close, tick), low: Math.min(l.close, tick), close: tick, volume: 0 } : { ...l, high: Math.max(l.high, tick), low: Math.min(l.low, tick), close: tick });
+  }, [tick, interval]);
 
   return (
     <div>
       <div className="mb-2 flex items-center gap-1">
+        <LiveDot status={live.status} />
         {CHART_INTERVALS.map((iv) => (
           <button key={iv} onClick={() => setInterval_(iv)} className={`rounded-full px-2.5 py-1 text-xs font-medium ${interval === iv ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {iv === "1d" ? "1D" : iv.toUpperCase().replace("M", "m")}
@@ -112,5 +131,19 @@ export function PerpsChart({ marketId, price, decimals }: { marketId: string; pr
         </a>
       </p>
     </div>
+  );
+}
+
+function LiveDot({ status }: { status: "connecting" | "live" | "offline" }) {
+  const label = status === "live" ? "Live" : status === "connecting" ? "Connecting" : "Delayed";
+  const color = status === "live" ? "bg-success" : status === "connecting" ? "bg-amber-300" : "bg-muted-foreground";
+  return (
+    <span className="mr-1 flex items-center gap-1.5 rounded-full bg-card/70 px-2 py-1 text-[11px] text-muted-foreground" title={status === "live" ? "Streaming every trade from Aftermath" : undefined}>
+      <span className="relative flex h-2 w-2">
+        {status === "live" && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />}
+        <span className={`relative inline-flex h-2 w-2 rounded-full ${color}`} />
+      </span>
+      {label}
+    </span>
   );
 }

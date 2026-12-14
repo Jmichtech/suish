@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronDown, Loader2, TrendingDown, TrendingUp, Zap } from "lucide-react";
 import { PerpsChart } from "./PerpsChart";
@@ -51,7 +51,9 @@ export function AftermathPerps() {
   };
 
   const selected = markets.data?.find((m) => m.marketId === marketId) ?? markets.data?.[0];
-  const price = selected?.indexPrice ?? 0;
+  const [livePrice, setLivePrice] = useState<number | null>(null);
+  useEffect(() => setLivePrice(null), [selected?.marketId]);
+  const price = livePrice ?? selected?.indexPrice ?? 0;
   const day = useQuery({
     queryKey: ["af-24h", selected?.marketId],
     enabled: !!selected,
@@ -85,7 +87,7 @@ export function AftermathPerps() {
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
           </button>
           <div className="mt-3 flex items-end gap-3">
-            <p className="text-[2.1rem] leading-none font-bold tracking-tight tabular-nums">${fmtPrice(price)}</p>
+            <FlashPrice value={price} />
             {change != null && (
               <span className={`mb-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${change >= 0 ? "bg-success/15 text-success" : "bg-red-400/15 text-red-300"}`}>
                 {change >= 0 ? "+" : ""}
@@ -102,7 +104,7 @@ export function AftermathPerps() {
         </div>
       )}
 
-      {selected && <PerpsChart key={selected.marketId} marketId={selected.marketId} price={price} decimals={priceDecimals(price)} />}
+      {selected && <PerpsChart key={selected.marketId} marketId={selected.marketId} price={selected.indexPrice} decimals={priceDecimals(price)} onLivePrice={setLivePrice} />}
 
       {/* Account */}
       {acct.isPending ? (
@@ -235,6 +237,22 @@ function MarketPicker({ markets, selectedId, onPick }: { markets: PerpetualsMark
         {list.length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">No markets match.</li>}
       </ul>
     </div>
+  );
+}
+
+/** Price that flashes green or red on every tick, like an exchange ticker. */
+function FlashPrice({ value }: { value: number }) {
+  const prev = useRef(value);
+  const [dir, setDir] = useState<"up" | "down" | null>(null);
+  useEffect(() => {
+    if (value === prev.current) return;
+    setDir(value > prev.current ? "up" : "down");
+    prev.current = value;
+    const t = setTimeout(() => setDir(null), 450);
+    return () => clearTimeout(t);
+  }, [value]);
+  return (
+    <p className={`text-[2.1rem] leading-none font-bold tracking-tight tabular-nums transition-colors duration-300 ${dir === "up" ? "text-success" : dir === "down" ? "text-red-300" : ""}`}>${fmtPrice(value)}</p>
   );
 }
 
