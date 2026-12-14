@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Check, Copy, Loader2, Rocket } from "lucide-react";
 import { useWallet } from "../WalletProvider";
 import { useNetwork } from "../network";
-import { badgesConfig, isBuiltInConfig, publishTx, readPublish, saveLocalConfig, setupDisplayTx } from "../../lib/badges";
+import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
+import { PUBLISH_MIN_SUI, badgesConfig, isBuiltInConfig, publishTx, readPublish, saveLocalConfig, setupDisplayTx } from "../../lib/badges";
 
 /** One-time: publish the Lofi Run badges Move package from this wallet (mainnet). */
 export function BadgesDevSetup() {
@@ -12,6 +13,9 @@ export function BadgesDevSetup() {
   const [step, setStep] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const portfolio = usePortfolio();
+  const sui = portfolio.data?.find((h) => h.coinType === SUI_TYPE)?.amount ?? 0;
+  const enough = sui >= PUBLISH_MIN_SUI;
 
   if (isBuiltInConfig()) return null;
 
@@ -20,7 +24,7 @@ export function BadgesDevSetup() {
     setErr(null);
     try {
       setStep("Publishing the badges contract…");
-      const res = await wallet.signAndExecute(publishTx(wallet.active.address), { created: true });
+      const res = await wallet.signAndExecute(publishTx(wallet.active.address, sui), { created: true });
       const c = readPublish(res.created ?? []);
       saveLocalConfig(c);
       setCfg(c);
@@ -37,7 +41,7 @@ export function BadgesDevSetup() {
       }
     } catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      setErr(/insufficient SUI|gas selection/i.test(m) ? "Not enough SUI for gas — you need about 0.2 SUI free (most of it is refunded)." : m.slice(0, 200));
+      setErr(/insufficient SUI|gas selection/i.test(m) ? "Not enough SUI for gas — publishing needs about 1.1 SUI." : m.slice(0, 200));
     } finally {
       setStep(null);
     }
@@ -51,8 +55,12 @@ export function BadgesDevSetup() {
       <div className="space-y-3 rounded-2xl border bg-card/60 p-4 text-sm">
         {!cfg ? (
           <>
-            <p className="text-muted-foreground">Publish the Lofi Run badges contract to Sui mainnet from this account. One time only, costs roughly 0.05 SUI in gas.</p>
-            <button onClick={publish} disabled={!!step || network !== "mainnet"} className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-50">
+            <p className="text-muted-foreground">
+              Publish the Lofi Run badges contract to Sui mainnet from this account. One time only. It costs about 1.06 SUI in gas — Sui charges for verifying new contract code. You have{" "}
+              {sui.toFixed(3)} SUI.
+            </p>
+            {!enough && <p className="text-xs text-amber-300">You need at least {PUBLISH_MIN_SUI} SUI. Swap some USDC to SUI or deposit SUI first.</p>}
+            <button onClick={publish} disabled={!!step || network !== "mainnet" || !enough} className="flex items-center gap-2 rounded-lg bg-primary px-3 py-2 font-semibold text-primary-foreground disabled:opacity-50">
               {step ? <Loader2 className="h-4 w-4 animate-spin" /> : <Rocket className="h-4 w-4" />} {step ?? "Publish badges contract"}
             </button>
             {network !== "mainnet" && <p className="text-xs text-amber-300">Switch to mainnet first.</p>}

@@ -35,16 +35,19 @@ export function saveLocalConfig(c: BadgesConfig) {
 
 export const isBuiltInConfig = () => !!PUBLISHED.packageId;
 
-// Explicit budgets: without one the node's automatic estimate can demand far more SUI than the
-// transaction really uses (seen on publish with <1 SUI in the wallet). Unused gas is refunded.
+// Explicit budgets, measured on a local network with this exact package (gas price 1000 MIST):
+// publish ≈ 1.03 SUI computation + 0.03 SUI storage, display setup ≈ 0.012, claim ≈ 0.007.
+// Publishing is expensive because Sui charges for verifying new bytecode. Unused gas is refunded.
 const MIST = 1_000_000_000;
-const PUBLISH_BUDGET = 0.2 * MIST;
+export const PUBLISH_MIN_SUI = 1.1;
+const PUBLISH_MAX_BUDGET = 1.3 * MIST;
 const SETUP_BUDGET = 0.05 * MIST;
 const CLAIM_BUDGET = 0.02 * MIST;
 
-export function publishTx(sender: string): Transaction {
+/** `suiBalance` in SUI: the budget uses what's available, up to 1.3 SUI. */
+export function publishTx(sender: string, suiBalance: number): Transaction {
   const tx = new Transaction();
-  tx.setGasBudget(PUBLISH_BUDGET);
+  tx.setGasBudget(Math.min(PUBLISH_MAX_BUDGET, Math.floor((suiBalance - 0.005) * MIST)));
   const [upgradeCap] = tx.publish({
     modules: bytecode.modules.map((m: string) => Array.from(fromBase64(m))),
     dependencies: bytecode.dependencies,
