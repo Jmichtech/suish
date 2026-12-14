@@ -22,7 +22,7 @@ export function BadgesDevSetup() {
     refetchInterval: 30_000,
     queryFn: () => planPublish(wallet.active!.address),
   });
-  const need = plan.data ? mistToSui(plan.data.budget) : null;
+  const need = plan.data ? mistToSui(plan.data.minBudget) : null;
   const enough = need != null && sui >= need;
 
   if (isBuiltInConfig()) return null;
@@ -67,7 +67,7 @@ export function BadgesDevSetup() {
             <p className="text-muted-foreground">Publish the Lofi Run badges contract to Sui mainnet from this account. One time only. Sui charges extra gas for verifying new contract code.</p>
             {plan.data ? (
               <p className="text-xs text-muted-foreground">
-                Gas price now: {plan.data.gasPrice.toString()} MIST · estimated cost ≈ {mistToSui(plan.data.estimate).toFixed(3)} SUI · gas limit {need!.toFixed(3)} SUI (unused is refunded) · you have {sui.toFixed(3)} SUI
+                Gas price now: {plan.data.gasPrice.toString()} MIST · estimated cost ≈ {mistToSui(plan.data.estimate).toFixed(3)} SUI · gas limit {mistToSui(plan.data.budget).toFixed(3)} SUI (only what's used is charged) · you have {sui.toFixed(3)} SUI
               </p>
             ) : plan.isError ? (
               <p className="text-xs text-destructive">Couldn't read the gas price: {String((plan.error as Error)?.message ?? "").slice(0, 120)}</p>

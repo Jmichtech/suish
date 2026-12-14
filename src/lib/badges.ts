@@ -50,6 +50,8 @@ export interface PublishPlan {
   /** Expected total cost and the budget we'll set (estimate + 20%), in MIST. */
   estimate: bigint;
   budget: bigint;
+  /** Smallest budget worth trying (estimate + 20%). */
+  minBudget: bigint;
   coins: { objectId: string; version: string; digest: string }[];
   coinTotal: bigint;
 }
@@ -77,7 +79,12 @@ export async function planPublish(owner: string): Promise<PublishPlan> {
     }
     cursor = page.hasNextPage ? page.cursor : null;
   } while (cursor && coins.length < 250);
-  return { gasPrice, estimate, budget: (estimate * 120n) / 100n, coins, coinTotal };
+  // The budget is only a ceiling — the chain charges what's actually used. Mainnet has used more
+  // gas than the localnet measurement before, so allow up to 1.5 SUI of the balance.
+  const minBudget = (estimate * 120n) / 100n;
+  const roomy = coinTotal > 20_000_000n ? coinTotal - 20_000_000n : 0n;
+  const ceiling = roomy < 1_500_000_000n ? roomy : 1_500_000_000n;
+  return { gasPrice, estimate, budget: ceiling > minBudget ? ceiling : minBudget, minBudget, coins, coinTotal };
 }
 
 export const mistToSui = (m: bigint) => Number(m) / MIST;
