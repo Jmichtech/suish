@@ -7,6 +7,7 @@ import { Sheet } from "../../components/Sheet";
 import { AccountAvatar } from "./AccountSwitcher";
 import { shortAddress } from "../../lib/format";
 import { copySecret } from "../../lib/clipboard";
+import { WalrusSync } from "./WalrusSync";
 
 type Reveal = { account: AccountInfo; what: "phrase" | "key" } | null;
 
@@ -249,7 +250,7 @@ function AccountRow({ account, onReveal }: { account: AccountInfo; onReveal: (r:
   );
 }
 
-export function SettingsView() {
+export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
   const wallet = useWallet();
   const { network, setNetwork } = useNetwork();
   const [reveal, setReveal] = useState<Reveal>(null);
@@ -323,6 +324,8 @@ export function SettingsView() {
           ))}
         </div>
       </section>
+
+      <WalrusSync goTo={goTo} />
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Danger zone</h2>

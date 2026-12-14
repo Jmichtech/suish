@@ -45,6 +45,10 @@ interface WalletCtx {
   lock: () => void;
   addAccount: () => Promise<void>;
   importAccount: (secret: ImportSecret, name?: string) => Promise<void>;
+  /** Names + derivation indexes of the accounts that share the active account's phrase (no secrets). */
+  accountLayout: () => { index: number; name: string }[] | null;
+  /** Re-create/rename phrase-derived accounts from a synced layout. Returns how many were added. */
+  restoreAccountLayout: (layout: { index: number; name: string }[]) => Promise<number>;
   /** Requires the password: removing deletes the account's key from this device. */
   removeAccount: (id: string, password: string) => Promise<void>;
   renameAccount: (id: string, name: string) => Promise<void>;
@@ -276,6 +280,36 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (describe(data).some((a) => a.address === addr)) throw new Error("This account is already in your wallet");
         next.accounts.push(entry);
         await persist(next, key, entry.id);
+      },
+
+      accountLayout() {
+        const { data } = requireSession();
+        const me = data.accounts.find((a) => a.id === active?.id);
+        if (!me || me.kind !== "mnemonic") return null;
+        return data.accounts
+          .filter((a) => a.kind === "mnemonic" && a.mnemonicId === me.mnemonicId)
+          .map((a) => ({ index: (a as { index: number }).index, name: a.name }))
+          .sort((x, y) => x.index - y.index);
+      },
+
+      async restoreAccountLayout(layout) {
+        const { data, key } = requireSession();
+        const me = data.accounts.find((a) => a.id === active?.id);
+        if (!me || me.kind !== "mnemonic") throw new Error("Restore works for accounts created from a recovery phrase");
+        const next: VaultData = structuredClone(data);
+        let added = 0;
+        for (const { index, name } of layout) {
+          if (!Number.isInteger(index) || index < 0 || index > 200) continue;
+          const clean = String(name).slice(0, 40).trim() || `Account ${index + 1}`;
+          const existing = next.accounts.find((a) => a.kind === "mnemonic" && a.mnemonicId === me.mnemonicId && a.index === index);
+          if (existing) existing.name = clean;
+          else {
+            next.accounts.push({ id: randomId(), name: clean, kind: "mnemonic", mnemonicId: me.mnemonicId, index });
+            added++;
+          }
+        }
+        await persist(next, key);
+        return added;
       },
 
       async removeAccount(id, password) {

@@ -10,10 +10,16 @@ importers:
     dependencies:
       '@mysten/deepbook-v3':
         specifier: ^3.1.2
-        version: 3.1.2(@mysten/sui@3.1.1(typescript@7.0.2))
+        version: 3.1.2(@mysten/sui@3.1.2(typescript@7.0.2))
       '@mysten/sui':
-        specifier: ^3.1.1
-        version: 3.1.1(typescript@7.0.2)
+        specifier: ^3.1.2
+        version: 3.1.2(typescript@7.0.2)
+      '@mysten/walrus':
+        specifier: 2.0.5
+        version: 2.0.5(@mysten/sui@3.1.2(typescript@7.0.2))
+      '@mysten/walrus-wasm':
+        specifier: 0.3.1
+        version: 0.3.1
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -25,7 +31,7 @@ importers:
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
       aftermath-ts-sdk:
         specifier: ^6.7.0
-        version: 6.7.0(@mysten/sui@3.1.1(typescript@7.0.2))
+        version: 6.7.0(@mysten/sui@3.1.2(typescript@7.0.2))
       buffer:
         specifier: ^6.0.3
         version: 6.0.3
@@ -133,12 +139,20 @@ packages:
     peerDependencies:
       '@mysten/sui': ^3.1.1
 
-  '@mysten/sui@3.1.1':
-    resolution: {integrity: sha512-QJpnm4jvYm09uQJD1WqngHqq8KG/Gh8olgDTk34qDdUbbH5xnu2zXVXoB3rhdpa1Z0aW1gOst/Ck/UtJpMGD3A==}
+  '@mysten/sui@3.1.2':
+    resolution: {integrity: sha512-yRSQqc8tB5hlGqKN/HfMu7LUw0xMONlNN+dS0hDmFB/IRkcOZoFBVSW+utiCIr7p5Nncl6XTWw0ocJDR9dYteQ==}
     engines: {node: '>=22'}
 
   '@mysten/utils@0.4.2':
     resolution: {integrity: sha512-K/5eBuYKxUFCrYcic1lvYvWE9OVSH581cjVjwsSJGUqPit91nZq2acUwes+B4lo98VE/CILIUeBcyEIvuNxMhA==}
+
+  '@mysten/walrus-wasm@0.3.1':
+    resolution: {integrity: sha512-d+6M4xuZnkhOmLCinpe8F21pxpZ9QDZzw/QWXa9R1h0DM2iqfovfhLeT4ZaUj1pbp5mQ5C/3LJtfppjKhvynig==}
+
+  '@mysten/walrus@2.0.5':
+    resolution: {integrity: sha512-1SG4tCH9WAB8rIu2hTDir8fU1ktbai8oX+g25JwAZ+fl9V3YwvFlV8XP+9sx1aZNXVaJjpidxoRbtKlzms2nNw==}
+    peerDependencies:
+      '@mysten/sui': ^3.1.2
 
   '@neondatabase/serverless@1.2.2':
     resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
@@ -650,6 +664,9 @@ packages:
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
+  dataloader@2.2.3:
+    resolution: {integrity: sha512-y2krtASINtPFS1rSDjacrFgn1dcUuoREVabwlOGOe4SdxenREqwjwjElAdwvbGM7kgZz9a3KVicWR7vcz8rnzA==}
+
   date-fns@4.4.0:
     resolution: {integrity: sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==}
 
@@ -1056,10 +1073,10 @@ snapshots:
       '@mysten/utils': 0.4.2
       '@scure/base': 2.4.0
 
-  '@mysten/deepbook-v3@3.1.2(@mysten/sui@3.1.1(typescript@7.0.2))':
+  '@mysten/deepbook-v3@3.1.2(@mysten/sui@3.1.2(typescript@7.0.2))':
     dependencies:
       '@mysten/bcs': 2.1.4
-      '@mysten/sui': 3.1.1(typescript@7.0.2)
+      '@mysten/sui': 3.1.2(typescript@7.0.2)
       '@noble/hashes': 2.5.0
       axios: 1.22.0
       axios-retry: 4.5.0(axios@1.22.0)
@@ -1067,7 +1084,7 @@ snapshots:
       - debug
       - supports-color
 
-  '@mysten/sui@3.1.1(typescript@7.0.2)':
+  '@mysten/sui@3.1.2(typescript@7.0.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@mysten/bcs': 2.1.4
@@ -1091,6 +1108,16 @@ snapshots:
       - typescript
 
   '@mysten/utils@0.4.2': {}
+
+  '@mysten/walrus-wasm@0.3.1': {}
+
+  '@mysten/walrus@2.0.5(@mysten/sui@3.1.2(typescript@7.0.2))':
+    dependencies:
+      '@mysten/bcs': 2.1.4
+      '@mysten/sui': 3.1.2(typescript@7.0.2)
+      '@mysten/utils': 0.4.2
+      '@mysten/walrus-wasm': 0.3.1
+      dataloader: 2.2.3
 
   '@neondatabase/serverless@1.2.2': {}
 
@@ -1409,9 +1436,9 @@ snapshots:
     transitivePeerDependencies:
       - '@swc/helpers'
 
-  aftermath-ts-sdk@6.7.0(@mysten/sui@3.1.1(typescript@7.0.2)):
+  aftermath-ts-sdk@6.7.0(@mysten/sui@3.1.2(typescript@7.0.2)):
     dependencies:
-      '@mysten/sui': 3.1.1(typescript@7.0.2)
+      '@mysten/sui': 3.1.2(typescript@7.0.2)
       date-fns: 4.4.0
 
   agent-base@6.0.2:
@@ -1453,6 +1480,8 @@ snapshots:
       delayed-stream: 1.0.0
 
   csstype@3.2.4: {}
+
+  dataloader@2.2.3: {}
 
   date-fns@4.4.0: {}
 

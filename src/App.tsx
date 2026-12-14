@@ -135,7 +135,7 @@ function App() {
         ) : tab === "earn" ? (
           <EarnView />
         ) : tab === "settings" ? (
-          <SettingsView />
+          <SettingsView goTo={goTo} />
         ) : tab === "game" ? (
           <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-card/60" />}>
             <LofiRunGame goTo={goTo} />
