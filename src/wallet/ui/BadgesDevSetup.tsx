@@ -36,7 +36,8 @@ export function BadgesDevSetup() {
         }
       }
     } catch (e) {
-      setErr(e instanceof Error ? e.message.slice(0, 200) : String(e));
+      const m = e instanceof Error ? e.message : String(e);
+      setErr(/insufficient SUI|gas selection/i.test(m) ? "Not enough SUI for gas — you need about 0.2 SUI free (most of it is refunded)." : m.slice(0, 200));
     } finally {
       setStep(null);
     }

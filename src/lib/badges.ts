@@ -35,8 +35,16 @@ export function saveLocalConfig(c: BadgesConfig) {
 
 export const isBuiltInConfig = () => !!PUBLISHED.packageId;
 
+// Explicit budgets: without one the node's automatic estimate can demand far more SUI than the
+// transaction really uses (seen on publish with <1 SUI in the wallet). Unused gas is refunded.
+const MIST = 1_000_000_000;
+const PUBLISH_BUDGET = 0.2 * MIST;
+const SETUP_BUDGET = 0.05 * MIST;
+const CLAIM_BUDGET = 0.02 * MIST;
+
 export function publishTx(sender: string): Transaction {
   const tx = new Transaction();
+  tx.setGasBudget(PUBLISH_BUDGET);
   const [upgradeCap] = tx.publish({
     modules: bytecode.modules.map((m: string) => Array.from(fromBase64(m))),
     dependencies: bytecode.dependencies,
@@ -56,12 +64,14 @@ export function readPublish(created: { id: string; type: string }[]): BadgesConf
 
 export function setupDisplayTx(c: BadgesConfig): Transaction {
   const tx = new Transaction();
+  tx.setGasBudget(SETUP_BUDGET);
   tx.moveCall({ target: `${c.packageId}::badges::setup_display`, arguments: [tx.object(c.adminCapId!), tx.object("0xd")] });
   return tx;
 }
 
 export function claimTx(c: BadgesConfig, kind: number, score: number): Transaction {
   const tx = new Transaction();
+  tx.setGasBudget(CLAIM_BUDGET);
   tx.moveCall({ target: `${c.packageId}::badges::claim`, arguments: [tx.object(c.registryId), tx.pure.u8(kind), tx.pure.u64(BigInt(Math.floor(score)))] });
   return tx;
 }
