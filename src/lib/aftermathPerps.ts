@@ -13,12 +13,38 @@ export const SLIPPAGE = 0.01;
 
 const perps = async () => (await getAftermath()).Perpetuals();
 
-export const marketSymbol = (m: PerpetualsMarket) => m.metadata?.symbol || `${m.marketParams.baseAssetSymbol}-PERP`;
-export const marketBase = (m: PerpetualsMarket) => m.marketParams.baseAssetSymbol;
+/** Base ticker, e.g. "BTC" (Aftermath's raw base symbol can be the pair, "BTCUSD"). */
+export const marketBase = (m: PerpetualsMarket) => {
+  const meta = m.metadata?.symbol?.trim();
+  if (meta) return meta.toUpperCase();
+  const raw = m.marketParams.baseAssetSymbol.toUpperCase();
+  return raw.length > 4 && raw.endsWith("USD") ? raw.slice(0, -3) : raw;
+};
+export const marketSymbol = (m: PerpetualsMarket) => `${marketBase(m)}-PERP`;
+/** Long name, e.g. "Bitcoin" or "Costco". */
+export const marketName = (m: PerpetualsMarket) => m.metadata?.displayName?.trim() || null;
+export const marketCategory = (m: PerpetualsMarket) => m.metadata?.category?.trim() || null;
+/** Aftermath's own logo for the market (they ship one for every listing, stocks included). */
+export const marketImage = (m: PerpetualsMarket) => {
+  const img = m.metadata?.image?.trim();
+  if (!img) return null;
+  if (img.startsWith("https://")) return img;
+  if (img.startsWith("/")) return `https://aftermath.finance${img}`;
+  return null;
+};
 
 export async function fetchMarkets(): Promise<PerpetualsMarket[]> {
-  const { markets } = await (await perps()).getAllMarkets({ collateralCoinType: COLLATERAL });
-  return markets.filter((m) => m.indexPrice > 0);
+  const p = await perps();
+  const { markets } = await p.getAllMarkets({ collateralCoinType: COLLATERAL });
+  const live = markets.filter((m) => m.indexPrice > 0);
+  // getAllMarkets has no display metadata (names, categories, logos); getMarkets does.
+  try {
+    const { markets: withMeta } = await p.getMarkets({ marketIds: live.map((m) => m.marketId) });
+    const byId = new Map(withMeta.map((m) => [m.marketId, m]));
+    return live.map((m) => byId.get(m.marketId) ?? m);
+  } catch {
+    return live;
+  }
 }
 
 export async function fetchAccount(walletAddress: string): Promise<{ cap: PerpetualsAccountCap | null; account: PerpetualsAccount | null }> {

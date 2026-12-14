@@ -17,6 +17,9 @@ import {
   fetchMarkets,
   friendlyError,
   marketBase,
+  marketCategory,
+  marketImage,
+  marketName,
   marketOrderTx,
   marketSymbol,
   onboardTx,
@@ -76,7 +79,7 @@ export function AftermathPerps() {
       ) : (
         <div>
           <button onClick={() => setPicker(true)} className="flex items-center gap-2.5 rounded-full bg-card/80 py-1.5 pr-3 pl-1.5">
-            <MarketBadge symbol={marketBase(selected)} />
+            <MarketBadge market={selected} />
             <span className="font-semibold">{marketSymbol(selected)}</span>
             <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{Math.floor(selected.maxLeverage())}x</span>
             <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -164,20 +167,7 @@ export function AftermathPerps() {
       )}
 
       <Sheet open={picker} title="Markets" onClose={() => setPicker(false)}>
-        <ul className="-mx-2">
-          {markets.data?.map((m) => (
-            <li key={m.marketId}>
-              <button onClick={() => pick(m.marketId)} className={`flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-accent/50 ${m.marketId === selected?.marketId ? "bg-accent/50" : ""}`}>
-                <MarketBadge symbol={marketBase(m)} size={36} />
-                <span className="flex-1">
-                  <span className="block font-semibold">{marketSymbol(m)}</span>
-                  <span className="block text-xs text-muted-foreground">Up to {Math.floor(m.maxLeverage())}x</span>
-                </span>
-                <span className="font-semibold tabular-nums">${fmtPrice(m.indexPrice)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <MarketPicker markets={markets.data ?? []} selectedId={selected?.marketId} onPick={pick} />
       </Sheet>
 
       <Sheet open={order !== null && !!selected} title={selected ? marketSymbol(selected) : "Order"} onClose={() => setOrder(null)}>
@@ -201,8 +191,51 @@ export function AftermathPerps() {
   );
 }
 
-function MarketBadge({ symbol, size = 30 }: { symbol: string; size?: number }) {
-  return <TokenIcon src={logoForSymbol(symbol)} symbol={symbol} size={size} />;
+function MarketBadge({ market, size = 30 }: { market: PerpetualsMarket; size?: number }) {
+  const base = marketBase(market);
+  return <TokenIcon src={marketImage(market)} fallbackSrc={logoForSymbol(base)} symbol={base} size={size} />;
+}
+
+function MarketPicker({ markets, selectedId, onPick }: { markets: PerpetualsMarket[]; selectedId?: string; onPick: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string>("All");
+  const cats = useMemo(() => ["All", ...new Set(markets.map((m) => marketCategory(m)).filter((c): c is string => !!c))], [markets]);
+  const needle = q.trim().toLowerCase();
+  const list = markets.filter(
+    (m) => (cat === "All" || marketCategory(m) === cat) && (!needle || marketBase(m).toLowerCase().includes(needle) || (marketName(m) ?? "").toLowerCase().includes(needle)),
+  );
+  return (
+    <div className="space-y-3">
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search BTC, Tesla, gold…" className="w-full rounded-full bg-background/60 px-4 py-2.5 text-sm outline-none ring-1 ring-border focus:ring-primary" />
+      {cats.length > 2 && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1">
+          {cats.map((c) => (
+            <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${cat === c ? "bg-primary/15 text-primary" : "bg-accent/60 text-muted-foreground"}`}>
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+      <ul className="-mx-2">
+        {list.map((m) => (
+          <li key={m.marketId}>
+            <button onClick={() => onPick(m.marketId)} className={`flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-accent/50 ${m.marketId === selectedId ? "bg-accent/50" : ""}`}>
+              <MarketBadge market={m} size={36} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 font-semibold">
+                  {marketBase(m)}
+                  <span className="rounded bg-accent px-1 py-px text-[10px] font-medium text-muted-foreground">{Math.floor(m.maxLeverage())}x</span>
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">{marketName(m) ?? marketSymbol(m)}</span>
+              </span>
+              <span className="font-semibold tabular-nums">${fmtPrice(m.indexPrice)}</span>
+            </button>
+          </li>
+        ))}
+        {list.length === 0 && <li className="py-6 text-center text-sm text-muted-foreground">No markets match.</li>}
+      </ul>
+    </div>
+  );
 }
 
 function MiniStat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
@@ -404,7 +437,7 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
     <div className="rounded-3xl bg-card/70 p-4">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 font-semibold">
-          {market && <MarketBadge symbol={marketBase(market)} size={26} />}
+          {market && <MarketBadge market={market} size={26} />}
           {market ? marketBase(market) : "Market"}{" "}
           <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${v.long ? "bg-success/20 text-success" : "bg-red-400/20 text-red-300"}`}>{v.long ? "Long" : "Short"}</span>
         </p>

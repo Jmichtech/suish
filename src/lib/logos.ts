@@ -23,6 +23,7 @@ export function logoForSymbol(symbol?: string | null): string | null {
   if (!symbol) return null;
   let s = symbol.toUpperCase().replace(/[-/_](PERP|USD|USDC)$/, "").replace(/\.E$/, "E");
   s = s.replace(/^(1000000|1000|1M|K)(?=[A-Z]{2,})/, "");
+  if (s.length > 4 && /USD[CT]?$/.test(s)) s = s.replace(/USD[CT]?$/, "");
   s = ALIAS[s] ?? s;
   return BUNDLED.has(s) ? `/logos/${s}.svg` : null;
 }
