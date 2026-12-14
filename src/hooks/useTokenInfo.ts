@@ -1,3 +1,4 @@
+import { aftermathIcons } from "../lib/coinIcons";
 import { useQueries } from "@tanstack/react-query";
 import { normalizeStructTag } from "@mysten/sui/utils";
 import { getClient } from "../wallet/network";
@@ -34,7 +35,7 @@ export async function fetchTokenInfo(coinType: string): Promise<TokenInfo | null
       symbol: coinMetadata.symbol || type.split("::").pop() || "?",
       name: coinMetadata.name || "",
       decimals: coinMetadata.decimals ?? (type === SUI_TYPE ? 9 : 0),
-      iconUrl: coinMetadata.iconUrl ?? null,
+      iconUrl: coinMetadata.iconUrl || (await aftermathIcons([type]))[type] || null,
     };
   } catch {
     return null;

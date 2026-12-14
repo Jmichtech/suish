@@ -1,3 +1,4 @@
+import { aftermathIcons } from "../lib/coinIcons";
 import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
 import { useQuery } from "@tanstack/react-query";
@@ -54,7 +55,11 @@ export function usePortfolio() {
         ),
       );
 
-      const prices = network === "mainnet" ? await getPriceInfo(nonZero.map((b) => b.coinType)) : {};
+      const noIcon = nonZero.filter((_, i) => !metas[i]?.iconUrl).map((b) => b.coinType);
+      const [prices, afIcons] = await Promise.all([
+        network === "mainnet" ? getPriceInfo(nonZero.map((b) => b.coinType)) : Promise.resolve({} as Awaited<ReturnType<typeof getPriceInfo>>),
+        network === "mainnet" && noIcon.length ? aftermathIcons(noIcon) : Promise.resolve({} as Record<string, string>),
+      ]);
 
       const holdings = nonZero.map((b, i) => {
         const meta = metas[i];
@@ -66,7 +71,7 @@ export function usePortfolio() {
           symbol: meta?.symbol || b.coinType.split("::").pop() || "?",
           name: meta?.name || "Unknown token",
           decimals,
-          iconUrl: meta?.iconUrl ?? null,
+          iconUrl: meta?.iconUrl || afIcons[b.coinType] || null,
           rawBalance: b.balance,
           amount,
           priceUsd,
