@@ -9,6 +9,7 @@ import { swapLink } from "../HomeView";
 import { formatAmount } from "../../lib/format";
 import type { PerpetualsAccount } from "../../lib/aftermathPerps";
 import { fetchMarketContext, parseReply, symbolToType, walletContext, type YetiAction } from "./context";
+import { api } from "../../lib/api";
 
 type ChatMsg = { role: "user" | "assistant"; content: string };
 
@@ -93,7 +94,7 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
     setError(null);
     setPending(true);
     try {
-      const res = await fetch("/api/yeti", {
+      const res = await fetch(api("/api/yeti"), {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ messages: next.slice(-16), context: buildContext() }),

@@ -1,17 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Gamepad2, Medal, Palette, Play, RotateCcw, Snowflake, Trophy } from "lucide-react";
+import { Crown, Gamepad2, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Trophy } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
 import { SUI_TYPE } from "../../hooks/usePortfolio";
 import { LOFI_TYPE } from "../../lib/tokens";
 import { shortAddress } from "../../lib/format";
+import { api } from "../../lib/api";
+import { WalrusWriter } from "../../components/WalrusWriter";
+import { ShareSheet } from "../../components/ShareSheet";
 import { swapLink } from "../HomeView";
 import { LofiRun as Engine, type GameState } from "./engine";
+import { validReplay, type Replay } from "./sim";
 import { THEMES, applyTheme, flakeBalance, loadStats, saveStats, type GameStats } from "./stats";
 
 type Panel = "leaderboard" | "shop";
 
-const scoreMessage = (score: number, flakes: number, token: string) => `Lofi Run score ${score} flakes ${flakes} session ${token}`;
+const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+/** Must match server/game.ts. */
+async function replayHash(r: Replay) {
+  return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${r.week}|${r.steps}|${r.presses.join(",")}`))).slice(0, 32);
+}
+const scoreMessage = (score: number, flakes: number, steps: number, hash: string, token: string) =>
+  `Lofi Run score ${score} flakes ${flakes} steps ${steps} replay ${hash} session ${token}`;
+const walrusMessage = (blobId: string, week: string) => `Lofi Run record replay on Walrus ${blobId} week ${week}`;
+
+interface GhostInfo {
+  week: string;
+  address?: string;
+  score?: number;
+  replay: Replay | null;
+  walrusBlob?: string | null;
+  fromWalrus?: boolean;
+}
 
 export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const wallet = useWallet();
@@ -22,9 +42,13 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const [state, setState] = useState<GameState>("ready");
   const [score, setScore] = useState(0);
   const [flakes, setFlakes] = useState(0);
+  const [ghostLive, setGhostLive] = useState<{ score: number; dead: boolean } | null>(null);
+  const [useGhost, setUseGhost] = useState(true);
   const [stats, setStats] = useState<GameStats>(() => loadStats(addr));
   const [newBest, setNewBest] = useState(false);
-  const [rank, setRank] = useState<{ text: string; ok: boolean } | null>(null);
+  const [rank, setRank] = useState<{ text: string; ok: boolean; rank?: number } | null>(null);
+  const [lastRun, setLastRun] = useState<Replay | null>(null);
+  const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel>("leaderboard");
   const live = useRef({ score: 0, flakes: 0 });
   const session = useRef<Promise<string | null> | null>(null);
@@ -33,29 +57,58 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
     setStats(loadStats(addr));
   }, [addr]);
 
+  // This week's #1 run for the ghost race. Prefer the copy stored on Walrus when there is one.
+  const ghost = useQuery({
+    queryKey: ["lofi-ghost"],
+    staleTime: 60_000,
+    queryFn: async (): Promise<GhostInfo> => {
+      const res = await fetch(api("/api/game?ghost=1"));
+      if (!res.ok) throw new Error("ghost unavailable");
+      const g = (await res.json()) as GhostInfo;
+      if (g.walrusBlob) {
+        try {
+          const { blobUrl } = await import("../../lib/walrusSync");
+          const w = await (await fetch(blobUrl(g.walrusBlob))).json();
+          if (validReplay(w?.replay)) return { ...g, replay: w.replay, fromWalrus: true };
+        } catch {
+          /* fall back to the server copy */
+        }
+      }
+      return g;
+    },
+  });
+  const ghostRun = ghost.data?.replay && validReplay(ghost.data.replay) ? ghost.data.replay : null;
+  const ghostIsMe = !!ghost.data?.address && ghost.data.address === wallet.active?.address;
+
+  useEffect(() => {
+    engineRef.current?.setGhost(useGhost && ghostRun && !ghostIsMe ? ghostRun : null);
+  }, [useGhost, ghostRun, ghostIsMe]);
+
   const startSession = useCallback(() => {
     if (!wallet.active) return;
-    session.current = fetch("/api/game", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start", address: wallet.active.address }) })
+    session.current = fetch(api("/api/game"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start", address: wallet.active.address }) })
       .then((r) => r.json())
       .then((d) => d.token ?? null)
       .catch(() => null);
   }, [wallet.active]);
 
   const submitScore = useCallback(
-    async (s: number, f: number) => {
+    async (s: number, f: number, run: Replay) => {
       const token = await session.current;
       session.current = null;
       if (!token || s <= 0 || !wallet.active) return;
       try {
-        const { signature } = await wallet.getActiveKeypair().signPersonalMessage(new TextEncoder().encode(scoreMessage(s, f, token)));
-        const res = await fetch("/api/game", {
+        const msg = scoreMessage(s, f, run.steps, await replayHash(run), token);
+        const { signature } = await wallet.getActiveKeypair().signPersonalMessage(new TextEncoder().encode(msg));
+        const res = await fetch(api("/api/game"), {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "submit", address: wallet.active.address, score: s, flakes: f, token, signature }),
+          body: JSON.stringify({ action: "submit", address: wallet.active.address, score: s, flakes: f, token, signature, replay: run }),
         });
         const d = await res.json().catch(() => ({}));
-        setRank(res.ok ? { text: `#${d.rank} this week`, ok: true } : { text: d.error ?? "Score not saved", ok: false });
+        setRank(res.ok ? { text: `Verified ✓ #${d.rank} this week`, ok: true, rank: d.rank } : { text: d.error ?? "Score not saved", ok: false });
         queryClient.invalidateQueries({ queryKey: ["lofi-board"] });
+        if (res.ok && d.rank === 1) queryClient.invalidateQueries({ queryKey: ["lofi-ghost"] });
       } catch {
         setRank({ text: "Couldn't reach the leaderboard", ok: false });
       }
@@ -65,12 +118,13 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
 
   useEffect(() => {
     const engine = new Engine(canvasRef.current!, {
-      onScore: (s, f) => {
-        live.current = { score: s, flakes: f };
-        setScore(s);
+      onScore: (sc, f) => {
+        live.current = { score: sc, flakes: f };
+        setScore(sc);
         setFlakes(f);
       },
-      onState: (s) => setState(s),
+      onState: (st) => setState(st),
+      onGhost: (g) => setGhostLive(g),
     });
     engineRef.current = engine;
     const onResize = () => engine.resize();
@@ -89,23 +143,29 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
     };
   }, []);
 
-  // Run lifecycle: open a leaderboard session at start; save stats + submit at the end.
+  // Run lifecycle: open a leaderboard session at start; save stats + submit the replay at the end.
   useEffect(() => {
     if (state === "playing") {
       setNewBest(false);
       setRank(null);
+      setLastRun(null);
       startSession();
       return;
     }
     if (state !== "over") return;
     const { score: s, flakes: f } = live.current;
+    const run = engineRef.current!.replay();
+    setLastRun(run);
     const cur = loadStats(addr);
     const next: GameStats = { ...cur, games: cur.games + 1, totalFlakes: cur.totalFlakes + f, best: Math.max(cur.best, s) };
     setNewBest(s > cur.best);
     saveStats(addr, next);
     setStats(next);
-    submitScore(s, f);
+    submitScore(s, f, run);
   }, [state, addr, startSession, submitScore]);
+
+  const week = engineRef.current?.week ?? "";
+  const isRecord = rank?.ok && rank.rank === 1 && !!lastRun;
 
   return (
     <div className="space-y-4">
@@ -115,7 +175,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         </div>
         <div className="flex-1">
           <h1 className="text-xl font-semibold">Lofi Run</h1>
-          <p className="text-xs text-muted-foreground">Tap to jump, tap again to double-jump.</p>
+          <p className="text-xs text-muted-foreground">Tap to jump, tap again to double-jump. Same course for everyone this week.</p>
         </div>
         <div className="text-right text-xs text-muted-foreground">
           <p className="flex items-center justify-end gap-1">
@@ -126,6 +186,16 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
           </p>
         </div>
       </div>
+
+      {ghostRun && !ghostIsMe && (
+        <label className="flex items-center justify-between gap-3 rounded-xl border bg-card/60 px-3 py-2 text-xs">
+          <span className="flex items-center gap-2">
+            <Ghost className="h-4 w-4 text-sky-300" />
+            Race the ghost of this week's #1 ({(ghost.data?.score ?? 0).toLocaleString()}){ghost.data?.fromWalrus ? " · loaded from Walrus 🦭" : ""}
+          </span>
+          <input type="checkbox" checked={useGhost} onChange={(e) => setUseGhost(e.target.checked)} disabled={state === "playing"} />
+        </label>
+      )}
 
       <div className="relative overflow-hidden rounded-2xl border shadow-xl">
         <canvas
@@ -140,6 +210,11 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         {state === "playing" && (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 text-sm font-semibold text-white drop-shadow">
             <span>{score.toLocaleString()}</span>
+            {ghostLive && (
+              <span className="flex items-center gap-1 text-sky-200">
+                <Ghost className="h-4 w-4" /> {ghostLive.dead ? "crashed" : ghostLive.score.toLocaleString()}
+              </span>
+            )}
             <span className="flex items-center gap-1">
               <Snowflake className="h-4 w-4 text-sky-300" /> {flakes}
             </span>
@@ -162,19 +237,47 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
             <p className="text-4xl font-bold">{score.toLocaleString()}</p>
             <p className="flex items-center gap-1 text-sm opacity-90">
               <Snowflake className="h-4 w-4 text-sky-300" /> +{flakes} snowflake{flakes === 1 ? "" : "s"}
+              {ghostLive && <span className="ml-2 text-sky-200">· {score > (ghostLive.score ?? 0) ? "you beat the ghost! 👻" : "the ghost wins this time"}</span>}
             </p>
-            <p className={`min-h-5 text-xs ${rank?.ok === false ? "text-red-300" : "text-sky-200"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Saving to leaderboard…" : ""}</p>
-            <div className="mt-2 flex gap-2">
+            <p className={`min-h-5 text-xs ${rank?.ok === false ? "text-red-300" : "text-sky-200"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Verifying your run…" : ""}</p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
               <button onClick={() => engineRef.current?.start()} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">
                 <RotateCcw className="h-4 w-4" /> Again
               </button>
-              <button onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))} className="rounded-full bg-white/15 px-5 py-2.5 font-semibold">
+              <button onClick={() => setSharing(true)} className="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2.5 font-semibold">
+                <Share2 className="h-4 w-4" /> Share
+              </button>
+              <button onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))} className="rounded-full bg-white/15 px-4 py-2.5 font-semibold">
                 Buy $LOFI
               </button>
             </div>
           </div>
         )}
       </div>
+
+      {state === "over" && isRecord && lastRun && wallet.active && (
+        <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3">
+          <p className="mb-2 text-sm font-semibold text-amber-200">👑 You're #1 this week. Store your record run on Walrus?</p>
+          <p className="mb-2 text-xs text-muted-foreground">Anyone can replay it, verify it, and race your ghost. It's saved on decentralized storage, not our server.</p>
+          <WalrusWriter
+            label="record run"
+            goTo={goTo}
+            makeBlob={async () => new TextEncoder().encode(JSON.stringify({ app: "suish-lofi-replay", v: 1, address: wallet.active!.address, score, replay: lastRun }))}
+            attributes={(blobId) => ({ app: "suish-lofi-replay", v: "1", week: lastRun.week, score: String(score), blobId })}
+            onDone={async (blobId) => {
+              const { signature } = await wallet.getActiveKeypair().signPersonalMessage(new TextEncoder().encode(walrusMessage(blobId, lastRun.week)));
+              const res = await fetch(api("/api/game"), {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ action: "walrus", address: wallet.active!.address, blobId, signature }),
+              });
+              if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Couldn't link the Walrus copy");
+              queryClient.invalidateQueries({ queryKey: ["lofi-board"] });
+              queryClient.invalidateQueries({ queryKey: ["lofi-ghost"] });
+            }}
+          />
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-card/60 p-1">
         {(
@@ -193,12 +296,20 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       {panel === "shop" && (
         <SnowShop
           stats={stats}
-          onChange={(s) => {
-            saveStats(addr, s);
-            setStats(s);
+          onChange={(st) => {
+            saveStats(addr, st);
+            setStats(st);
           }}
         />
       )}
+
+      <ShareSheet
+        open={sharing}
+        onClose={() => setSharing(false)}
+        goTo={goTo}
+        card={{ kicker: `Lofi Run · ${week}`, headline: score.toLocaleString(), sub: rank?.rank ? `#${rank.rank} this week. Can you beat me?` : "Can you beat me?" }}
+        tweet={`I just scored ${score.toLocaleString()} in Lofi Run on @SuiNetwork, inside Suish ❄️ Can you beat me? @lofitheyeti`}
+      />
     </div>
   );
 }
@@ -208,9 +319,9 @@ function Leaderboard({ me }: { me?: string }) {
     queryKey: ["lofi-board", me],
     refetchInterval: 30_000,
     queryFn: async () => {
-      const res = await fetch(`/api/game${me ? `?address=${me}` : ""}`);
+      const res = await fetch(api(`/api/game${me ? `?address=${me}` : ""}`));
       if (!res.ok) throw new Error("Leaderboard unavailable");
-      return (await res.json()) as { week: string; top: { address: string; score: number }[]; mine: { score: number; rank: number } | null; prize: string | null };
+      return (await res.json()) as { week: string; top: { address: string; score: number; onWalrus?: boolean }[]; mine: { score: number; rank: number } | null; prize: string | null };
     },
   });
   if (board.isPending) return <div className="h-32 animate-pulse rounded-xl bg-card/60" />;
@@ -235,12 +346,13 @@ function Leaderboard({ me }: { me?: string }) {
             <li key={r.address} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${me && r.address === me ? "bg-primary/10" : ""}`}>
               <span className={`w-6 text-center font-semibold ${i === 0 ? "text-amber-300" : i === 1 ? "text-slate-300" : i === 2 ? "text-orange-300" : "text-muted-foreground"}`}>{i < 3 ? <Medal className="mx-auto h-4 w-4" /> : i + 1}</span>
               <span className="flex-1 font-mono text-xs">{me && r.address === me ? "You" : shortAddress(r.address)}</span>
+              {r.onWalrus && <span title="Record run stored on Walrus">🦭</span>}
               <span className="font-semibold">{r.score.toLocaleString()}</span>
             </li>
           ))}
         </ol>
       )}
-      <p className="text-center text-[11px] text-muted-foreground">Scores are signed by your Suish wallet. Resets every Monday (UTC).</p>
+      <p className="text-center text-[11px] text-muted-foreground">Every score is replayed and verified by the server, and signed by your wallet. 🦭 = record run stored on Walrus. New course every Monday (UTC).</p>
     </section>
   );
 }

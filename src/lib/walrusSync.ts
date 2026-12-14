@@ -85,14 +85,17 @@ const SUI_TYPE_SUFFIX = "::sui::SUI";
 
 /** Encode the blob and simulate the register transaction on mainnet. Free — nothing is signed. */
 export async function planSync(owner: string, blob: Uint8Array): Promise<SyncPlan> {
+  return planWrite(owner, blob, (blobId) => ({ app: APP_TAG, v: "1", ts: String(Date.now()), blobId }));
+}
+
+/**
+ * Any Walrus write: encode, build the register transaction (WAL storage + relay tip) and simulate
+ * it for free. `attributes` receive the blob id so they can point back to it.
+ */
+export async function planWrite(owner: string, blob: Uint8Array, attributes: (blobId: string) => Record<string, string>, epochs = SYNC_EPOCHS): Promise<SyncPlan> {
   const flow = W().writeBlobFlow({ blob });
   const { blobId } = await flow.encode();
-  const registerTx = flow.register({
-    epochs: SYNC_EPOCHS,
-    deletable: true,
-    owner,
-    attributes: { app: APP_TAG, v: "1", ts: String(Date.now()), blobId },
-  });
+  const registerTx = flow.register({ epochs, deletable: true, owner, attributes: attributes(blobId) });
   registerTx.setSender(owner);
   const client = getClient("mainnet");
   try {
@@ -107,8 +110,8 @@ export async function planSync(owner: string, blob: Uint8Array): Promise<SyncPla
   }
 }
 
-/** Register (signed) → upload via relay → certify (signed). */
-export async function runSync(plan: SyncPlan, signAndExecute: (tx: Transaction) => Promise<{ digest: string }>, onStep: (s: string) => void) {
+/** Register (signed) → upload via relay → certify (signed). Returns the certified blob id. */
+export async function runWrite(plan: SyncPlan, signAndExecute: (tx: Transaction) => Promise<{ digest: string }>, onStep: (s: string) => void) {
   onStep("Registering on Walrus…");
   const { digest } = await signAndExecute(plan.registerTx);
   onStep("Uploading through the Walrus relay…");
@@ -116,7 +119,14 @@ export async function runSync(plan: SyncPlan, signAndExecute: (tx: Transaction) 
   onStep("Certifying the upload…");
   await signAndExecute(plan.flow.certify());
   const blob = await plan.flow.getBlob();
-  const pointer = { blobId: blob.blobId, objectId: blob.blobObjectId, savedAt: Date.now() };
+  return { blobId: blob.blobId, objectId: blob.blobObjectId };
+}
+
+export const blobUrl = (blobId: string) => `${AGGREGATOR}/v1/blobs/${encodeURIComponent(blobId)}`;
+
+export async function runSync(plan: SyncPlan, signAndExecute: (tx: Transaction) => Promise<{ digest: string }>, onStep: (s: string) => void) {
+  const written = await runWrite(plan, signAndExecute, onStep);
+  const pointer = { ...written, savedAt: Date.now() };
   try {
     localStorage.setItem(POINTER_KEY, JSON.stringify(pointer));
   } catch {

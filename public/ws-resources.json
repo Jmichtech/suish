@@ -1,0 +1,26 @@
+{
+  "headers": {
+    "/index.html": {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-cache",
+      "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://suish.vercel.app https://fullnode.mainnet.sui.io https://fullnode.testnet.sui.io https://graphql.mainnet.sui.io https://graphql.testnet.sui.io https://mainnet.mvr.mystenlabs.com https://testnet.mvr.mystenlabs.com https://pyth.dourolabs.app https://aftermath.finance https://*.aftermath.finance https://coins.llama.fi https://upload-relay.mainnet.walrus.space https://aggregator.walrus-mainnet.walrus.space; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    }
+  },
+  "routes": {
+    "/*": "/index.html"
+  },
+  "metadata": {
+    "link": "https://suish.wal.app",
+    "image_url": "https://suish.wal.app/favicon.svg",
+    "description": "Suish: the Sui super-wallet. Self-custody wallet with swaps, perps, DeepBook margin and predictions, staking, Ask Yeti AI and the Lofi Run game. Served from Walrus.",
+    "project_url": "https://github.com/Jmichtech/suish",
+    "creator": "Jmichtech"
+  },
+  "site_name": "Suish",
+  "ignore": [
+    "/ws-resources.json"
+  ]
+}

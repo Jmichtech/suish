@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Loader2, Target, Trophy, Wallet, XCircle } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Loader2, Share2, Target, Trophy, Wallet, XCircle } from "lucide-react";
+import { ShareSheet } from "../../components/ShareSheet";
 import { useWallet } from "../../wallet/WalletProvider";
 import { explorerTxUrl, useNetwork } from "../../wallet/network";
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
@@ -62,6 +63,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   const [error, setError] = useState<string | null>(null);
   const [placed, setPlaced] = useState<Bet | null>(null);
   const [bets, setBets] = useState<Bet[]>(() => loadBets(owner));
+  const [shareBet, setShareBet] = useState<Bet | null>(null);
 
   useEffect(() => {
     saveBets(owner, bets);
@@ -282,7 +284,22 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
         </section>
       )}
 
-      <MyBets bets={bets} now={now} network={network} onClear={() => setBets((cur) => cur.filter((x) => x.status === "pending" || x.status === "filled"))} />
+      <MyBets bets={bets} now={now} network={network} onShare={setShareBet} onClear={() => setBets((cur) => cur.filter((x) => x.status === "pending" || x.status === "filled"))} />
+
+      {shareBet && (
+        <ShareSheet
+          open
+          onClose={() => setShareBet(null)}
+          goTo={goTo}
+          card={{
+            kicker: `Yeti Predicts · ${shareBet.underlying}`,
+            headline: `+${formatUsd(shareBet.payout ?? 0)}`,
+            sub: `Called ${shareBet.underlying} ${shareBet.side === "up" ? "above" : "below"} ${usdStrike(shareBet.strikeUsd)} and won`,
+            accent: "#4ade80",
+          }}
+          tweet={`Called ${shareBet.underlying} ${shareBet.side === "up" ? "UP" : "DOWN"} on DeepBook Predict and won ${formatUsd(shareBet.payout ?? 0)} — straight from Suish ❄️ on @SuiNetwork @lofitheyeti`}
+        />
+      )}
 
       <p className="text-center text-[11px] text-muted-foreground">
         Powered by DeepBook Predict. Each contract pays $1 if you're right, $0 if not. Prices come from Pyth. Only bet what you can lose.
@@ -327,7 +344,7 @@ function SideButton({ side, price, active, onClick }: { side: Side; price?: numb
   );
 }
 
-function MyBets({ bets, now, network, onClear }: { bets: Bet[]; now: number; network: string; onClear: () => void }) {
+function MyBets({ bets, now, network, onClear, onShare }: { bets: Bet[]; now: number; network: string; onClear: () => void; onShare: (b: Bet) => void }) {
   if (!bets.length) return null;
   const finished = bets.some((b) => b.status !== "pending" && b.status !== "filled");
   return (
@@ -369,6 +386,18 @@ function MyBets({ bets, now, network, onClear }: { bets: Bet[]; now: number; net
                   </p>
                 </div>
                 <span className={`text-sm font-medium ${b.status === "won" ? "text-success" : b.status === "lost" ? "text-destructive" : "text-muted-foreground"}`}>{label}</span>
+                {b.status === "won" && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onShare(b);
+                    }}
+                    className="rounded-full p-1.5 text-success hover:bg-success/15"
+                    aria-label="Share this win"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                )}
               </a>
             </li>
           );

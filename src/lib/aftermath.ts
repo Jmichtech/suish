@@ -1,5 +1,6 @@
 import { Aftermath, AftermathApi, type ConfigAddresses } from "aftermath-ts-sdk";
 import { getClient } from "../wallet/network";
+import { API_ORIGIN } from "./api";
 
 /**
  * Shared Aftermath SDK (swap routing, prices, perps).
@@ -12,7 +13,7 @@ let sdkPromise: Promise<Aftermath> | null = null;
 export function getAftermath(): Promise<Aftermath> {
   if (!sdkPromise) {
     sdkPromise = (async () => {
-      const baseUrl = `${window.location.origin}/af`;
+      const baseUrl = `${API_ORIGIN}/af`;
       const res = await fetch(`${baseUrl}/api/addresses`);
       if (!res.ok) throw new Error("Couldn't reach Aftermath");
       const addresses = (await res.json()) as ConfigAddresses;

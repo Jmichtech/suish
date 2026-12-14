@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview"
+    "build": "pnpm build:api && tsc && vite build",
+    "preview": "vite preview",
+    "build:api": "esbuild server/game.ts --bundle --platform=node --format=esm --target=node20 --external:@neondatabase/serverless --external:@mysten/sui --outfile=api/game.js --banner:js='// Generated from server/game.ts by `pnpm build:api` \u2014 do not edit by hand.'"
   },
   "dependencies": {
     "@mysten/deepbook-v3": "^3.1.2",
@@ -28,6 +29,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react-swc": "^4.3.3",
+    "esbuild": "^0.28.2",
     "prettier": "3.9.6",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
