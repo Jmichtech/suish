@@ -1,23 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Award, Check, Crown, Gamepad2, Loader2, Lock, Medal, Palette, Play, RotateCcw, Snowflake, Trophy } from "lucide-react";
+import { Crown, Gamepad2, Medal, Palette, Play, RotateCcw, Snowflake, Trophy } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
-import { useNetwork } from "../../wallet/network";
 import { SUI_TYPE } from "../../hooks/usePortfolio";
 import { LOFI_TYPE } from "../../lib/tokens";
 import { shortAddress } from "../../lib/format";
-import { badgesConfig, claimTx, fetchBadges } from "../../lib/badges";
 import { swapLink } from "../HomeView";
 import { LofiRun as Engine, type GameState } from "./engine";
-import { BADGE_DEFS, THEMES, applyTheme, flakeBalance, loadStats, saveStats, type GameStats } from "./stats";
+import { THEMES, applyTheme, flakeBalance, loadStats, saveStats, type GameStats } from "./stats";
 
-type Panel = "leaderboard" | "badges" | "shop";
+type Panel = "leaderboard" | "shop";
 
 const scoreMessage = (score: number, flakes: number, token: string) => `Lofi Run score ${score} flakes ${flakes} session ${token}`;
 
 export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const wallet = useWallet();
-  const { network } = useNetwork();
   const queryClient = useQueryClient();
   const addr = wallet.active?.address ?? "guest";
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -179,11 +176,10 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-card/60 p-1">
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-card/60 p-1">
         {(
           [
             ["leaderboard", "Leaderboard", Crown],
-            ["badges", "Badges", Award],
             ["shop", "Snow Shop", Palette],
           ] as const
         ).map(([id, label, Icon]) => (
@@ -194,7 +190,6 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       </div>
 
       {panel === "leaderboard" && <Leaderboard me={wallet.active?.address} />}
-      {panel === "badges" && <Badges stats={stats} owner={wallet.active?.address} mainnet={network === "mainnet"} signAndExecute={wallet.signAndExecute} goTo={goTo} />}
       {panel === "shop" && (
         <SnowShop
           stats={stats}
@@ -246,88 +241,6 @@ function Leaderboard({ me }: { me?: string }) {
         </ol>
       )}
       <p className="text-center text-[11px] text-muted-foreground">Scores are signed by your Suish wallet. Resets every Monday (UTC).</p>
-    </section>
-  );
-}
-
-function Badges({
-  stats,
-  owner,
-  mainnet,
-  signAndExecute,
-  goTo,
-}: {
-  stats: GameStats;
-  owner?: string;
-  mainnet: boolean;
-  signAndExecute: ReturnType<typeof useWallet>["signAndExecute"];
-  goTo: (t: string) => void;
-}) {
-  const cfg = badgesConfig();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState<number | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const owned = useQuery({
-    queryKey: ["lofi-badges", cfg?.packageId, owner],
-    enabled: !!cfg && !!owner && mainnet,
-    queryFn: () => fetchBadges(cfg!, owner!),
-  });
-
-  if (!cfg)
-    return (
-      <p className="rounded-xl border bg-card/60 p-4 text-center text-sm text-muted-foreground">
-        On-chain badges are coming soon.{" "}
-        <button onClick={() => goTo("settings")} className="text-primary">
-          Developer setup
-        </button>
-      </p>
-    );
-
-  const claim = async (kind: number) => {
-    setErr(null);
-    setBusy(kind);
-    try {
-      await signAndExecute(claimTx(cfg, kind, stats.best));
-      queryClient.invalidateQueries({ queryKey: ["lofi-badges"] });
-    } catch (e) {
-      const m = e instanceof Error ? e.message : String(e);
-      setErr(/Insufficient|gas/i.test(m) ? "You need a little SUI for gas." : /EAlreadyClaimed|abort.*, 2\)/i.test(m) ? "Already claimed." : m.slice(0, 140));
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  return (
-    <section className="space-y-2">
-      {!mainnet && <p className="text-xs text-amber-300">Badges live on mainnet. Switch network in Settings.</p>}
-      <ul className="grid grid-cols-2 gap-2">
-        {BADGE_DEFS.map((b) => {
-          const have = owned.data?.find((o) => o.kind === b.kind);
-          const ok = b.eligible(stats);
-          return (
-            <li key={b.kind} className={`rounded-xl border p-3 text-center ${have ? "border-primary/50 bg-primary/10" : "bg-card/60"}`}>
-              <img src={`/badges/${b.slug}.svg`} alt="" className={`mx-auto h-16 w-16 ${have || ok ? "" : "opacity-30 grayscale"}`} />
-              <p className="mt-1 text-sm font-semibold">{b.name}</p>
-              <p className="text-[11px] text-muted-foreground">{b.goal}</p>
-              {have ? (
-                <p className="mt-2 flex items-center justify-center gap-1 text-xs text-success">
-                  <Check className="h-3.5 w-3.5" /> On-chain
-                </p>
-              ) : ok ? (
-                <button onClick={() => claim(b.kind)} disabled={busy !== null || !mainnet || owned.isPending} className="mt-2 w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">
-                  {busy === b.kind ? <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" /> : "Claim"}
-                </button>
-              ) : (
-                <p className="mt-2 flex items-center justify-center gap-1 text-xs text-muted-foreground">
-                  <Lock className="h-3 w-3" /> Locked
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {err && <p className="text-center text-xs text-destructive">{err}</p>}
-      <p className="text-center text-[11px] text-muted-foreground">Badges are non-transferable NFTs on Sui — yours forever. Claiming costs a tiny bit of SUI gas.</p>
     </section>
   );
 }

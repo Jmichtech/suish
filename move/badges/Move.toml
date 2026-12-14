@@ -1,8 +1,0 @@
-[package]
-name = "suish_badges"
-edition = "2024"
-# Sui framework dependencies are implicit (Sui CLI >= 1.45). Compiled bytecode used by the
-# app lives in src/features/game/badgesBytecode.json (built with sui 1.85.3).
-
-[addresses]
-suish_badges = "0x0"

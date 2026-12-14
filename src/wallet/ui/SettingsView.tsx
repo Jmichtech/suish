@@ -6,7 +6,6 @@ import { isValidMnemonic, isValidPrivateKey } from "../keys";
 import { Sheet } from "../../components/Sheet";
 import { AccountAvatar } from "./AccountSwitcher";
 import { shortAddress } from "../../lib/format";
-import { BadgesDevSetup } from "./BadgesDevSetup";
 import { copySecret } from "../../lib/clipboard";
 
 type Reveal = { account: AccountInfo; what: "phrase" | "key" } | null;
@@ -324,8 +323,6 @@ export function SettingsView() {
           ))}
         </div>
       </section>
-
-      <BadgesDevSetup />
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Danger zone</h2>

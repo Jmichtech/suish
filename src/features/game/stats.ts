@@ -2,7 +2,7 @@
 export interface GameStats {
   best: number;
   games: number;
-  /** Lifetime snowflakes collected (badges use this). */
+  /** Lifetime snowflakes collected. */
   totalFlakes: number;
   /** Snowflakes spent in the Snow Shop. Balance = totalFlakes − spentFlakes. */
   spentFlakes: number;
@@ -78,21 +78,3 @@ export function applyTheme(id: string) {
   root.setProperty("--color-primary-foreground", t.primaryFg);
   document.body.style.backgroundImage = `radial-gradient(60rem 30rem at 50% -10%, ${t.glow}, transparent), radial-gradient(40rem 20rem at 100% 100%, oklch(0.3 0.07 260 / 0.25), transparent)`;
 }
-
-// ── Badge milestones (checked on this device; minted on Sui) ──────────────
-
-export interface BadgeDef {
-  kind: number;
-  slug: string;
-  name: string;
-  goal: string;
-  eligible: (s: GameStats) => boolean;
-}
-
-export const BADGE_DEFS: BadgeDef[] = [
-  { kind: 0, slug: "first-run", name: "First Run", goal: "Finish one run", eligible: (s) => s.games >= 1 },
-  { kind: 1, slug: "score-500", name: "Slope Rider", goal: "Score 500", eligible: (s) => s.best >= 500 },
-  { kind: 2, slug: "score-1500", name: "Avalanche", goal: "Score 1,500", eligible: (s) => s.best >= 1500 },
-  { kind: 3, slug: "score-3000", name: "Yeti Legend", goal: "Score 3,000", eligible: (s) => s.best >= 3000 },
-  { kind: 4, slug: "snow-collector", name: "Snow Collector", goal: "Collect 100 snowflakes total", eligible: (s) => s.totalFlakes >= 100 },
-];
