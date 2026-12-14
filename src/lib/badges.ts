@@ -39,15 +39,59 @@ export const isBuiltInConfig = () => !!PUBLISHED.packageId;
 // publish ≈ 1.03 SUI computation + 0.03 SUI storage, display setup ≈ 0.012, claim ≈ 0.007.
 // Publishing is expensive because Sui charges for verifying new bytecode. Unused gas is refunded.
 const MIST = 1_000_000_000;
-export const PUBLISH_MIN_SUI = 1.1;
-const PUBLISH_MAX_BUDGET = 1.3 * MIST;
+/** Gas units the publish used on localnet (1,031,000,000 MIST at a 1000 MIST gas price). */
+const PUBLISH_GAS_UNITS = 1_031_000n;
+const PUBLISH_STORAGE_MIST = 30_000_000n;
 const SETUP_BUDGET = 0.05 * MIST;
 const CLAIM_BUDGET = 0.02 * MIST;
 
-/** `suiBalance` in SUI: the budget uses what's available, up to 1.3 SUI. */
-export function publishTx(sender: string, suiBalance: number): Transaction {
+export interface PublishPlan {
+  gasPrice: bigint;
+  /** Expected total cost and the budget we'll set (estimate + 20%), in MIST. */
+  estimate: bigint;
+  budget: bigint;
+  coins: { objectId: string; version: string; digest: string }[];
+  coinTotal: bigint;
+}
+
+/**
+ * Work out the publish cost from mainnet's current gas price and pick our own gas coins,
+ * so the node doesn't have to guess a budget (its guess for publishes was rejecting wallets
+ * that could afford the real cost).
+ */
+export async function planPublish(owner: string): Promise<PublishPlan> {
+  const client = getClient("mainnet");
+  const { referenceGasPrice } = await client.core.getReferenceGasPrice();
+  const gasPrice = BigInt(referenceGasPrice);
+  const estimate = PUBLISH_GAS_UNITS * gasPrice + PUBLISH_STORAGE_MIST;
+  const coins: PublishPlan["coins"] = [];
+  let coinTotal = 0n;
+  let cursor: string | null = null;
+  do {
+    const page = await client.core.listCoins({ owner, cursor, limit: 50 });
+    for (const c of page.objects) {
+      if (coins.length < 250) {
+        coins.push({ objectId: c.objectId, version: c.version, digest: c.digest });
+        coinTotal += BigInt(c.balance);
+      }
+    }
+    cursor = page.hasNextPage ? page.cursor : null;
+  } while (cursor && coins.length < 250);
+  return { gasPrice, estimate, budget: (estimate * 120n) / 100n, coins, coinTotal };
+}
+
+export const mistToSui = (m: bigint) => Number(m) / MIST;
+
+export function publishTx(sender: string, plan: PublishPlan): Transaction {
   const tx = new Transaction();
-  tx.setGasBudget(Math.min(PUBLISH_MAX_BUDGET, Math.floor((suiBalance - 0.005) * MIST)));
+  tx.setGasPrice(plan.gasPrice);
+  if (plan.coins.length && plan.coinTotal >= plan.budget) {
+    tx.setGasPayment(plan.coins);
+    tx.setGasBudget(plan.budget);
+  } else {
+    // SUI held as an address balance rather than coin objects: let the node pick, with our budget.
+    tx.setGasBudget(plan.budget);
+  }
   const [upgradeCap] = tx.publish({
     modules: bytecode.modules.map((m: string) => Array.from(fromBase64(m))),
     dependencies: bytecode.dependencies,
