@@ -78,7 +78,7 @@ export function LiquidStaking({ holdings }: { holdings: TokenHolding[] }) {
         return (
           <div key={l.coinType} className="rounded-3xl bg-card/60 p-4">
             <div className="flex items-center gap-3">
-              <TokenIcon src={info.iconUrl} symbol={info.symbol} size={40} />
+              <TokenIcon src={info.iconUrl} symbol={info.symbol} coinType={info.coinType} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{info.symbol}</p>
                 <p className="text-xs text-muted-foreground">{l.protocol}</p>

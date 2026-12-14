@@ -333,7 +333,7 @@ export function SwapView() {
 function TokenButton({ info, onClick }: { info?: TokenInfo; onClick: () => void }) {
   return (
     <button onClick={onClick} className="flex shrink-0 items-center gap-2 rounded-full bg-accent py-1.5 pr-2.5 pl-1.5 font-semibold hover:bg-accent/70">
-      {info ? <TokenIcon src={info.iconUrl} symbol={info.symbol} size={26} /> : <span className="h-[26px] w-[26px] animate-pulse rounded-full bg-muted" />}
+      {info ? <TokenIcon src={info.iconUrl} symbol={info.symbol} coinType={info.coinType} size={26} /> : <span className="h-[26px] w-[26px] animate-pulse rounded-full bg-muted" />}
       {info?.symbol ?? "…"}
       <ChevronDown className="h-4 w-4 text-muted-foreground" />
     </button>

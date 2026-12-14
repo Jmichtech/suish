@@ -24,7 +24,7 @@ export function TokenSheet({
   return (
     <Sheet open={!!token} title={token.name || token.symbol} onClose={onClose}>
       <div className="flex flex-col items-center text-center">
-        <TokenIcon src={token.iconUrl} symbol={token.symbol} size={56} />
+        <TokenIcon src={token.iconUrl} symbol={token.symbol} coinType={token.coinType} size={56} />
         <p className="mt-3 text-3xl font-bold">
           {formatAmount(token.amount)} <span className="text-lg text-muted-foreground">{token.symbol}</span>
         </p>

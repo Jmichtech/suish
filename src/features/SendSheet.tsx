@@ -180,7 +180,7 @@ export function SendSheet({
         <label className="block">
           <span className="mb-1.5 block text-sm text-muted-foreground">Token</span>
           <div className="flex items-center gap-3 rounded-xl border bg-background/50 px-3 py-2">
-            {token && <TokenIcon src={token.iconUrl} symbol={token.symbol} size={28} />}
+            {token && <TokenIcon src={token.iconUrl} symbol={token.symbol} coinType={token.coinType} size={28} />}
             <select
               value={coinType}
               onChange={(e) => setCoinType(e.target.value)}

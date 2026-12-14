@@ -1,3 +1,5 @@
+import { TokenIcon } from "../../components/TokenIcon";
+import { logoForSymbol } from "../../lib/logos";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, ShieldAlert, TrendingDown, TrendingUp } from "lucide-react";
@@ -98,7 +100,8 @@ export function DeepBookMargin() {
       ) : (
         <div className="flex gap-2">
           {pools.data?.map((k) => (
-            <button key={k} onClick={() => setPoolKey(k)} className={`rounded-xl border px-3 py-2 text-sm font-semibold ${selected === k ? "border-primary bg-accent" : "bg-card/60"}`}>
+            <button key={k} onClick={() => setPoolKey(k)} className={`flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-sm font-semibold ${selected === k ? "bg-accent ring-1 ring-primary/60" : "bg-card/70"}`}>
+              <PairIcons base={poolBase(k)} size={22} />
               {poolBase(k)}/USDC
             </button>
           ))}
@@ -108,7 +111,10 @@ export function DeepBookMargin() {
       {selected && (
         <div className="space-y-4 rounded-3xl bg-card/70 p-4">
           <div className="flex items-center justify-between">
-            <p className="text-lg font-bold">{poolBase(selected)}/USDC</p>
+            <p className="flex items-center gap-2.5 text-lg font-bold">
+              <PairIcons base={poolBase(selected)} size={28} />
+              {poolBase(selected)}/USDC
+            </p>
             <p className="text-lg font-semibold">{price ? `$${fmtPrice(price)}` : "…"}</p>
           </div>
 
@@ -227,5 +233,19 @@ function MarginCard({ p, owner, managers, lotSize, onDone }: { p: MarginPosition
         </button>
       </div>
     </div>
+  );
+}
+
+/** Base coin logo with USDC tucked behind it. */
+function PairIcons({ base, size }: { base: string; size: number }) {
+  return (
+    <span className="relative flex shrink-0 items-center" style={{ width: size * 1.55, height: size }}>
+      <span className="absolute left-0 z-10 rounded-full ring-2 ring-background">
+        <TokenIcon src={logoForSymbol(base)} symbol={base} size={size} />
+      </span>
+      <span className="absolute right-0 rounded-full ring-2 ring-background">
+        <TokenIcon src={logoForSymbol("USDC")} symbol="USDC" size={size} />
+      </span>
+    </span>
   );
 }

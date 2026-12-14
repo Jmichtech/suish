@@ -190,7 +190,7 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
           onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))}
           className="flex w-full items-center gap-3 rounded-3xl bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-indigo-500/10 p-3.5 pr-4 text-left"
         >
-          <TokenIcon src={lofiInfo.data?.iconUrl ?? null} symbol="LOFI" size={40} />
+          <TokenIcon src={lofiInfo.data?.iconUrl ?? null} symbol="LOFI" coinType={LOFI_TYPE} size={40} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 text-sm font-semibold">
               $LOFI <Snowflake className="h-3.5 w-3.5 text-primary" />
@@ -346,7 +346,7 @@ function TokenRow({ h, hidden, onClick }: { h: TokenHolding; hidden: boolean; on
   return (
     <li>
       <button onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-card/70">
-        <TokenIcon src={h.iconUrl} symbol={h.symbol} size={40} />
+        <TokenIcon src={h.iconUrl} symbol={h.symbol} coinType={h.coinType} size={40} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{h.symbol}</p>
           <p className="truncate text-xs text-muted-foreground tabular-nums">{hidden ? "••••" : `${formatAmount(h.amount)} ${h.symbol}`}</p>

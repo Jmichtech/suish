@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowDownToLine, ArrowUpFromLine, CheckCircle2, ChevronDown, Loader2, TrendingDown, TrendingUp, Zap } from "lucide-react";
 import { PerpsChart } from "./PerpsChart";
+import { TokenIcon } from "../../components/TokenIcon";
+import { logoForSymbol } from "../../lib/logos";
 import { useWallet } from "../../wallet/WalletProvider";
 import { usePortfolio } from "../../hooks/usePortfolio";
 import { USDC_TYPE } from "../../lib/tokens";
@@ -199,14 +201,8 @@ export function AftermathPerps() {
   );
 }
 
-const BADGE_HUES: Record<string, number> = { BTC: 35, ETH: 230, SUI: 200, SOL: 280, DEEP: 190, WAL: 170 };
 function MarketBadge({ symbol, size = 30 }: { symbol: string; size?: number }) {
-  const h = BADGE_HUES[symbol] ?? (symbol.charCodeAt(0) * 37) % 360;
-  return (
-    <span className="flex shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ width: size, height: size, background: `linear-gradient(135deg, hsl(${h} 75% 58%), hsl(${(h + 40) % 360} 70% 40%))` }}>
-      {symbol.slice(0, 4)}
-    </span>
-  );
+  return <TokenIcon src={logoForSymbol(symbol)} symbol={symbol} size={size} />;
 }
 
 function MiniStat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
@@ -407,7 +403,8 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
   return (
     <div className="rounded-3xl bg-card/70 p-4">
       <div className="flex items-center justify-between">
-        <p className="font-semibold">
+        <p className="flex items-center gap-2 font-semibold">
+          {market && <MarketBadge symbol={marketBase(market)} size={26} />}
           {market ? marketBase(market) : "Market"}{" "}
           <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${v.long ? "bg-success/20 text-success" : "bg-red-400/20 text-red-300"}`}>{v.long ? "Long" : "Short"}</span>
         </p>

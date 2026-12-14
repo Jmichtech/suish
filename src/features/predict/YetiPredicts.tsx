@@ -1,6 +1,8 @@
+import { TokenIcon } from "../../components/TokenIcon";
+import { logoForSymbol } from "../../lib/logos";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Clock, Loader2, Share2, Target, Trophy, Wallet, XCircle } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Loader2, Share2, Target, Trophy, Wallet, XCircle } from "lucide-react";
 import { ShareSheet } from "../../components/ShareSheet";
 import { useWallet } from "../../wallet/WalletProvider";
 import { explorerTxUrl, useNetwork } from "../../wallet/network";
@@ -189,7 +191,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
             }}
             className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${m.id === market?.id ? "border-primary bg-primary/15 text-primary" : "bg-card/60 text-muted-foreground"}`}
           >
-            <Clock className="h-3.5 w-3.5" />
+            <TokenIcon src={logoForSymbol(m.underlying)} symbol={m.underlying ?? "?"} size={16} />
             {m.underlying} · {clock(Number(m.expiryMs) - now)}
           </button>
         ))}
@@ -199,6 +201,9 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
 
       {market && (
         <section className="rounded-3xl bg-card/70 p-5 backdrop-blur">
+          <div className="mb-2 flex justify-center">
+            <TokenIcon src={logoForSymbol(market.underlying)} symbol={market.underlying ?? "?"} size={40} />
+          </div>
           <p className="text-center text-sm text-muted-foreground">Will {market.underlying} be above</p>
           <p className="mt-1 text-center text-3xl font-bold tracking-tight">{b ? usdStrike(b.strikeUsd) : "…"}</p>
           <p className="mt-1 text-center text-sm text-muted-foreground">
@@ -375,7 +380,10 @@ function MyBets({ bets, now, network, onClear, onShare }: { bets: Bet[]; now: nu
           return (
             <li key={b.key}>
               <a href={explorerTxUrl(network as "mainnet", b.digest)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
-                <div className="rounded-full bg-accent p-2">{icon}</div>
+                <span className="relative shrink-0">
+                  <TokenIcon src={logoForSymbol(b.underlying)} symbol={b.underlying} size={36} />
+                  <span className="absolute -right-1 -bottom-1 rounded-full bg-background p-0.5">{icon}</span>
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
                     {b.underlying} {b.side === "up" ? "above" : "below"} {usdStrike(b.strikeUsd)}

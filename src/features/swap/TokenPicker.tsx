@@ -93,7 +93,7 @@ export function TokenPicker({
 function TokenRow({ info, holding, onClick, note }: { info: TokenInfo; holding?: TokenHolding; onClick: () => void; note?: string }) {
   return (
     <button onClick={onClick} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-accent">
-      <TokenIcon src={info.iconUrl} symbol={info.symbol} />
+      <TokenIcon src={info.iconUrl} symbol={info.symbol} coinType={info.coinType} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{info.symbol}</p>
         <p className="truncate text-xs text-muted-foreground">{note ?? (info.name || shortAddress(info.coinType))}</p>
