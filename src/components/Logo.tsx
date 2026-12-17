@@ -1,4 +1,4 @@
-/** Suish mark: the frozen-face coin, plus the name. */
+/** Suish mark: the snowflake coin with the S, plus the name. */
 export function Logo({ size = 30 }: { size?: number }) {
   return (
     <div className="flex items-center gap-2">
