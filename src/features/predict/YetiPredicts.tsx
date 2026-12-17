@@ -49,7 +49,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   });
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const list = useMemo(() => (markets.data ?? []).filter((m) => Number(m.expiryMs) > now + 15_000).slice(0, 8), [markets.data, now]);
+  const list = useMemo(() => (markets.data ?? []).filter((m) => Number(m.expiryMs) > now + 60_000).slice(0, 8), [markets.data, now]);
   const market = list.find((m) => m.id === selectedId) ?? list[0];
 
   const board = useQuery({
@@ -192,7 +192,8 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
             className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${m.id === market?.id ? "border-primary bg-primary/15 text-primary" : "bg-card/60 text-muted-foreground"}`}
           >
             <TokenIcon src={logoForSymbol(m.underlying)} symbol={m.underlying ?? "?"} size={16} />
-            {m.underlying} · {clock(Number(m.expiryMs) - now)}
+            <span className="font-semibold">Ends {endsAt(Number(m.expiryMs))}</span>
+            <span className="opacity-70">· {clock(Number(m.expiryMs) - now)}</span>
           </button>
         ))}
       </div>
@@ -413,4 +414,9 @@ function MyBets({ bets, now, network, onClear, onShare }: { bets: Bet[]; now: nu
       </ul>
     </section>
   );
+}
+
+/** Round end as a local clock time, e.g. "9:05 PM". */
+function endsAt(ms: number) {
+  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }

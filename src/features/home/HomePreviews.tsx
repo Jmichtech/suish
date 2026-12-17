@@ -73,9 +73,11 @@ function PredictionCard({ m, spot, spark, onOpen }: { m: ActiveMarket; spot: num
   const diff = spot != null && target ? (spot - target) / target : null;
   const u = m.underlying ?? "BTC";
   return (
-    <button onClick={onOpen} className="w-[17.5rem] shrink-0 snap-start rounded-3xl bg-card/80 p-4 text-left hover:bg-card">
+    <button onClick={onOpen} className="w-full rounded-3xl bg-card/80 p-4 text-left hover:bg-card">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold">{u} Up or Down</span>
+        <span className="font-semibold">
+          {u} Up or Down <span className="font-normal text-muted-foreground">· ends {new Date(Number(m.expiryMs)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+        </span>
         <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
           <Timer className="h-3.5 w-3.5" />
           {mm}:{String(ss).padStart(2, "0")}
@@ -118,22 +120,48 @@ export function PredictionsPreview({ onOpen }: { onOpen: () => void }) {
     return pts;
   }, [spark.data, btc?.indexPrice]);
 
-  const list = (markets.data ?? []).slice(0, 3);
+  const now = useNow(15_000);
+  // Rounds closing within a minute can't be bet on in time, so they drop off.
+  const list = (markets.data ?? []).filter((x) => Number(x.expiryMs) > now + 60_000).slice(0, 4);
+  const [pick, setPick] = useState<string | null>(null);
+  const m = list.find((x) => x.id + String(x.expiryMs) === pick) ?? list[0];
   return (
     <section>
       <SectionHead title="Predictions" onOpen={onOpen} />
       {markets.isPending ? (
         <div className="h-56 animate-pulse rounded-3xl bg-card/60" />
-      ) : !list.length ? (
+      ) : !m ? (
         <button onClick={onOpen} className="w-full rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground">
           No rounds open right now. The next BTC round starts soon.
         </button>
       ) : (
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          {list.map((m) => (
-            <PredictionCard key={m.id + String(m.expiryMs)} m={m} spot={m.underlying === "BTC" ? (btc?.indexPrice ?? null) : null} spark={m.underlying === "BTC" ? points : []} onOpen={onOpen} />
-          ))}
-        </div>
+        <>
+          {list.length > 1 && (
+            <div className="mb-2 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+              {list.map((x) => {
+                const key = x.id + String(x.expiryMs);
+                const on = x === m;
+                const mins = Math.max(1, Math.round((Number(x.expiryMs) - now) / 60_000));
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setPick(key)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary/15 text-primary ring-1 ring-primary/50" : "bg-card/80 text-muted-foreground"}`}
+                  >
+                    {mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <PredictionCard
+            key={m.id + String(m.expiryMs)}
+            m={m}
+            spot={m.underlying === "BTC" ? (btc?.indexPrice ?? null) : null}
+            spark={m.underlying === "BTC" ? points : []}
+            onOpen={onOpen}
+          />
+        </>
       )}
     </section>
   );

@@ -19,8 +19,8 @@ export const P = () => (ext ??= make());
 export type Side = "up" | "down";
 export type { ActiveMarket };
 
-/** Leave time to quote, sign and land before trading closes (2s before expiry). */
-const MIN_TIME_LEFT_MS = 20_000;
+/** Hide rounds closing within a minute: too little time to quote, sign and land. */
+const MIN_TIME_LEFT_MS = 60_000;
 
 export async function tradeableMarkets(): Promise<ActiveMarket[]> {
   const all = await P().read.markets();
