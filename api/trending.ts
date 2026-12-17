@@ -2,7 +2,7 @@
  * Trending tokens on Sui, from GeckoTerminal's trending pools (public, no key).
  * Cached at Vercel's edge for 2 minutes so every visitor shares one upstream call.
  */
-const UPSTREAM = "https://api.geckoterminal.com/api/v2/networks/sui-network/trending_pools?include=base_token,quote_token&page=1";
+const UPSTREAM = (page: number) => `https://api.geckoterminal.com/api/v2/networks/sui-network/trending_pools?include=base_token,quote_token&page=${page}`;
 const SKIP = new Set(["SUI", "USDC", "USDT", "WUSDC", "WUSDT", "USDY", "AUSD", "BUCK", "FDUSD", "USDB", "SUIUSDT"]);
 
 export interface TrendingToken {
@@ -29,9 +29,18 @@ const cors = (req: Request): Record<string, string> => {
 export async function GET(req: Request): Promise<Response> {
   const headers = { "content-type": "application/json", ...cors(req) };
   try {
-    const res = await fetch(UPSTREAM, { headers: { accept: "application/json;version=20230302" } });
-    if (!res.ok) throw new Error(`upstream ${res.status}`);
-    const body: any = await res.json();
+    // Two pages of trending pools (20 each) so the list still has ~25 tokens after de-duplication.
+    const pages = await Promise.all(
+      [1, 2].map(async (n) => {
+        const r = await fetch(UPSTREAM(n), { headers: { accept: "application/json;version=20230302" } });
+        if (!r.ok) {
+          if (n === 1) throw new Error(`upstream ${r.status}`);
+          return { data: [], included: [] };
+        }
+        return r.json();
+      }),
+    );
+    const body: any = { data: pages.flatMap((p: any) => p.data ?? []), included: pages.flatMap((p: any) => p.included ?? []) };
     const tokens = new Map<string, any>();
     for (const t of body.included ?? []) if (t.type === "token") tokens.set(t.id, t.attributes ?? {});
 
@@ -43,7 +52,8 @@ export async function GET(req: Request): Promise<Response> {
       const base = tokens.get(baseId);
       if (!base?.address || !base.symbol) continue;
       const sym = String(base.symbol).toUpperCase();
-      if (SKIP.has(sym) || seen.has(base.address)) continue;
+      // Stablecoins aren't "trending"; skip anything priced like one.
+      if (SKIP.has(sym) || /^(US|USD)/.test(sym) && Math.abs((num(a.base_token_price_usd) ?? 0) - 1) < 0.02 || seen.has(base.address)) continue;
       seen.add(base.address);
       const change = num(a.price_change_percentage?.h24);
       out.push({
