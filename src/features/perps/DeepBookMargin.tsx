@@ -88,9 +88,17 @@ export function DeepBookMargin() {
 
   return (
     <div className="space-y-4">
-      <p className="px-1 text-sm text-muted-foreground">
-        Margin trading on DeepBook, Sui's native order book. You put up USDC, borrow from DeepBook's lending pools, and trade the real coin with up to {MAX_LEVERAGE}x — no expiry, you pay borrow interest instead of funding.
-      </p>
+      <details className="group rounded-2xl bg-card/50 px-3.5 py-2.5 text-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-muted-foreground">
+          <span>
+            Trade the real coin with up to <b className="text-foreground">{MAX_LEVERAGE}x</b> on DeepBook
+          </span>
+          <span className="text-xs text-primary group-open:hidden">How it works</span>
+        </summary>
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          You put up USDC, borrow from DeepBook's lending pools and hold the real coin. No expiry; you pay borrow interest instead of funding.
+        </p>
+      </details>
 
       {pools.isError && <p className="text-sm text-destructive-foreground">Couldn't load DeepBook margin pools.</p>}
       {pools.isPending ? (
@@ -98,10 +106,10 @@ export function DeepBookMargin() {
       ) : pools.data?.length === 0 ? (
         <p className="rounded-3xl bg-card/60 p-4 text-center text-sm text-muted-foreground">No DeepBook pools have margin enabled right now.</p>
       ) : (
-        <div className="flex gap-2">
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {pools.data?.map((k) => (
-            <button key={k} onClick={() => setPoolKey(k)} className={`flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5 text-sm font-semibold ${selected === k ? "bg-accent ring-1 ring-primary/60" : "bg-card/70"}`}>
-              <PairIcons base={poolBase(k)} size={22} />
+            <button key={k} onClick={() => setPoolKey(k)} className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold ${selected === k ? "bg-accent ring-1 ring-primary/60" : "bg-card/70"}`}>
+              <PairIcons base={poolBase(k)} size={20} />
               {poolBase(k)}/USDC
             </button>
           ))}
@@ -111,18 +119,18 @@ export function DeepBookMargin() {
       {selected && (
         <div className="space-y-4 rounded-3xl bg-card/70 p-4">
           <div className="flex items-center justify-between">
-            <p className="flex items-center gap-2.5 text-lg font-bold">
-              <PairIcons base={poolBase(selected)} size={28} />
-              {poolBase(selected)}/USDC
+            <p className="flex min-w-0 items-center gap-2.5 font-bold">
+              <PairIcons base={poolBase(selected)} size={26} />
+              <span className="truncate">{poolBase(selected)}/USDC</span>
             </p>
-            <p className="text-lg font-semibold">{price ? `$${fmtPrice(price)}` : "…"}</p>
+            <p className="font-semibold tabular-nums">{price ? `$${fmtPrice(price)}` : "…"}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button onClick={() => setLong(true)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold ${long ? "bg-success text-background" : "bg-accent text-muted-foreground"}`}>
+            <button onClick={() => setLong(true)} className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold ${long ? "bg-success text-background" : "bg-accent text-muted-foreground"}`}>
               <TrendingUp className="h-4 w-4" /> Long
             </button>
-            <button onClick={() => setLong(false)} className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 font-semibold ${!long ? "bg-red-400 text-background" : "bg-accent text-muted-foreground"}`}>
+            <button onClick={() => setLong(false)} className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-sm font-semibold ${!long ? "bg-red-400 text-background" : "bg-accent text-muted-foreground"}`}>
               <TrendingDown className="h-4 w-4" /> Short
             </button>
           </div>
@@ -134,7 +142,7 @@ export function DeepBookMargin() {
                 Wallet: {formatAmount(walletUsdc, 2)}
               </button>
             </span>
-            <input type="number" inputMode="decimal" value={collateral} onChange={(e) => setCollateral(e.target.value)} placeholder="0" className="w-full rounded-xl border bg-background/50 px-3 py-2.5 text-xl font-semibold outline-none focus:border-primary" />
+            <input type="number" inputMode="decimal" value={collateral} onChange={(e) => setCollateral(e.target.value)} placeholder="0" className="w-full rounded-2xl border bg-background/50 px-3.5 py-2.5 text-lg font-semibold outline-none focus:border-primary" />
           </label>
 
           <LeveragePicker value={leverage} max={MAX_LEVERAGE} onChange={setLeverage} />
@@ -155,7 +163,7 @@ export function DeepBookMargin() {
           <button
             onClick={trade}
             disabled={!c || !!error || status.kind === "pending" || !info.data}
-            className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 font-semibold text-background disabled:opacity-40 ${long ? "bg-success" : "bg-red-400"}`}
+            className={`flex w-full items-center justify-center gap-2 rounded-full py-3 font-semibold text-background disabled:opacity-40 ${long ? "bg-success" : "bg-red-400"}`}
           >
             {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
             {long ? "Long" : "Short"} {poolBase(selected)} · {leverage}x
@@ -225,10 +233,10 @@ function MarginCard({ p, owner, managers, lotSize, onDone }: { p: MarginPosition
       )}
       {error && <p className="mt-2 text-xs text-destructive-foreground">{error}</p>}
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={() => run("close")} disabled={!!busy || !hasDebt} className="flex items-center justify-center gap-2 rounded-xl border py-2 text-sm font-medium disabled:opacity-40">
+        <button onClick={() => run("close")} disabled={!!busy || !hasDebt} className="flex items-center justify-center gap-2 rounded-full bg-accent py-2 text-sm font-medium disabled:opacity-40">
           {busy === "close" && <Loader2 className="h-4 w-4 animate-spin" />} Close
         </button>
-        <button onClick={() => run("withdraw")} disabled={!!busy || hasDebt || p.equityQuote <= 0} className="flex items-center justify-center gap-2 rounded-xl border py-2 text-sm font-medium disabled:opacity-40">
+        <button onClick={() => run("withdraw")} disabled={!!busy || hasDebt || p.equityQuote <= 0} className="flex items-center justify-center gap-2 rounded-full bg-accent py-2 text-sm font-medium disabled:opacity-40">
           {busy === "withdraw" && <Loader2 className="h-4 w-4 animate-spin" />} Withdraw
         </button>
       </div>

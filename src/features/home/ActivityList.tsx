@@ -12,7 +12,7 @@ const META: Record<ActivityItem["kind"], { label: string; icon: React.ReactNode 
   other: { label: "App interaction", icon: <CircleDot /> },
 };
 
-export function ActivityList() {
+export function ActivityList({ limit }: { limit?: number } = {}) {
   const { network } = useNetwork();
   const activity = useActivity();
   const types = [...new Set((activity.data ?? []).flatMap((a) => a.changes.map((c) => c.coinType)))];
@@ -46,7 +46,7 @@ export function ActivityList() {
 
   return (
     <ul className="-mx-2">
-      {activity.data.map((a) => {
+      {(limit ? activity.data.slice(0, limit) : activity.data).map((a) => {
         const meta = META[a.kind];
         const ups = a.changes.filter((c) => c.amount > 0n);
         const downs = a.changes.filter((c) => c.amount < 0n);

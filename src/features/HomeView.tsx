@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPrice } from "../lib/prices";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CandlestickChart, ChevronDown, Copy, Eye, EyeOff, RefreshCw, Snowflake } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CandlestickChart, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, RefreshCw, Snowflake } from "lucide-react";
 import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
 import { usePortfolio, SUI_TYPE, type TokenHolding } from "../hooks/usePortfolio";
@@ -13,7 +13,8 @@ import { tokenInfoQuery } from "../hooks/useTokenInfo";
 import { SendSheet } from "./SendSheet";
 import { ReceiveSheet } from "./ReceiveSheet";
 import { TokenSheet } from "./home/TokenSheet";
-import { ActivityList } from "./home/ActivityList";
+import { LIST_TABS, ListTabs, PREVIEW_ROWS, TokenListBody, type ListTab } from "./home/TokenLists";
+import { EarnPreview, PerpsPreview, PredictionsPreview } from "./home/HomePreviews";
 import type { Tab } from "../App";
 
 const HIDE_SMALL_KEY = "suish.hideSmall";
@@ -52,7 +53,11 @@ export function swapLink(from: string, to: string) {
   return `swap?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`;
 }
 
-export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
+const LIST_TAB_KEY = "suish.homeList";
+
+/** Home, or (page="tokens") the full token lists that "See all" opens. */
+export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; page?: "tokens" }) {
+  const isPage = page === "tokens";
   const { active: account } = useWallet();
   const { network } = useNetwork();
   const portfolio = usePortfolio();
@@ -79,9 +84,18 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
     history.replaceState(null, "", "#home");
   }, []);
   const [tokenOpen, setTokenOpen] = useState<TokenHolding | null>(null);
-  const [view, setView] = useState<"tokens" | "activity">("tokens");
+  const [listTab, setListTab] = useState<ListTab>(() => {
+    const q = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab") as ListTab | null;
+    if (isPage && q && LIST_TABS.includes(q)) return q;
+    const saved = localStorage.getItem(LIST_TAB_KEY) as ListTab | null;
+    return saved && LIST_TABS.includes(saved) ? saved : "holdings";
+  });
+  const pickTab = (t: ListTab) => {
+    localStorage.setItem(LIST_TAB_KEY, t);
+    setListTab(t);
+    if (isPage) history.replaceState(null, "", `#tokens?tab=${t}`);
+  };
   const [hideSmall, setHideSmall] = useState(() => localStorage.getItem(HIDE_SMALL_KEY) === "1");
-  const [showUnpriced, setShowUnpriced] = useState(false);
   const [hidden, setHidden] = useState(false);
 
   const holdings = useMemo(() => portfolio.data ?? [], [portfolio.data]);
@@ -131,6 +145,15 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
 
   return (
     <div className="space-y-6">
+      {isPage && (
+        <div className="flex items-center gap-2 pt-1">
+          <button onClick={() => goTo("home")} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80" aria-label="Back">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-xl font-bold">Tokens</h1>
+        </div>
+      )}
+      {!isPage && (
       <section className="pt-2">
         <button onClick={() => setHidden(!hidden)} className="flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Hide balance">
           Net worth {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -184,6 +207,10 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
         </div>
       </section>
 
+      )}
+
+      {!isPage && (
+        <>
       {/* $LOFI spotlight */}
       {network === "mainnet" && (
         <button
@@ -203,21 +230,19 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
           <span className="rounded-full bg-primary px-4 py-1.5 text-sm font-semibold text-primary-foreground">Buy</span>
         </button>
       )}
+        </>
+      )}
 
       <section>
-        <div className="mb-1 flex items-center justify-between">
-          <div className="flex gap-1 rounded-full bg-card/80 p-1">
-            {(["tokens", "activity"] as const).map((v) => (
-              <button
-                key={v}
-                onClick={() => setView(v)}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold capitalize ${view === v ? "bg-accent text-foreground" : "text-muted-foreground"}`}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-          {view === "tokens" && (
+        <div className="mb-2 flex items-center justify-between">
+          {isPage ? (
+            <span />
+          ) : (
+            <button onClick={() => goTo(`tokens?tab=${listTab}`)} className="flex items-center gap-1 text-lg font-bold">
+              Tokens <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
+          )}
+          {listTab === "holdings" && (
             <div className="flex items-center gap-1">
               <button
                 onClick={() => {
@@ -234,8 +259,9 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
             </div>
           )}
         </div>
+        <ListTabs tab={listTab} onTab={pickTab} />
 
-        {view === "tokens" && allocation.length > 1 && !hidden && (
+        {listTab === "holdings" && allocation.length > 1 && !hidden && !isPage && (
           <div className="mt-3 mb-1 px-1">
             <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
               {allocation.map((a, i) => (
@@ -253,57 +279,33 @@ export function HomeView({ goTo }: { goTo: (tab: Tab | string) => void }) {
           </div>
         )}
 
-        {view === "activity" ? (
-          <div className="mt-3">
-            <ActivityList />
-          </div>
-        ) : portfolio.error ? (
-          <p className="mt-3 rounded-2xl bg-card p-4 text-sm text-destructive-foreground">Couldn't load balances: {(portfolio.error as Error).message}</p>
-        ) : portfolio.isPending ? (
-          <div className="mt-2 space-y-1">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center gap-3 py-3">
-                <div className="h-10 w-10 animate-pulse rounded-full bg-card" />
-                <div className="flex-1 space-y-1.5">
-                  <div className="h-3.5 w-20 animate-pulse rounded bg-card" />
-                  <div className="h-3 w-28 animate-pulse rounded bg-card/70" />
-                </div>
-                <div className="h-3.5 w-14 animate-pulse rounded bg-card" />
-              </div>
-            ))}
-          </div>
-        ) : holdings.length === 0 ? (
-          <div className="mt-3 rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">
-            No tokens yet. Tap <b>Receive</b> to fund your wallet with SUI.
-          </div>
-        ) : (
-          <>
-            <ul className="-mx-2 mt-1">
-              {visible.map((h) => (
-                <TokenRow key={h.coinType} h={h} hidden={hidden} onClick={() => setTokenOpen(h)} />
-              ))}
-            </ul>
-            {unpriced.length > 0 && (
-              <div className="mt-2">
-                <button onClick={() => setShowUnpriced(!showUnpriced)} className="flex w-full items-center justify-between px-1 py-2 text-xs text-muted-foreground">
-                  <span>Unverified tokens ({unpriced.length})</span>
-                  <ChevronDown className={`h-4 w-4 transition ${showUnpriced ? "rotate-180" : ""}`} />
-                </button>
-                {showUnpriced && (
-                  <>
-                    <p className="px-1 text-[11px] text-amber-300/80">No market price found. Be careful — unknown tokens are often spam.</p>
-                    <ul className="-mx-2 mt-1 opacity-80">
-                      {unpriced.map((h) => (
-                        <TokenRow key={h.coinType} h={h} hidden={hidden} onClick={() => setTokenOpen(h)} />
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
-          </>
-        )}
+        <TokenListBody
+          tab={listTab}
+          holdings={visible}
+          unpriced={unpriced}
+          hidden={hidden}
+          holdingsPending={portfolio.isPending}
+          holdingsError={portfolio.error ? (portfolio.error as Error).message : null}
+          limit={isPage ? undefined : PREVIEW_ROWS}
+          onOpenHolding={setTokenOpen}
+          onBuy={(t) => goTo(swapLink(SUI_TYPE, t))}
+          onSeeAll={() => goTo(`tokens?tab=${listTab}`)}
+          onTab={pickTab}
+        />
       </section>
+
+      {!isPage && network === "mainnet" && (
+        <>
+          <PredictionsPreview onOpen={() => goTo("predict")} />
+          <EarnPreview holdings={holdings} onOpen={() => goTo("earn")} />
+          <PerpsPreview
+            onOpen={(id) => {
+              if (id) localStorage.setItem("suish.perpsMarket", id);
+              goTo("trade");
+            }}
+          />
+        </>
+      )}
 
       <SendSheet
         key={`${sendType}|${sendPrefill.to ?? ""}|${sendPrefill.amount ?? ""}`}
@@ -339,27 +341,6 @@ function fmtDelta(v: number): string {
   if (v >= 0.01) return v.toFixed(2);
   if (v === 0) return "0.00";
   return v.toFixed(Math.min(6, Math.max(3, -Math.floor(Math.log10(v)) + 1)));
-}
-
-function TokenRow({ h, hidden, onClick }: { h: TokenHolding; hidden: boolean; onClick: () => void }) {
-  const ch = h.change24h;
-  return (
-    <li>
-      <button onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-card/70">
-        <TokenIcon src={h.iconUrl} symbol={h.symbol} coinType={h.coinType} size={40} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{h.symbol}</p>
-          <p className="truncate text-xs text-muted-foreground tabular-nums">{hidden ? "••••" : `${formatAmount(h.amount)} ${h.symbol}`}</p>
-        </div>
-        <div className="text-right tabular-nums">
-          <p className="font-semibold">{hidden ? "••••" : h.valueUsd != null ? formatUsd(h.valueUsd) : "—"}</p>
-          <p className={`text-xs ${ch == null ? "text-muted-foreground" : ch > 0 ? "text-success" : ch < 0 ? "text-red-300" : "text-muted-foreground"}`}>
-            {ch == null ? (h.priceUsd != null ? formatUsd(h.priceUsd) : "") : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}
-          </p>
-        </div>
-      </button>
-    </li>
-  );
 }
 
 function ActionButton({ icon, label, onClick, disabled, primary }: { icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean; primary?: boolean }) {

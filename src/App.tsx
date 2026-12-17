@@ -19,7 +19,7 @@ import { AccountSwitcher } from "./wallet/ui/AccountSwitcher";
 import { SettingsView } from "./wallet/ui/SettingsView";
 import { STATS_EVENT, applyTheme, loadStats } from "./features/game/stats";
 
-export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings" | "yeti" | "predict" | "game";
+export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings" | "yeti" | "predict" | "game" | "tokens";
 
 const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "home", label: "Home", icon: <Home /> },
@@ -31,7 +31,7 @@ const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
 
 function readTab(): Tab {
   const t = window.location.hash.replace("#", "").split("?")[0] as Tab;
-  return [...NAV.map((n) => n.id), "settings", "yeti", "predict", "game"].includes(t) ? t : "home";
+  return [...NAV.map((n) => n.id), "settings", "yeti", "predict", "game", "tokens"].includes(t) ? t : "home";
 }
 
 const MORE: { id: Tab; title: string; text: string; icon: React.ReactNode; tint: string }[] = [
@@ -97,6 +97,7 @@ function App() {
   const goTo = (t: Tab | string) => {
     window.location.hash = t;
     setTab(t.split("?")[0] as Tab);
+    window.scrollTo(0, 0);
   };
 
   const unlocked = wallet.status === "unlocked";
@@ -130,13 +131,15 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-xl px-4 pt-2 pb-6">
+      <main className="mx-auto max-w-xl overflow-x-clip px-4 pt-2 pb-6">
         {wallet.status === "empty" ? (
           <Onboarding />
         ) : wallet.status === "locked" ? (
           <UnlockScreen />
         ) : tab === "home" ? (
-          <HomeView goTo={goTo} />
+          <HomeView key="home" goTo={goTo} />
+        ) : tab === "tokens" ? (
+          <HomeView key="tokens" goTo={goTo} page="tokens" />
         ) : tab === "swap" ? (
           <SwapView />
         ) : tab === "trade" ? (
@@ -168,7 +171,7 @@ function App() {
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-background/92 backdrop-blur-md">
           <div className="mx-auto grid max-w-xl grid-cols-5 px-2 pb-[env(safe-area-inset-bottom)]">
             {NAV.map((t) => {
-              const on = tab === t.id || (t.id === "more" && ["predict", "game"].includes(tab));
+              const on = tab === t.id || (t.id === "more" && ["predict", "game"].includes(tab)) || (t.id === "home" && tab === "tokens");
               return (
                 <button key={t.id} onClick={() => goTo(t.id)} aria-label={t.label} title={t.label} className="flex h-16 items-center justify-center">
                   <span
