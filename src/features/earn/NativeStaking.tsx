@@ -36,7 +36,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
   const queryClient = useQueryClient();
   const net = useNetworkStaking();
   const stakes = useStakes();
-  const [staking, setStaking] = useState(false);
+  const [staking, setStaking] = useState<boolean | ValidatorInfo>(false);
   const [unstaking, setUnstaking] = useState<string | null>(null);
   const [result, setResult] = useState<{ ok: boolean; msg: string; digest?: string } | null>(null);
 
@@ -62,36 +62,65 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
   }
 
   const positions = stakes.data ?? [];
+  // Healthy picks first: highest APY among validators that aren't tiny.
+  const top = useMemo(() => {
+    const vs = net.data?.validators ?? [];
+    const median = [...vs].sort((a, b) => a.stakeSui - b.stakeSui)[Math.floor(vs.length / 2)]?.stakeSui ?? 0;
+    return vs.filter((v) => !(median > 0) || v.stakeSui >= median * 0.25).sort((a, b) => b.apy - a.apy).slice(0, 3);
+  }, [net.data]);
 
   return (
     <div className="space-y-3">
-      <p className="px-1 text-sm text-muted-foreground">
-        Stake SUI directly with a Sui validator. Rewards start the epoch after you stake (epochs last ~24h) and are paid out when you unstake.
-      </p>
-
       {net.data && (
-        <div className="grid grid-cols-2 gap-2 text-center">
-          <div className="rounded-xl border bg-card/60 p-3">
-            <p className="text-xs text-muted-foreground">Est. network APY</p>
-            <p className="text-lg font-semibold text-success">{pct(net.data.baseApy)}</p>
-          </div>
-          <div className="rounded-xl border bg-card/60 p-3">
-            <p className="text-xs text-muted-foreground">Current epoch</p>
-            <p className="text-lg font-semibold">{net.data.epoch}</p>
-          </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[
+            ["Network APY", pct(net.data.baseApy), "text-success"],
+            ["Epoch", String(net.data.epoch), ""],
+            ["Validators", String(net.data.validators.length), ""],
+          ].map(([k, v, c]) => (
+            <div key={k} className="rounded-2xl bg-card/60 p-2.5 ring-1 ring-white/5">
+              <p className="text-[11px] text-muted-foreground">{k}</p>
+              <p className={`font-bold tabular-nums ${c}`}>{v}</p>
+            </div>
+          ))}
         </div>
       )}
       {net.isError && <p className="text-sm text-destructive-foreground">Couldn't load validators right now.</p>}
 
-      <button onClick={() => setStaking(true)} disabled={!net.data} className="w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground disabled:opacity-40">
-        Stake SUI with a validator
-      </button>
+      {top.length > 0 && (
+        <section className="rounded-3xl bg-card/60 p-3 ring-1 ring-white/5">
+          <p className="px-1 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Top validators</p>
+          <ul>
+            {top.map((v) => (
+              <li key={v.address}>
+                <button onClick={() => setStaking(v)} className="flex w-full items-center gap-3 rounded-2xl px-1 py-2 text-left hover:bg-accent/50">
+                  <TokenIcon src={v.imageUrl} symbol={v.name} size={36} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{v.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{pct(v.commission)} fee</p>
+                  </div>
+                  <span className="rounded-full bg-success/12 px-2.5 py-1 text-xs font-bold text-success tabular-nums">{pct(v.apy)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <h3 className="px-1 pt-2 font-semibold">Your stakes</h3>
+      <button
+        onClick={() => setStaking(true)}
+        disabled={!net.data}
+        className="w-full rounded-full bg-primary py-3.5 font-bold text-primary-foreground shadow-[0_8px_24px_-8px] shadow-primary/60 disabled:opacity-40"
+      >
+        Choose any validator
+      </button>
+      <p className="px-1 text-[11px] text-muted-foreground/80">Rewards start the epoch after you stake (~24h each) and are paid when you unstake. Minimum {MIN_STAKE_SUI} SUI.</p>
+
+      <h3 className="px-1 pt-2 font-bold">Your stakes</h3>
       {stakes.isPending ? (
         <div className="h-20 animate-pulse rounded-2xl bg-card/60" />
       ) : positions.length === 0 ? (
-        <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground">No native stakes yet.</p>
+        <p className="rounded-3xl border border-dashed border-white/10 p-5 text-center text-sm text-muted-foreground">No native stakes yet. Pick a validator above to start earning.</p>
       ) : (
         <ul className="space-y-2">
           {positions.map((p) => {
@@ -139,16 +168,16 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
         </div>
       )}
 
-      <StakeSheet open={staking} onClose={() => setStaking(false)} validators={net.data?.validators ?? []} holdings={holdings} />
+      <StakeSheet key={typeof staking === "object" ? staking.address : "any"} open={!!staking} initial={typeof staking === "object" ? staking : null} onClose={() => setStaking(false)} validators={net.data?.validators ?? []} holdings={holdings} />
     </div>
   );
 }
 
-function StakeSheet({ open, onClose, validators, holdings }: { open: boolean; onClose: () => void; validators: ValidatorInfo[]; holdings: TokenHolding[] }) {
+function StakeSheet({ open, initial, onClose, validators, holdings }: { open: boolean; initial: ValidatorInfo | null; onClose: () => void; validators: ValidatorInfo[]; holdings: TokenHolding[] }) {
   const wallet = useWallet();
   const { network } = useNetwork();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<ValidatorInfo | null>(null);
+  const [selected, setSelected] = useState<ValidatorInfo | null>(initial);
   const [search, setSearch] = useState("");
   const [amount, setAmount] = useState("");
   const [status, setStatus] = useState<{ kind: "idle" | "pending" | "done" | "error"; msg?: string; digest?: string }>({ kind: "idle" });
