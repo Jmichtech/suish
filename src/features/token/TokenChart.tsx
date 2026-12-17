@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { AreaSeries, ColorType, createChart, CrosshairMode, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { AreaSeries, ColorType, LastPriceAnimationMode, createChart, CrosshairMode, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 
 /** Area price chart for a token (green when up over the range, red when down). */
 export function TokenChart({ points, height = 220 }: { points: { t: number; c: number }[]; height?: number }) {
@@ -15,12 +15,12 @@ export function TokenChart({ points, height = 220 }: { points: { t: number; c: n
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { visible: false },
       leftPriceScale: { visible: false },
-      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, fixLeftEdge: true, fixRightEdge: true },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, fixLeftEdge: true, rightOffset: 3 },
       crosshair: { mode: CrosshairMode.Magnet, vertLine: { color: "rgba(125,211,252,0.4)", labelBackgroundColor: "#1b2a44" }, horzLine: { visible: false, labelVisible: false } },
       handleScroll: { vertTouchDrag: false, mouseWheel: false, pressedMouseMove: false, horzTouchDrag: false },
       handleScale: { mouseWheel: false, pinch: false, axisPressedMouseMove: false },
     });
-    series.current = c.addSeries(AreaSeries, { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 4 });
+    series.current = c.addSeries(AreaSeries, { lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 4, lastPriceAnimation: LastPriceAnimationMode.Continuous });
     chart.current = c;
     return () => {
       c.remove();

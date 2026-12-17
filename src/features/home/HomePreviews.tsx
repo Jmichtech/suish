@@ -1,3 +1,4 @@
+import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Timer } from "lucide-react";
@@ -41,6 +42,16 @@ function useNow(ms = 1000) {
   return now;
 }
 
+/** Leading-point dot with a soft ring that pulses out and fades, like a live chart. */
+function LiveDot({ color, style }: { color: string; style: React.CSSProperties }) {
+  return (
+    <span className="pointer-events-none absolute h-2.5 w-2.5 translate-x-1/2 -translate-y-1/2" style={style}>
+      <span className="absolute inset-0 animate-ping rounded-full opacity-70" style={{ background: color }} />
+      <span className="absolute inset-0 rounded-full ring-2 ring-background" style={{ background: color }} />
+    </span>
+  );
+}
+
 function Sparkline({ points, target }: { points: number[]; target: number | null }) {
   if (points.length < 2) return <div className="h-16" />;
   const all = target != null ? [...points, target] : points;
@@ -54,12 +65,15 @@ function Sparkline({ points, target }: { points: number[]; target: number | null
   const last = points[points.length - 1];
   const up = target == null || last >= target;
   const color = up ? "#3dd6a0" : "#f87171";
+  // The dot is HTML (not SVG) so it stays round while the line stretches to fit.
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-16 w-full" preserveAspectRatio="none" aria-hidden>
-      {target != null && <line x1="0" x2={W} y1={y(target)} y2={y(target)} stroke="#94a3b8" strokeOpacity=".5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
-      <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={W} cy={y(last)} r="3.5" fill={color} />
-    </svg>
+    <div className="relative h-16 w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-16 w-full" preserveAspectRatio="none" aria-hidden>
+        {target != null && <line x1="0" x2={W} y1={y(target)} y2={y(target)} stroke="#94a3b8" strokeOpacity=".5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />}
+        <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <LiveDot color={color} style={{ right: 0, top: `${(y(last) / H) * 100}%` }} />
+    </div>
   );
 }
 
