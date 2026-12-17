@@ -34,7 +34,7 @@ export const fmtPrice = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { 
 
 export const priceDecimals = (n: number) => (n >= 1000 ? 1 : n >= 1 ? 3 : n >= 0.01 ? 5 : 7);
 
-export function AftermathPerps() {
+export function AftermathPerps({ screenRef }: { screenRef?: { current: string } } = {}) {
   const wallet = useWallet();
   const address = wallet.active?.address;
   const queryClient = useQueryClient();
@@ -64,6 +64,20 @@ export function AftermathPerps() {
   const a = account?.account;
   const positions = (a?.positions ?? []).filter((p) => p.baseAssetAmount !== 0);
   const change = day.data?.change ?? null;
+
+  // Tell Ask Yeti what's on screen (read only when a question is sent, so no re-renders).
+  if (screenRef && selected) {
+    const pos = positions.map((p) => {
+      const m = markets.data?.find((x) => x.marketId === p.marketId);
+      return `${m ? marketBase(m) : "?"} ${p.baseAssetAmount > 0 ? "LONG" : "SHORT"} size ${Math.abs(p.baseAssetAmount)}`;
+    });
+    screenRef.current = [
+      `Trade screen (Aftermath perps). Market: ${marketSymbol(selected)}${marketName(selected) ? ` (${marketName(selected)})` : ""}, live price $${fmtPrice(price)}${change != null ? `, 24h ${(change * 100).toFixed(2)}%` : ""}${day.data ? `, 24h high $${fmtPrice(day.data.high)}, low $${fmtPrice(day.data.low)}` : ""}, funding ${(selected.estimatedFundingRate() * 100).toFixed(4)}%, max leverage ${Math.floor(selected.maxLeverage())}x.`,
+      a ? `Perps account: equity ${formatUsd(a.totalEquityUsd)}, available ${formatUsd(a.availableCollateralUsd)}, uPnL ${formatUsd(a.totalUnrealizedPnlUsd)}.` : "No perps account yet (needs a USDC deposit).",
+      pos.length ? `Open positions: ${pos.join("; ")}.` : "No open positions.",
+      "To trade, tell the user to tap Long or Short below the chart; you can't place orders.",
+    ].join("\n");
+  }
 
   const pick = (id: string) => {
     localStorage.setItem("suish.perpsMarket", id);

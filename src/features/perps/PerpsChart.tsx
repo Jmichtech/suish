@@ -102,7 +102,7 @@ export function PerpsChart({ marketId, price, decimals, onLivePrice }: { marketI
   }, [tick, interval]);
 
   return (
-    <div>
+    <div id="perps-chart">
       <div className="mb-2 flex items-center gap-1">
         <LiveDot status={live.status} />
         {CHART_INTERVALS.map((iv) => (

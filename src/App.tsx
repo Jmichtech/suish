@@ -141,7 +141,7 @@ function App() {
           <SwapView />
         ) : tab === "trade" ? (
           <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-card/60" />}>
-            <PerpsView />
+            <PerpsView goTo={goTo} />
           </Suspense>
         ) : tab === "earn" ? (
           <EarnView />

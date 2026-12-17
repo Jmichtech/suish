@@ -14,6 +14,10 @@ import {
   type VaultData,
 } from "./keys";
 import { useNetwork } from "./network";
+import { importDataKey, newDataKey, open as openBox, seal as sealBox } from "./privateBox";
+
+/** Every localStorage key that holds an account's private (encrypted) app data starts with this. */
+export const PRIVATE_PREFIX = "suish.private.";
 
 const VAULT_KEY = "suish.vault.v1";
 const META_KEY = "suish.meta.v1";
@@ -57,6 +61,10 @@ interface WalletCtx {
   revealMnemonic: (id: string, password: string) => Promise<string>;
   exportPrivateKey: (id: string, password: string) => Promise<string>;
   resetWallet: () => void;
+  /** Encrypt app data with the vault's data key (wallet must be unlocked). */
+  sealPrivate: (value: unknown) => Promise<string>;
+  /** Decrypt data sealed by sealPrivate. */
+  openPrivate: <T>(sealed: string) => Promise<T>;
   /** Signs and executes with the active account. Pass `{ events: true }` to get the tx events back. */
   signAndExecute: (
     tx: Transaction,
@@ -124,6 +132,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const session = useRef<{ data: VaultData; key: VaultKey } | null>(null);
 
   const writingVault = useRef(false);
+  // Cached data key for the unlocked session; reset on lock.
+  const dataKey = useRef<Promise<CryptoKey> | null>(null);
 
   const saveMeta = useCallback((next: Meta) => {
     localStorage.setItem(META_KEY, JSON.stringify(next));
@@ -150,6 +160,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const lock = useCallback(() => {
     session.current = null;
+    dataKey.current = null;
     setStatus(loadVault() ? "locked" : "empty");
   }, []);
 
@@ -186,6 +197,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if (e.key === VAULT_KEY && !writingVault.current) {
         session.current = null;
+        dataKey.current = null;
         setMeta(loadMeta());
         setStatus(loadVault() ? "locked" : "empty");
       } else if (e.key === META_KEY) {
@@ -195,6 +207,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, []);
+
+  // The data key lives in the vault; create it the first time any private data is saved.
+  const getDataKey = (): Promise<CryptoKey> => {
+    if (!dataKey.current) {
+      dataKey.current = (async () => {
+        const { data, key } = requireSession();
+        if (data.dataKey) return importDataKey(data.dataKey);
+        const next: VaultData = structuredClone(data);
+        next.dataKey = newDataKey();
+        await persist(next, key);
+        return importDataKey(next.dataKey);
+      })().catch((e) => {
+        dataKey.current = null;
+        throw e;
+      });
+    }
+    return dataKey.current;
+  };
 
   const requireSession = () => {
     if (!session.current) throw new Error("Wallet is locked");
@@ -314,6 +344,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
       async removeAccount(id, password) {
         await verifyPassword(password);
+        const gone = meta.accounts.find((a) => a.id === id);
         const { data, key } = requireSession();
         const next: VaultData = structuredClone(data);
         next.accounts = next.accounts.filter((a) => a.id !== id);
@@ -322,6 +353,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const used = new Set(next.accounts.flatMap((a) => (a.kind === "mnemonic" ? [a.mnemonicId] : [])));
         for (const mid of Object.keys(next.mnemonics)) if (!used.has(mid)) delete next.mnemonics[mid];
         await persist(next, key);
+        // Its private data (e.g. Yeti chats) goes with it, unless another account shares the address.
+        if (gone && !describe(next).some((a) => a.address === gone.address)) {
+          for (const k of Object.keys(localStorage)) if (k.startsWith(PRIVATE_PREFIX) && k.endsWith(gone.address)) localStorage.removeItem(k);
+        }
       },
 
       async renameAccount(id, name) {
@@ -357,9 +392,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       resetWallet() {
         localStorage.removeItem(VAULT_KEY);
         localStorage.removeItem(META_KEY);
+        for (const k of Object.keys(localStorage)) if (k.startsWith(PRIVATE_PREFIX)) localStorage.removeItem(k);
         session.current = null;
+        dataKey.current = null;
         setMeta({ accounts: [], activeId: null, autoLockMinutes: 15 });
         setStatus("empty");
+      },
+
+      async sealPrivate(value) {
+        return sealBox(await getDataKey(), value);
+      },
+
+      async openPrivate<T>(sealed: string) {
+        return openBox<T>(await getDataKey(), sealed);
       },
 
       getActiveKeypair() {

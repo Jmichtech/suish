@@ -13,6 +13,8 @@ export type VaultAccount =
 export interface VaultData {
   mnemonics: Record<string, string>; // mnemonicId -> phrase
   accounts: VaultAccount[];
+  /** Random AES key for private app data (Ask Yeti chats). Added on first use. */
+  dataKey?: string;
 }
 
 export function newMnemonic(): string {

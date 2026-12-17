@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, ArrowUpRight, Loader2, RotateCcw, SendHorizontal, Snowflake, Sparkles } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, History, Loader2, Lock, MessageCircle, SendHorizontal, Snowflake, Sparkles, SquarePen, Trash2, X } from "lucide-react";
+import { Sheet } from "../../components/Sheet";
+import { useYetiHistory, type ChatMsg } from "./history";
 import { useWallet } from "../../wallet/WalletProvider";
 import { useNetwork } from "../../wallet/network";
 import { usePortfolio } from "../../hooks/usePortfolio";
@@ -11,9 +13,7 @@ import type { PerpetualsAccount } from "../../lib/aftermathPerps";
 import { fetchMarketContext, parseReply, symbolToType, walletContext, type YetiAction } from "./context";
 import { api } from "../../lib/api";
 
-type ChatMsg = { role: "user" | "assistant"; content: string };
-
-const STORE = "suish.yeti.chat.v1";
+const TRADE_SUGGESTIONS = ["What's this market doing?", "Explain funding simply", "How much should I risk?", "Long vs short — what's the catch?"];
 const SUGGESTIONS = [
   "What's in my wallet?",
   "Swap half my SUI to USDC",
@@ -23,25 +23,12 @@ const SUGGESTIONS = [
   "Buy some $LOFI",
 ];
 
-function loadChat(address: string): ChatMsg[] {
-  try {
-    const all = JSON.parse(sessionStorage.getItem(STORE) || "{}");
-    return Array.isArray(all[address]) ? all[address] : [];
-  } catch {
-    return [];
-  }
-}
-function saveChat(address: string, msgs: ChatMsg[]) {
-  try {
-    const all = JSON.parse(sessionStorage.getItem(STORE) || "{}");
-    all[address] = msgs.slice(-30);
-    sessionStorage.setItem(STORE, JSON.stringify(all));
-  } catch {
-    /* storage unavailable — chat just won't survive a reload */
-  }
-}
-
-export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
+/**
+ * Ask Yeti chat. `page` fills the Yeti tab; `panel` fits a side panel or drawer (e.g. beside
+ * the Trade chart), with `extraContext` telling Yeti what the user is looking at.
+ */
+export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goTo: (t: string) => void; variant?: "page" | "panel"; extraContext?: () => string; onClose?: () => void }) {
+  const panel = variant === "panel";
   const { active } = useWallet();
   const { network } = useNetwork();
   const queryClient = useQueryClient();
@@ -49,17 +36,20 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
   const stakes = useStakes();
   const address = active?.address ?? "";
 
-  const [messages, setMessages] = useState<ChatMsg[]>(() => loadChat(address));
+  const history = useYetiHistory(address);
+  const { messages, setMessages } = history;
+  const [showHistory, setShowHistory] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  useEffect(() => {
+    if (!showHistory) setConfirmClear(false);
+  }, [showHistory]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    saveChat(address, messages);
-  }, [address, messages]);
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: panel ? "nearest" : "end" });
   }, [messages, pending]);
 
   const market = useQuery({
@@ -82,12 +72,13 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
       perpsEquityUsd: perps?.account ? perps.account.account.totalEquityUsd : null,
     });
     const note = network === "mainnet" ? "" : "\nNote: on testnet, swaps/trade/prices are mainnet-only features.";
-    return [wallet, market.data].filter(Boolean).join("\n") + note;
+    const screen = extraContext?.();
+    return [wallet, market.data, screen ? `What the user is looking at right now:\n${screen}` : ""].filter(Boolean).join("\n") + note;
   };
 
   const send = async (text: string) => {
     const content = text.trim();
-    if (!content || pending) return;
+    if (!content || pending || !history.ready) return;
     const next: ChatMsg[] = [...messages, { role: "user", content }];
     setMessages(next);
     setInput("");
@@ -139,32 +130,49 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
         : `Open ${a.tab[0].toUpperCase()}${a.tab.slice(1)}`;
 
   return (
-    <div className="flex min-h-[calc(100vh-11rem)] flex-col">
-      <div className="mb-4 flex items-center justify-between">
+    <div className={panel ? "flex h-full min-h-0 flex-col" : "flex min-h-[calc(100vh-11rem)] flex-col"}>
+      <div className={`flex items-center justify-between ${panel ? "mb-3 shrink-0" : "mb-4"}`}>
         <div className="flex items-center gap-3">
-          <div className="rounded-2xl bg-primary/15 p-2.5 text-primary">
-            <Snowflake className="h-6 w-6" />
+          <div className={`rounded-2xl bg-primary/15 text-primary ${panel ? "p-2" : "p-2.5"}`}>
+            <Snowflake className={panel ? "h-5 w-5" : "h-6 w-6"} />
           </div>
           <div>
-            <h1 className="text-xl font-semibold">Ask Yeti</h1>
-            <p className="text-xs text-muted-foreground">Your wallet, in plain words. You always sign.</p>
+            <h1 className={panel ? "font-semibold" : "text-xl font-semibold"}>Ask Yeti</h1>
+            <p className="text-xs text-muted-foreground">{panel ? "Sees your market. You always sign." : "Your wallet, in plain words. You always sign."}</p>
           </div>
         </div>
-        {messages.length > 0 && (
-          <button onClick={() => setMessages([])} className="rounded-full p-2 text-muted-foreground hover:bg-accent" aria-label="New chat">
-            <RotateCcw className="h-4 w-4" />
+        <div className="flex items-center gap-1">
+          <button onClick={() => setShowHistory(true)} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground" aria-label="Chat history" title="History">
+            <History className="h-4 w-4" />
           </button>
-        )}
+          <button
+            onClick={() => {
+              history.newChat();
+              setError(null);
+            }}
+            disabled={messages.length === 0}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground disabled:opacity-40"
+            aria-label="New chat"
+            title="New chat"
+          >
+            <SquarePen className="h-4 w-4" />
+          </button>
+          {onClose && (
+            <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground" aria-label="Close Yeti" title="Close">
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="flex-1 space-y-3">
+      <div className={panel ? "min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1" : "flex-1 space-y-3"}>
         {messages.length === 0 && (
           <div className="rounded-3xl bg-card/60 p-4">
             <p className="text-sm">
               Hey, I'm Yeti ❄️ Ask me about your balances, prices on DeepBook, staking or trading — or tell me what to do and I'll set it up for you to review.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {SUGGESTIONS.map((s) => (
+              {(panel ? TRADE_SUGGESTIONS : SUGGESTIONS).map((s) => (
                 <button key={s} onClick={() => send(s)} className="rounded-full border bg-accent/60 px-3 py-1.5 text-xs hover:border-primary hover:text-primary">
                   {s}
                 </button>
@@ -217,7 +225,7 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
           e.preventDefault();
           send(input);
         }}
-        className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-4 flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur"
+        className={`${panel ? "mt-3 shrink-0" : "sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-4"} flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur`}
       >
         <input
           value={input}
@@ -230,7 +238,65 @@ export function AskYeti({ goTo }: { goTo: (t: string) => void }) {
           <SendHorizontal className="h-4 w-4" />
         </button>
       </form>
-      <p className="mt-2 text-center text-[10px] text-muted-foreground">Yeti can be wrong. Not financial advice. Never share your recovery phrase.</p>
+      <p className={`mt-2 text-center text-[10px] text-muted-foreground ${panel ? "shrink-0" : ""}`}>Yeti can be wrong. Not financial advice. Never share your recovery phrase.</p>
+
+      <Sheet open={showHistory} title="Chat history" onClose={() => setShowHistory(false)}>
+        <p className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Lock className="h-3.5 w-3.5" /> Encrypted on this device, for this account only.
+        </p>
+        {history.chats.length === 0 ? (
+          <p className="rounded-2xl bg-background/40 p-5 text-center text-sm text-muted-foreground">No chats yet.</p>
+        ) : (
+          <ul className="-mx-2">
+            {history.chats.map((c) => (
+              <li key={c.id} className={`flex items-center gap-1 rounded-2xl pr-1 ${c.id === history.active?.id ? "bg-accent/50" : "hover:bg-accent/30"}`}>
+                <button
+                  onClick={() => {
+                    history.openChat(c.id);
+                    setError(null);
+                    setShowHistory(false);
+                  }}
+                  className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5 text-left"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{c.title}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {timeAgo(c.updatedAt)} · {c.messages.length} message{c.messages.length === 1 ? "" : "s"}
+                    </span>
+                  </span>
+                </button>
+                <button onClick={() => history.deleteChat(c.id)} className="rounded-full p-2 text-muted-foreground hover:bg-destructive/15 hover:text-destructive" aria-label={`Delete ${c.title}`}>
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {history.chats.length > 0 && (
+          <button
+            onClick={() => {
+              if (confirmClear) {
+                history.clearAll();
+                setConfirmClear(false);
+                setShowHistory(false);
+              } else setConfirmClear(true);
+            }}
+            className={`mt-4 w-full rounded-full py-2.5 text-sm font-medium ${confirmClear ? "bg-destructive text-destructive-foreground" : "bg-accent text-muted-foreground"}`}
+          >
+            {confirmClear ? "Tap again to delete all chats" : "Clear history"}
+          </button>
+        )}
+      </Sheet>
     </div>
   );
+}
+
+function timeAgo(t: number) {
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
+  return new Date(t).toLocaleDateString();
 }
