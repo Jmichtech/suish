@@ -141,7 +141,7 @@ function App() {
         ) : tab === "tokens" ? (
           <HomeView key="tokens" goTo={goTo} page="tokens" />
         ) : tab === "swap" ? (
-          <SwapView />
+          <SwapView goTo={goTo} />
         ) : tab === "trade" ? (
           <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-card/60" />}>
             <PerpsView goTo={goTo} />

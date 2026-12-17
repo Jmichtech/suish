@@ -3,7 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
 import { getPrices } from "../../lib/prices";
 import { buildSwapTx, friendlySwapError, getQuote } from "../../lib/swapExec";
-import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, Loader2, Route, Settings2 } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, ChevronUp, Loader2, Route, Settings2, Wallet } from "lucide-react";
+import { Keypad, applyKey, type PadKey } from "../../components/Keypad";
+import { TradeTabs } from "../../components/TradeTabs";
+import { OrdersPanel } from "./OrdersPanel";
+import { buildDcaOrder, buildLimitOrder, friendlyOrderError, minLimitOrderUsd } from "../../lib/orders";
+import type { Transaction } from "@mysten/sui/transactions";
 import { useWallet } from "../../wallet/WalletProvider";
 import { explorerTxUrl, useNetwork } from "../../wallet/network";
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
@@ -35,7 +40,21 @@ function safeUnits(amount: string, decimals: number): bigint {
   }
 }
 
-export function SwapView() {
+type Mode = "market" | "limit" | "recurring";
+const EXPIRIES = [
+  { label: "1 day", ms: 86_400_000 },
+  { label: "7 days", ms: 7 * 86_400_000 },
+  { label: "30 days", ms: 30 * 86_400_000 },
+  { label: "Never", ms: 0 },
+];
+const FREQS = [
+  { label: "Hour", ms: 3_600_000 },
+  { label: "Day", ms: 86_400_000 },
+  { label: "Week", ms: 7 * 86_400_000 },
+];
+const coarse = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+
+export function SwapView({ goTo }: { goTo: (t: string) => void }) {
   const wallet = useWallet();
   const { network } = useNetwork();
   const queryClient = useQueryClient();
@@ -55,6 +74,14 @@ export function SwapView() {
   const [slippage, setSlippage] = useState(0.005);
   const [picker, setPicker] = useState<"from" | "to" | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [mode, setMode] = useState<Mode>("market");
+  const [pad, setPad] = useState(false);
+  const [field, setField] = useState<"amount" | "price">("amount");
+  const [limitPrice, setLimitPrice] = useState("");
+  const [expiry, setExpiry] = useState(EXPIRIES[1].ms);
+  const [freq, setFreq] = useState(FREQS[1].ms);
+  const [orders, setOrders] = useState(5);
+  const [review, setReview] = useState<{ tx: Transaction; title: string; lines: [string, string][] } | null>(null);
   const [status, setStatus] = useState<{ kind: "idle" | "pending" | "done" | "error"; msg?: string; digest?: string }>({ kind: "idle" });
   const [extraInfo, setExtraInfo] = useState<Record<string, TokenInfo>>({});
 
@@ -112,11 +139,6 @@ export function SwapView() {
   useEffect(() => setImpactOk(false), [amount, fromType, toType]);
   const canSwap = network === "mainnet" && hasRoute && !amountError && !stale && status.kind !== "pending" && !!wallet.active && (!extremeImpact || impactOk);
 
-  function setMax() {
-    const max = fromType === SUI_TYPE ? Math.max(0, balance - GAS_BUFFER_SUI) : balance;
-    setAmount(max > 0 ? String(Number(max.toFixed(Math.min(fromInfo?.decimals ?? 9, 9)))) : "");
-  }
-
   function flip() {
     setFromType(toType);
     setToType(fromType);
@@ -147,73 +169,314 @@ export function SwapView() {
     }
   }
 
+  // ── Limit & recurring ─────────────────────────────────────────────────
+  // Market rate: 1 sell token = marketRate buy tokens (from the live quote, else USD prices).
+  const marketRate =
+    hasRoute && inAmount > 0 && outAmount > 0 ? outAmount / inAmount : prices.data?.from && prices.data?.to ? prices.data.from / prices.data.to : null;
+  useEffect(() => {
+    if (mode === "limit" && !limitPrice && marketRate) setLimitPrice(String(Number(marketRate.toPrecision(6))));
+  }, [mode, marketRate, limitPrice]);
+  useEffect(() => setLimitPrice(""), [fromType, toType]);
+  const priceN = Number(limitPrice) || 0;
+  const vsMarket = marketRate && priceN ? priceN / marketRate - 1 : null;
+  const limitOut = priceN * (Number(amount) || 0);
+  const minUsd = useQuery({ queryKey: ["af-limit-min"], queryFn: minLimitOrderUsd, staleTime: 3_600_000, enabled: mode === "limit" });
+  const amountUsd = prices.data?.from ? (Number(amount) || 0) * prices.data.from : null;
+  const perOrder = (Number(amount) || 0) / orders;
+
+  const orderError = (() => {
+    if (mode === "market" || !amount) return null;
+    if (amountError) return amountError;
+    if (mode === "limit") {
+      if (!(priceN > 0)) return "Enter a price";
+      if (minUsd.data && amountUsd != null && amountUsd < minUsd.data) return `Minimum order is $${minUsd.data}`;
+    }
+    if (mode === "recurring" && perOrder <= 0) return "Amount too small";
+    return null;
+  })();
+
+  function setPct(p: number) {
+    const max = fromType === SUI_TYPE ? Math.max(0, balance - GAS_BUFFER_SUI) : balance;
+    const v = max * p;
+    setField("amount");
+    setAmount(v > 0 ? String(Number(v.toFixed(Math.min(fromInfo?.decimals ?? 9, 9)))) : "");
+  }
+  function press(k: PadKey) {
+    if (field === "price") setLimitPrice((v) => applyKey(v, k, 9));
+    else setAmount((v) => applyKey(v, k, fromInfo?.decimals ?? 9));
+  }
+  const focus = (f: "amount" | "price") => {
+    setField(f);
+    if (coarse) setPad(true);
+  };
+
+  async function prepareOrder() {
+    if (!wallet.active || !fromInfo || !toInfo || orderError) return;
+    const raw = safeUnits(amount, fromInfo.decimals);
+    if (raw <= 0n) return;
+    setStatus({ kind: "pending", msg: "Checking your order with a free dry run…" });
+    try {
+      if (mode === "limit") {
+        const { tx, minOutRaw } = await buildLimitOrder({
+          owner: wallet.active.address,
+          sellType: fromType,
+          buyType: toType,
+          sellRaw: raw,
+          sellDecimals: fromInfo.decimals,
+          buyDecimals: toInfo.decimals,
+          price: priceN,
+          expiryMs: expiry,
+        });
+        setReview({
+          tx,
+          title: "Place limit order",
+          lines: [
+            ["Sell", `${formatAmount(Number(amount))} ${fromInfo.symbol}`],
+            ["Receive at least", `${formatAmount(toDecimal(minOutRaw, toInfo.decimals), 6)} ${toInfo.symbol}`],
+            ["Price", `1 ${fromInfo.symbol} = ${formatAmount(priceN, 6)} ${toInfo.symbol}`],
+            ["Expires", EXPIRIES.find((e) => e.ms === expiry)?.label ?? "—"],
+          ],
+        });
+      } else {
+        const tx = await buildDcaOrder({
+          owner: wallet.active.address,
+          sellType: fromType,
+          buyType: toType,
+          totalRaw: raw,
+          orders,
+          everyMs: freq,
+          slippageBps: Math.round(slippage * 10_000),
+        });
+        setReview({
+          tx,
+          title: "Start recurring buy",
+          lines: [
+            ["Total", `${formatAmount(Number(amount))} ${fromInfo.symbol}`],
+            ["Each order", `${formatAmount(perOrder, 6)} ${fromInfo.symbol} → ${toInfo.symbol}`],
+            ["Every", `1 ${FREQS.find((f) => f.ms === freq)?.label.toLowerCase()}`],
+            ["Orders", String(orders)],
+          ],
+        });
+      }
+      setStatus({ kind: "idle" });
+    } catch (e) {
+      setStatus({ kind: "error", msg: friendlyOrderError(e) });
+    }
+  }
+
+  async function confirmOrder() {
+    if (!review) return;
+    const tx = review.tx;
+    setReview(null);
+    setStatus({ kind: "pending", msg: "Placing order…" });
+    try {
+      const { digest } = await wallet.signAndExecute(tx);
+      setStatus({ kind: "done", digest, msg: mode === "limit" ? "Limit order placed" : "Recurring buy started" });
+      setAmount("");
+      queryClient.invalidateQueries({ queryKey: ["portfolio"] });
+      setTimeout(() => queryClient.invalidateQueries({ queryKey: ["af-orders"] }), 2500);
+    } catch (e) {
+      setStatus({ kind: "error", msg: friendlyOrderError(e) });
+    }
+  }
+
+  const ctaLabel =
+    status.kind === "pending"
+      ? (status.msg ?? "Swapping…")
+      : !amount
+        ? "Enter amount"
+        : mode === "market"
+          ? amountError
+            ? amountError
+            : stale && rawIn > 0n
+              ? "Getting best price…"
+              : "Swap"
+          : (orderError ?? (mode === "limit" ? "Place limit order" : "Start recurring buy"));
+  const ctaEnabled = mode === "market" ? canSwap : !!amount && !orderError && status.kind !== "pending" && !!fromInfo && !!toInfo;
+
   if (network !== "mainnet") {
     return (
-      <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">
-        Swaps run on Sui mainnet. Switch to mainnet in Settings to swap.
-      </div>
+      <>
+        <TradeTabs active="swap" goTo={goTo} />
+        <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Swaps run on Sui mainnet. Switch to mainnet in Settings to swap.</div>
+      </>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Swap</h1>
-        <button onClick={() => setShowSettings(true)} className="flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground">
-          <Settings2 className="h-3.5 w-3.5" /> {(slippage * 100).toFixed(1)}% slippage
+    <div>
+      <TradeTabs active="swap" goTo={goTo} />
+
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex gap-1 rounded-full bg-card/80 p-1">
+          {(["market", "limit", "recurring"] as const).map((m) => (
+            <button
+              key={m}
+              onClick={() => {
+                setMode(m);
+                setStatus({ kind: "idle" });
+                if (m !== "limit") setField("amount");
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold capitalize ${mode === m ? "bg-accent text-foreground" : "text-muted-foreground"}`}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => setShowSettings(true)} className="flex items-center gap-1 rounded-full bg-card/80 px-3 py-2 text-xs text-muted-foreground" aria-label="Slippage settings">
+          <Settings2 className="h-3.5 w-3.5" /> {(slippage * 100).toFixed(1)}%
         </button>
       </div>
 
       <div className="relative space-y-1.5">
-        {/* From */}
-        <div className="rounded-3xl bg-card/70 p-4">
-          <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-            <span>You pay</span>
-            <button onClick={setMax} className="hover:text-primary">
-              Balance: {formatAmount(balance)} <span className="text-primary">MAX</span>
+        {/* Sell */}
+        <div className={`rounded-3xl bg-card/70 p-4 ring-1 ${field === "amount" && pad ? "ring-primary/40" : "ring-transparent"}`}>
+          <div className="mb-2 flex items-center justify-between text-sm">
+            <span className="font-medium text-muted-foreground">{mode === "recurring" ? "Spend in total" : "Sell"}</span>
+            <button onClick={() => setPct(1)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
+              <Wallet className="h-3.5 w-3.5" /> {formatAmount(balance)} <span className="font-semibold text-primary">Max</span>
             </button>
           </div>
           <div className="flex items-center gap-3">
-            <input
-              type="number"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="0"
-              className="min-w-0 flex-1 bg-transparent text-3xl font-semibold outline-none"
-            />
             <TokenButton info={fromInfo} onClick={() => setPicker("from")} />
+            <input
+              value={amount}
+              onFocus={() => focus("amount")}
+              onClick={() => focus("amount")}
+              onChange={(e) => /^\d*\.?\d*$/.test(e.target.value) && setAmount(e.target.value)}
+              inputMode={coarse ? "none" : "decimal"}
+              readOnly={coarse}
+              placeholder="0"
+              aria-label="Amount to sell"
+              className="min-w-0 flex-1 bg-transparent text-right text-3xl font-semibold outline-none placeholder:text-muted-foreground/60"
+            />
           </div>
-          <p className="mt-1 h-4 text-xs text-muted-foreground">{inUsd != null && inAmount > 0 ? formatUsd(inUsd) : ""}</p>
+          <p className="mt-1 h-4 text-right text-xs text-muted-foreground">{inUsd != null && inAmount > 0 ? formatUsd(inUsd) : ""}</p>
         </div>
 
         <button
           onClick={flip}
-          className="absolute top-1/2 left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-xl border-4 border-background bg-accent p-2 text-primary hover:rotate-180 transition-transform"
+          className="absolute top-[7.45rem] left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-background bg-accent p-2 text-primary transition-transform hover:rotate-180"
           aria-label="Flip tokens"
         >
           <ArrowDownUp className="h-4 w-4" />
         </button>
 
-        {/* To */}
+        {/* Buy */}
         <div className="rounded-3xl bg-card/70 p-4">
-          <div className="mb-2 flex justify-between text-xs text-muted-foreground">
-            <span>You receive</span>
-            <span>Balance: {formatAmount(toHolding?.amount ?? 0)}</span>
+          <div className="mb-2 flex items-center justify-between text-sm">
+            <span className="font-medium text-muted-foreground">{mode === "recurring" ? "Buy" : mode === "limit" ? "Buy (at your price)" : "Buy"}</span>
+            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Wallet className="h-3.5 w-3.5" /> {formatAmount(toHolding?.amount ?? 0)}
+            </span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="min-w-0 flex-1 truncate text-3xl font-semibold">
-              {quote.isFetching && !hasRoute ? <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" /> : outAmount > 0 ? formatAmount(outAmount, 6) : <span className="text-muted-foreground">0</span>}
-            </div>
             <TokenButton info={toInfo} onClick={() => setPicker("to")} />
+            <div className="min-w-0 flex-1 truncate text-right text-3xl font-semibold">
+              {mode === "limit" ? (
+                limitOut > 0 ? formatAmount(limitOut, 6) : <span className="text-muted-foreground/60">0</span>
+              ) : mode === "recurring" ? (
+                <span className="text-base font-medium text-muted-foreground">{perOrder > 0 && marketRate ? `~${formatAmount(perOrder * marketRate, 4)} each order` : "Spread over time"}</span>
+              ) : quote.isFetching && !hasRoute ? (
+                <Loader2 className="ml-auto h-7 w-7 animate-spin text-muted-foreground" />
+              ) : outAmount > 0 ? (
+                formatAmount(outAmount, 6)
+              ) : (
+                <span className="text-muted-foreground/60">0</span>
+              )}
+            </div>
           </div>
-          <p className="mt-1 h-4 text-xs text-muted-foreground">{outUsd != null && outAmount > 0 ? formatUsd(outUsd) : ""}</p>
+          <p className="mt-1 h-4 text-right text-xs text-muted-foreground">{mode === "market" && outUsd != null && outAmount > 0 ? formatUsd(outUsd) : ""}</p>
         </div>
+
+        {/* Limit price */}
+        {mode === "limit" && fromInfo && toInfo && (
+          <div className={`rounded-3xl bg-card/70 p-4 ring-1 ${field === "price" && pad ? "ring-primary/40" : "ring-transparent"}`}>
+            <div className="mb-2 flex items-center justify-between text-sm">
+              <span className="font-medium text-muted-foreground">Sell {fromInfo.symbol} at</span>
+              {vsMarket != null && (
+                <span className={`text-xs font-semibold ${vsMarket >= 0 ? "text-success" : "text-red-300"}`}>
+                  {vsMarket >= 0 ? "+" : ""}
+                  {(vsMarket * 100).toFixed(2)}% vs market
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                value={limitPrice}
+                onFocus={() => focus("price")}
+                onClick={() => focus("price")}
+                onChange={(e) => /^\d*\.?\d*$/.test(e.target.value) && setLimitPrice(e.target.value)}
+                inputMode={coarse ? "none" : "decimal"}
+                readOnly={coarse}
+                placeholder="0"
+                aria-label="Limit price"
+                className="min-w-0 flex-1 bg-transparent text-2xl font-semibold outline-none"
+              />
+              <span className="shrink-0 text-sm text-muted-foreground">{toInfo.symbol} each</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {[0, 0.01, 0.05, 0.1].map((d) => (
+                <button
+                  key={d}
+                  disabled={!marketRate}
+                  onClick={() => marketRate && setLimitPrice(String(Number((marketRate * (1 + d)).toPrecision(6))))}
+                  className="rounded-full bg-accent px-3 py-1 text-xs font-medium disabled:opacity-40"
+                >
+                  {d === 0 ? "Market" : `+${d * 100}%`}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+              <span className="text-muted-foreground">Expires</span>
+              <div className="flex gap-1">
+                {EXPIRIES.map((e) => (
+                  <button key={e.label} onClick={() => setExpiry(e.ms)} className={`rounded-full px-2.5 py-1 font-medium ${expiry === e.ms ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>
+                    {e.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Recurring schedule */}
+        {mode === "recurring" && (
+          <div className="space-y-3 rounded-3xl bg-card/70 p-4 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-muted-foreground">Buy every</span>
+              <div className="flex gap-1">
+                {FREQS.map((f) => (
+                  <button key={f.label} onClick={() => setFreq(f.ms)} className={`rounded-full px-3 py-1 text-xs font-semibold ${freq === f.ms ? "bg-primary/15 text-primary" : "bg-accent text-muted-foreground"}`}>
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-muted-foreground">Number of orders</span>
+              <div className="flex items-center gap-2">
+                <button onClick={() => setOrders((n) => Math.max(2, n - 1))} className="h-8 w-8 rounded-full bg-accent text-lg font-semibold" aria-label="Fewer orders">
+                  −
+                </button>
+                <span className="w-8 text-center text-base font-bold tabular-nums">{orders}</span>
+                <button onClick={() => setOrders((n) => Math.min(100, n + 1))} className="h-8 w-8 rounded-full bg-accent text-lg font-semibold" aria-label="More orders">
+                  +
+                </button>
+              </div>
+            </div>
+            {perOrder > 0 && fromInfo && toInfo && (
+              <p className="rounded-2xl bg-background/40 p-3 text-xs text-muted-foreground">
+                Buys {toInfo.symbol} with <b className="text-foreground">{formatAmount(perOrder, 6)} {fromInfo.symbol}</b> every {FREQS.find((f) => f.ms === freq)?.label.toLowerCase()}, {orders} times. Starts now. You can stop anytime and get back what's left.
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Quote details */}
-      {rawIn > 0n && (
-        <div className="space-y-2 rounded-3xl bg-card/50 p-4 text-sm">
+      {/* Quote details (market) */}
+      {mode === "market" && rawIn > 0n && (
+        <div className="mt-3 space-y-2 rounded-3xl bg-card/50 p-4 text-sm">
           {quote.isError ? (
             <p className="flex items-center gap-2 text-destructive-foreground">
               <AlertCircle className="h-4 w-4" /> Couldn't get a quote. Check your connection and try again.
@@ -240,7 +503,6 @@ export function SwapView() {
                   value={dexes.join(" + ")}
                 />
               )}
-              <p className="pt-1 text-xs text-muted-foreground">Best price across Sui DEXs via Aftermath. No Suish fee.</p>
             </>
           ) : (
             <p className="flex items-center gap-2 text-muted-foreground">
@@ -250,27 +512,48 @@ export function SwapView() {
         </div>
       )}
 
-      {priceImpact != null && priceImpact > 0.05 && (
-        <div className="flex items-start gap-2 rounded-xl bg-amber-500/15 p-3 text-xs text-amber-200">
+      {mode === "market" && priceImpact != null && priceImpact > 0.05 && (
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/15 p-3 text-xs text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> High price impact — you'll get noticeably less than market value. Consider a smaller amount.
         </div>
       )}
-      {extremeImpact && (
-        <label className="flex items-center gap-2 text-xs text-amber-200">
+      {mode === "market" && extremeImpact && (
+        <label className="mt-3 flex items-center gap-2 text-xs text-amber-200">
           <input type="checkbox" checked={impactOk} onChange={(e) => setImpactOk(e.target.checked)} />I understand I'll lose about {(priceImpact! * 100).toFixed(0)}% of the value on this swap.
         </label>
       )}
-      {amountError && <p className="text-sm text-destructive-foreground">{amountError}</p>}
       {status.kind === "error" && (
-        <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {status.msg}
         </div>
       )}
 
-      <button onClick={swap} disabled={!canSwap} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-40">
-        {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
-        {status.kind === "pending" ? "Swapping…" : !amount ? "Enter an amount" : amountError ? amountError : stale && rawIn > 0n ? "Getting best price…" : "Swap"}
-      </button>
+      {/* Action + keypad toggle */}
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          onClick={mode === "market" ? swap : prepareOrder}
+          disabled={!ctaEnabled}
+          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-40"
+        >
+          {status.kind === "pending" && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
+          <span className="truncate">{ctaLabel}</span>
+        </button>
+        <button onClick={() => setPad(!pad)} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card/80" aria-label={pad ? "Hide keypad" : "Show keypad"}>
+          {pad ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {pad ? (
+        <div className="mt-3">
+          <Keypad onKey={press} onPercent={setPct} percentEnabled={field === "amount" && balance > 0} />
+        </div>
+      ) : (
+        <>
+          {mode === "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Best price across Sui DEXs via Aftermath. No Suish fee.</p>}
+          {mode !== "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Orders are filled by Aftermath's keepers on-chain. Every order is checked with a free dry run first.</p>}
+          <OrdersPanel />
+        </>
+      )}
 
       <TokenPicker open={picker !== null} onClose={() => setPicker(null)} onSelect={choose} holdings={holdings} exclude={picker === "from" ? fromType : toType} />
 
@@ -299,9 +582,27 @@ export function SwapView() {
         </button>
       </Sheet>
 
+      <Sheet open={!!review} title={review?.title ?? ""} onClose={() => setReview(null)}>
+        {review && (
+          <div className="space-y-4">
+            <div className="space-y-2 rounded-2xl bg-background/40 p-4 text-sm">
+              {review.lines.map(([k, v]) => (
+                <Row key={k} label={k} value={<b>{v}</b>} />
+              ))}
+            </div>
+            <p className="flex items-start gap-2 text-xs text-muted-foreground">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" /> Dry run passed. Your coins move into the order now; cancel anytime to get back what hasn't been used.
+            </p>
+            <button onClick={confirmOrder} className="w-full rounded-full bg-primary py-3.5 font-semibold text-primary-foreground">
+              Confirm
+            </button>
+          </div>
+        )}
+      </Sheet>
+
       <Sheet
         open={status.kind === "done"}
-        title="Swap complete"
+        title={status.msg ?? "Swap complete"}
         onClose={() => {
           setStatus({ kind: "idle" });
           setAmount("");
@@ -310,7 +611,7 @@ export function SwapView() {
         <div className="flex flex-col items-center gap-3 py-2 text-center">
           <CheckCircle2 className="h-14 w-14 text-success" />
           <p className="text-lg font-semibold">
-            Swapped {formatAmount(inAmount)} {fromInfo?.symbol} for ~{formatAmount(outAmount, 6)} {toInfo?.symbol}
+            {status.msg ? `${status.msg}. Track it under Open orders.` : `Swapped ${formatAmount(inAmount)} ${fromInfo?.symbol} for ~${formatAmount(outAmount, 6)} ${toInfo?.symbol}`}
           </p>
           <a className="text-sm text-primary underline" href={explorerTxUrl("mainnet", status.digest ?? "")} target="_blank" rel="noreferrer">
             View on Suiscan

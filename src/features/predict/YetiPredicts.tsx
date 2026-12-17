@@ -1,3 +1,4 @@
+import { TradeTabs } from "../../components/TradeTabs";
 import { TokenIcon } from "../../components/TokenIcon";
 import { logoForSymbol } from "../../lib/logos";
 import { useEffect, useMemo, useState } from "react";
@@ -167,17 +168,17 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   };
 
   if (!live) {
-    return <Shell><Notice text="Yeti Predicts runs on mainnet. Switch network in Settings." /></Shell>;
+    return <Shell goTo={goTo}><Notice text="Yeti Predicts runs on mainnet. Switch network in Settings." /></Shell>;
   }
   if (mode.data && mode.data !== "delayed" && mode.data !== "immediate") {
-    return <Shell><Notice text={`DeepBook Predict isn't taking orders right now (${mode.data}).`} /></Shell>;
+    return <Shell goTo={goTo}><Notice text={`DeepBook Predict isn't taking orders right now (${mode.data}).`} /></Shell>;
   }
 
   const timeLeft = market ? Number(market.expiryMs) - now : 0;
   const b = board.data;
 
   return (
-    <Shell>
+    <Shell goTo={goTo}>
       {/* Rounds */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {markets.isPending && [0, 1, 2].map((i) => <div key={i} className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-card/60" />)}
@@ -314,9 +315,10 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+function Shell({ children, goTo }: { children: React.ReactNode; goTo: (t: string) => void }) {
   return (
     <div className="space-y-4">
+      <TradeTabs active="predict" goTo={goTo} />
       <div className="flex items-center gap-3">
         <div className="rounded-2xl bg-primary/15 p-2.5 text-primary">
           <Target className="h-6 w-6" />

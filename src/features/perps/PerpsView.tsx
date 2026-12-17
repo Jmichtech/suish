@@ -1,3 +1,4 @@
+import { TradeTabs } from "../../components/TradeTabs";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Snowflake } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -44,12 +45,18 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
   const context = () => (mode === "perps" ? screen.current : "Trade screen, DeepBook margin tab.");
 
   if (network !== "mainnet") {
-    return <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Trading runs on Sui mainnet. Switch networks in Settings.</p>;
+    return (
+      <>
+        <TradeTabs active="perps" goTo={goTo} />
+        <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Trading runs on Sui mainnet. Switch networks in Settings.</p>
+      </>
+    );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <TradeTabs active="perps" goTo={goTo} />
+      <div className="!mt-0 flex items-center justify-between">
         <div className="flex gap-1 rounded-full bg-card/80 p-1">
           {(["perps", "margin"] as const).map((m) => (
             <button key={m} onClick={() => setMode(m)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${mode === m ? "bg-accent text-foreground" : "text-muted-foreground"}`}>
