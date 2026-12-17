@@ -9,6 +9,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/af": { target: "https://aftermath.finance", changeOrigin: true, rewrite: (p) => p.replace(/^\/af/, "") },
+      "/cetus": { target: "https://api-sui.cetus.zone", changeOrigin: true, rewrite: (p) => p.replace(/^\/cetus/, "") },
     },
   },
   resolve: {

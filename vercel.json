@@ -3,6 +3,10 @@
     {
       "source": "/af/:path*",
       "destination": "https://aftermath.finance/:path*"
+    },
+    {
+      "source": "/cetus/:path*",
+      "destination": "https://api-sui.cetus.zone/:path*"
     }
   ],
   "headers": [
@@ -11,7 +15,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://suish.vercel.app https://fullnode.mainnet.sui.io https://fullnode.testnet.sui.io https://graphql.mainnet.sui.io https://graphql.testnet.sui.io https://mainnet.mvr.mystenlabs.com https://testnet.mvr.mystenlabs.com https://pyth.dourolabs.app https://aftermath.finance https://*.aftermath.finance wss://aftermath.finance https://coins.llama.fi https://upload-relay.mainnet.walrus.space https://aggregator.walrus-mainnet.walrus.space; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://suish.vercel.app https://fullnode.mainnet.sui.io https://fullnode.testnet.sui.io https://graphql.mainnet.sui.io https://graphql.testnet.sui.io https://mainnet.mvr.mystenlabs.com https://testnet.mvr.mystenlabs.com https://pyth.dourolabs.app https://aftermath.finance https://*.aftermath.finance https://api-sui.cetus.zone wss://aftermath.finance https://coins.llama.fi https://upload-relay.mainnet.walrus.space https://aggregator.walrus-mainnet.walrus.space; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "X-Frame-Options",

@@ -8,7 +8,7 @@ import { SUI_TYPE, type TokenHolding } from "../../hooks/usePortfolio";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 import { TokenIcon } from "../../components/TokenIcon";
 import { Sheet } from "../../components/Sheet";
-import { buildSwapTx, friendlySwapError, getQuote } from "../../lib/swapExec";
+import { buildSwapTx, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
 import { formatAmount, toDecimal } from "../../lib/format";
 
 export const LSTS = [
@@ -268,7 +268,7 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
           {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
           {status.kind === "pending" ? "Confirming…" : title}
         </button>
-        <p className="text-center text-xs text-muted-foreground">Routed through Sui DEXs at the best rate. 0.5% max slippage.</p>
+        <p className="text-center text-xs text-muted-foreground">{quote.data ? `Best rate via ${ROUTER_LABEL[quote.data.source]}` : "Best rate from Aftermath + Cetus"}. 0.5% max slippage.</p>
       </div>
     </Sheet>
   );

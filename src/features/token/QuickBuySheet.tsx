@@ -9,7 +9,7 @@ import { useWallet } from "../../wallet/WalletProvider";
 import { explorerTxUrl } from "../../wallet/network";
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
 import { USDC_TYPE } from "../../lib/tokens";
-import { buildSwapTx, friendlySwapError, getQuote } from "../../lib/swapExec";
+import { buildSwapTx, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
 import { formatAmount, toDecimal } from "../../lib/format";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 
@@ -22,7 +22,7 @@ const PAY = [
 
 /**
  * Buy a token right where you're looking at it, paying with USDC or SUI from your wallet
- * (best route via Aftermath, 1% max slippage). The Swap tab still does any-to-any.
+ * (best of Aftermath and Cetus, 1% max slippage). The Swap tab still does any-to-any.
  */
 export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { open: boolean; onClose: () => void; buyType: string; symbol: string; iconUrl: string | null }) {
   const wallet = useWallet();
@@ -163,7 +163,7 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
             {status.kind === "pending" && <Loader2 className="h-4 w-4 animate-spin" />}
             {status.kind === "pending" ? "Buying…" : !amount ? "Enter amount" : (error ?? (stale ? "Getting best price…" : `Buy ${symbol}`))}
           </button>
-          <p className="text-center text-[11px] text-muted-foreground">Best route via Aftermath · max 1% slippage · no Suish fee</p>
+          <p className="text-center text-[11px] text-muted-foreground">{quote.data && outRaw > 0n ? `Best price via ${ROUTER_LABEL[quote.data.source]}` : "Best of Aftermath + Cetus"} · max 1% slippage · no Suish fee</p>
         </div>
       )}
     </Sheet>

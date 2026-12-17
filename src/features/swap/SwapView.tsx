@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
 import { getPrices } from "../../lib/prices";
-import { buildSwapTx, friendlySwapError, getQuote } from "../../lib/swapExec";
-import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, ChevronUp, Loader2, Route, Settings2, Wallet } from "lucide-react";
+import { buildSwapTx, friendlySwapError, getQuote, quoteEdge, ROUTER_LABEL, type SwapQuote } from "../../lib/swapExec";
+import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, ChevronUp, Loader2, Route, Settings2, Trophy, Wallet } from "lucide-react";
 import { Keypad, applyKey, type PadKey } from "../../components/Keypad";
 import { TradeTabs } from "../../components/TradeTabs";
 import { OrdersPanel } from "./OrdersPanel";
@@ -485,6 +485,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
             <p className="text-muted-foreground">No route found for this pair. Try a different token or amount.</p>
           ) : hasRoute && fromInfo && toInfo ? (
             <>
+              {q && <RouterWinner q={q} />}
               <Row label="Rate" value={`1 ${fromInfo.symbol} ≈ ${formatAmount(outAmount / inAmount, 6)} ${toInfo.symbol}`} />
               <Row label="Minimum received" value={`${formatAmount(minReceived, 6)} ${toInfo.symbol}`} />
               {priceImpact != null && (
@@ -549,7 +550,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
         </div>
       ) : (
         <>
-          {mode === "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Best price across Sui DEXs via Aftermath. No Suish fee.</p>}
+          {mode === "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Every swap checks Aftermath and Cetus and takes the better price. No Suish fee.</p>}
           {mode !== "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Orders are filled by Aftermath's keepers on-chain. Every order is checked with a free dry run first.</p>}
           <OrdersPanel />
         </>
@@ -646,6 +647,23 @@ function Row({ label, value }: { label: React.ReactNode; value: React.ReactNode 
     <div className="flex items-center justify-between gap-3">
       <span className="text-muted-foreground">{label}</span>
       <span className="text-right">{value}</span>
+    </div>
+  );
+}
+
+/** Which router served this quote and by how much it beat the other one. */
+function RouterWinner({ q }: { q: SwapQuote }) {
+  const edge = quoteEdge(q);
+  const other = q.runnerUp ? ROUTER_LABEL[q.runnerUp.source] : null;
+  return (
+    <div className="-mx-1 mb-1 flex items-center justify-between gap-2 rounded-2xl bg-primary/10 px-3 py-2 ring-1 ring-primary/25">
+      <span className="flex items-center gap-1.5 font-semibold">
+        <Trophy className="h-4 w-4 text-primary" />
+        Best price via {ROUTER_LABEL[q.source]}
+      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {edge == null ? `${q.source === "aftermath" ? "Cetus" : "Aftermath"} had no route` : edge < 0.0001 ? `Tied with ${other}` : `+${(edge * 100).toFixed(edge < 0.01 ? 2 : 1)}% vs ${other}`}
+      </span>
     </div>
   );
 }
