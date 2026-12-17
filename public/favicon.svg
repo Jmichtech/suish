@@ -7,10 +7,12 @@
     <radialGradient id="face" cx=".4" cy=".3" r=".8">
       <stop offset="0" stop-color="#3fa9f0"/><stop offset=".55" stop-color="#1a63b8"/><stop offset="1" stop-color="#0d3b7a"/>
     </radialGradient>
-    <linearGradient id="flake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4efff"/></linearGradient>
-    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfeeff"/></linearGradient>
-    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#e6f7ff"/><stop offset="1" stop-color="#9fdcff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
     <clipPath id="coinClip"><circle cx="256" cy="250" r="236"/></clipPath>
+    <clipPath id="faceClip"><circle cx="256" cy="250" r="190"/></clipPath>
   </defs>
   <circle cx="256" cy="264" r="236" fill="url(#edge)"/>
   <circle cx="256" cy="250" r="236" fill="url(#rim)"/>
@@ -19,40 +21,45 @@
   <circle cx="256" cy="250" r="199" fill="none" stroke="#e9f8ff" stroke-width="5" stroke-opacity=".9"/>
   <circle cx="256" cy="250" r="190" fill="url(#face)"/>
 
-  <g stroke="#f2faff" stroke-width="15" stroke-linecap="round" fill="none">
-    <path d="M256.0 172.0 L256.0 82.0"/>
-    <path d="M256.0 142.0 L279.0 122.7"/>
-    <path d="M256.0 142.0 L233.0 122.7"/>
-    <path d="M256.0 110.0 L272.9 95.9"/>
-    <path d="M256.0 110.0 L239.1 95.9"/>
-    <path d="M323.5 211.0 L401.5 166.0"/>
-    <path d="M349.5 196.0 L377.7 206.3"/>
-    <path d="M349.5 196.0 L354.7 166.5"/>
-    <path d="M377.2 180.0 L397.9 187.5"/>
-    <path d="M377.2 180.0 L381.1 158.3"/>
-    <path d="M323.5 289.0 L401.5 334.0"/>
-    <path d="M349.5 304.0 L354.7 333.5"/>
-    <path d="M349.5 304.0 L377.7 293.7"/>
-    <path d="M377.2 320.0 L381.1 341.7"/>
-    <path d="M377.2 320.0 L397.9 312.5"/>
-    <path d="M256.0 328.0 L256.0 418.0"/>
-    <path d="M256.0 358.0 L233.0 377.3"/>
-    <path d="M256.0 358.0 L279.0 377.3"/>
-    <path d="M256.0 390.0 L239.1 404.1"/>
-    <path d="M256.0 390.0 L272.9 404.1"/>
-    <path d="M188.5 289.0 L110.5 334.0"/>
-    <path d="M162.5 304.0 L134.3 293.7"/>
-    <path d="M162.5 304.0 L157.3 333.5"/>
-    <path d="M134.8 320.0 L114.1 312.5"/>
-    <path d="M134.8 320.0 L130.9 341.7"/>
-    <path d="M188.5 211.0 L110.5 166.0"/>
-    <path d="M162.5 196.0 L157.3 166.5"/>
-    <path d="M162.5 196.0 L134.3 206.3"/>
-    <path d="M134.8 180.0 L130.9 158.3"/>
-    <path d="M134.8 180.0 L114.1 187.5"/>
+  <!-- snowflake in the background -->
+  <g clip-path="url(#faceClip)" stroke="#dff4ff" stroke-opacity=".22" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M256.0 250.0 L256.0 72.0"/>
+    <path d="M256.0 158.0 L288.7 128.6"/>
+    <path d="M256.0 158.0 L223.3 128.6"/>
+    <path d="M256.0 112.0 L278.3 91.9"/>
+    <path d="M256.0 112.0 L233.7 91.9"/>
+    <path d="M256.0 250.0 L410.2 161.0"/>
+    <path d="M335.7 204.0 L377.5 217.6"/>
+    <path d="M335.7 204.0 L344.8 161.0"/>
+    <path d="M375.5 181.0 L404.0 190.3"/>
+    <path d="M375.5 181.0 L381.7 151.7"/>
+    <path d="M256.0 250.0 L410.2 339.0"/>
+    <path d="M335.7 296.0 L344.8 339.0"/>
+    <path d="M335.7 296.0 L377.5 282.4"/>
+    <path d="M375.5 319.0 L381.7 348.3"/>
+    <path d="M375.5 319.0 L404.0 309.7"/>
+    <path d="M256.0 250.0 L256.0 428.0"/>
+    <path d="M256.0 342.0 L223.3 371.4"/>
+    <path d="M256.0 342.0 L288.7 371.4"/>
+    <path d="M256.0 388.0 L233.7 408.1"/>
+    <path d="M256.0 388.0 L278.3 408.1"/>
+    <path d="M256.0 250.0 L101.8 339.0"/>
+    <path d="M176.3 296.0 L134.5 282.4"/>
+    <path d="M176.3 296.0 L167.2 339.0"/>
+    <path d="M136.5 319.0 L108.0 309.7"/>
+    <path d="M136.5 319.0 L130.3 348.3"/>
+    <path d="M256.0 250.0 L101.8 161.0"/>
+    <path d="M176.3 204.0 L167.2 161.0"/>
+    <path d="M176.3 204.0 L134.5 217.6"/>
+    <path d="M136.5 181.0 L130.3 151.7"/>
+    <path d="M136.5 181.0 L108.0 190.3"/>
   </g>
-  <polygon points="256.0,178.0 318.4,214.0 318.4,286.0 256.0,322.0 193.6,286.0 193.6,214.0" fill="url(#badge)" stroke="#e9f8ff" stroke-width="6" stroke-linejoin="round"/>
-  <g transform="translate(257 250) scale(5.0) translate(-15.6 -15)"><path d="M7 21c4.5 3 13 3 17-2.5 2-2.8.6-6-3-6.5-3.2-.4-5.6 1-9 1-2.4 0-3.6-1.4-2.6-3C10.8 7.4 14.5 6.5 19 7" fill="none" stroke="#0d3b7a" stroke-width="3" stroke-linecap="round"/></g>
+
+  <!-- swoosh S, big and bold -->
+  <g transform="translate(253 249) scale(14.6) translate(-15.6 -15)" fill="none" stroke-linecap="round">
+    <path d="M7 21c4.5 3 13 3 17-2.5 2-2.8.6-6-3-6.5-3.2-.4-5.6 1-9 1-2.4 0-3.6-1.4-2.6-3C10.8 7.4 14.5 6.5 19 7" stroke="#08264f" stroke-opacity=".55" stroke-width="3.9" transform="translate(.35 .55)"/>
+    <path d="M7 21c4.5 3 13 3 17-2.5 2-2.8.6-6-3-6.5-3.2-.4-5.6 1-9 1-2.4 0-3.6-1.4-2.6-3C10.8 7.4 14.5 6.5 19 7" stroke="url(#ice)" stroke-width="3.6"/>
+  </g>
 
   <g clip-path="url(#coinClip)"><path d="M60 -20 L220 -20 L-20 300 L-20 140 Z" fill="url(#shine)"/></g>
   <path d="M430 74 l6 18 18 6 -18 6 -6 18 -6 -18 -18 -6 18 -6z" fill="#fff"/>
