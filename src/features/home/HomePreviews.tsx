@@ -1,3 +1,4 @@
+import { YetiMark } from "../../components/YetiMark";
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,10 +12,11 @@ import { SUI_TYPE, type TokenHolding } from "../../hooks/usePortfolio";
 import { formatAmount } from "../../lib/format";
 
 /** Section title with a "go to page" chevron, like Jupiter's home sections. */
-export function SectionHead({ title, onOpen, right }: { title: string; onOpen?: () => void; right?: React.ReactNode }) {
+export function SectionHead({ title, onOpen, right, icon }: { title: string; onOpen?: () => void; right?: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-center justify-between">
       <button onClick={onOpen} disabled={!onOpen} className="flex items-center gap-1 text-lg font-bold disabled:cursor-default">
+        {icon && <span className="mr-1.5 flex">{icon}</span>}
         {title}
         {onOpen && <ChevronRight className="h-5 w-5 text-muted-foreground" />}
       </button>
@@ -141,7 +143,7 @@ export function PredictionsPreview({ onOpen }: { onOpen: () => void }) {
   const m = list.find((x) => x.id + String(x.expiryMs) === pick) ?? list[0];
   return (
     <section>
-      <SectionHead title="Yeti Predictions" onOpen={onOpen} />
+      <SectionHead title="Yeti Predictions" onOpen={onOpen} icon={<YetiMark size={28} badge="predict" />} />
       {markets.isPending ? (
         <div className="h-56 animate-pulse rounded-3xl bg-card/60" />
       ) : !m ? (

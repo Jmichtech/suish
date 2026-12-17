@@ -1,6 +1,7 @@
+import { YetiMark } from "../../components/YetiMark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, ArrowUpRight, History, Loader2, Lock, MessageCircle, SendHorizontal, Snowflake, Sparkles, SquarePen, Trash2, X } from "lucide-react";
+import { ArrowLeftRight, ArrowUpRight, History, Loader2, Lock, MessageCircle, SendHorizontal, Sparkles, SquarePen, Trash2, X } from "lucide-react";
 import { Sheet } from "../../components/Sheet";
 import { useYetiHistory, type ChatMsg } from "./history";
 import { useWallet } from "../../wallet/WalletProvider";
@@ -133,9 +134,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
     <div className={panel ? "flex h-full min-h-0 flex-col" : "flex min-h-[calc(100vh-11rem)] flex-col"}>
       <div className={`flex items-center justify-between ${panel ? "mb-3 shrink-0" : "mb-4"}`}>
         <div className="flex items-center gap-3">
-          <div className={`rounded-2xl bg-primary/15 text-primary ${panel ? "p-2" : "p-2.5"}`}>
-            <Snowflake className={panel ? "h-5 w-5" : "h-6 w-6"} />
-          </div>
+          <YetiMark size={panel ? 38 : 46} badge="chat" />
           <div>
             <h1 className={panel ? "font-semibold" : "text-xl font-semibold"}>Ask Yeti</h1>
             <p className="text-xs text-muted-foreground">{panel ? "Sees your market. You always sign." : "Your wallet, in plain words. You always sign."}</p>
@@ -190,8 +189,9 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
             );
           const { text, actions } = parseReply(m.content);
           return (
-            <div key={i} className="flex justify-start">
-              <div className="max-w-[90%] space-y-2">
+            <div key={i} className="flex items-end justify-start gap-2">
+              <YetiMark size={26} className="mb-0.5" />
+              <div className="max-w-[85%] space-y-2">
                 {text && <div className="rounded-2xl rounded-bl-md border bg-card/80 px-3.5 py-2 text-sm whitespace-pre-wrap">{text}</div>}
                 {actions.map((a, j) => (
                   <button

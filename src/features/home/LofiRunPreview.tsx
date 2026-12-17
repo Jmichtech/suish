@@ -1,3 +1,4 @@
+import { YetiMark } from "../../components/YetiMark";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Play, Snowflake, Trophy } from "lucide-react";
@@ -54,7 +55,7 @@ export function LofiRunPreview({ onOpen }: { onOpen: () => void }) {
 
   return (
     <section>
-      <SectionHead title="Lofi Run" onOpen={onOpen} right={<span className="text-xs text-muted-foreground">New course in {reset}</span>} />
+      <SectionHead title="Lofi Run" onOpen={onOpen} icon={<YetiMark size={28} badge="game" />} right={<span className="text-xs text-muted-foreground">New course in {reset}</span>} />
       <button onClick={onOpen} className="relative block w-full overflow-hidden rounded-3xl text-left ring-1 ring-white/10">
         {/* Scene */}
         <div className="relative h-36 bg-gradient-to-b from-[oklch(0.3_0.1_265)] via-[oklch(0.36_0.09_240)] to-[oklch(0.55_0.08_220)]">

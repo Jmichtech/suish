@@ -1,9 +1,10 @@
+import { YetiMark } from "../../components/YetiMark";
 import { TradeTabs } from "../../components/TradeTabs";
 import { TokenIcon } from "../../components/TokenIcon";
 import { logoForSymbol } from "../../lib/logos";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Loader2, Share2, Target, Trophy, Wallet, XCircle } from "lucide-react";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Loader2, Share2, Trophy, Wallet, XCircle } from "lucide-react";
 import { ShareSheet } from "../../components/ShareSheet";
 import { useWallet } from "../../wallet/WalletProvider";
 import { explorerTxUrl, useNetwork } from "../../wallet/network";
@@ -168,7 +169,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   };
 
   if (!live) {
-    return <Shell goTo={goTo}><Notice text="Yeti Predicts runs on mainnet. Switch network in Settings." /></Shell>;
+    return <Shell goTo={goTo}><Notice text="Yeti Predictions runs on mainnet. Switch network in Settings." /></Shell>;
   }
   if (mode.data && mode.data !== "delayed" && mode.data !== "immediate") {
     return <Shell goTo={goTo}><Notice text={`DeepBook Predict isn't taking orders right now (${mode.data}).`} /></Shell>;
@@ -299,7 +300,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           onClose={() => setShareBet(null)}
           goTo={goTo}
           card={{
-            kicker: `Yeti Predicts · ${shareBet.underlying}`,
+            kicker: `Yeti Predictions · ${shareBet.underlying}`,
             headline: `+${formatUsd(shareBet.payout ?? 0)}`,
             sub: `Called ${shareBet.underlying} ${shareBet.side === "up" ? "above" : "below"} ${usdStrike(shareBet.strikeUsd)} and won`,
             accent: "#4ade80",
@@ -320,11 +321,9 @@ function Shell({ children, goTo }: { children: React.ReactNode; goTo: (t: string
     <div className="space-y-4">
       <TradeTabs active="predict" goTo={goTo} />
       <div className="flex items-center gap-3">
-        <div className="rounded-2xl bg-primary/15 p-2.5 text-primary">
-          <Target className="h-6 w-6" />
-        </div>
+        <YetiMark size={46} badge="predict" />
         <div>
-          <h1 className="text-xl font-semibold">Yeti Predicts</h1>
+          <h1 className="text-xl font-semibold">Yeti Predictions</h1>
           <p className="text-xs text-muted-foreground">Call where BTC goes next. Settled on-chain by DeepBook.</p>
         </div>
       </div>

@@ -1,6 +1,7 @@
+import { YetiMark } from "../../components/YetiMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Gamepad2, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Trophy } from "lucide-react";
+import { Crown, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Trophy } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
 import { SUI_TYPE } from "../../hooks/usePortfolio";
 import { LOFI_TYPE } from "../../lib/tokens";
@@ -170,9 +171,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <div className="rounded-2xl bg-primary/15 p-2.5 text-primary">
-          <Gamepad2 className="h-6 w-6" />
-        </div>
+        <YetiMark size={46} badge="game" />
         <div className="flex-1">
           <h1 className="text-xl font-semibold">Lofi Run</h1>
           <p className="text-xs text-muted-foreground">Tap to jump, tap again to double-jump. Same course for everyone this week.</p>

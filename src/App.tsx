@@ -1,5 +1,6 @@
+import { YetiMark, type YetiBadge } from "./components/YetiMark";
 import { Suspense, lazy, useEffect, useState } from "react";
-import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Gamepad2, Home, Lock, MessageCircle, Settings, Sprout, Target } from "lucide-react";
+import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Home, Lock, Settings, Sprout } from "lucide-react";
 import { Logo } from "./components/Logo";
 import { Snowfall } from "./components/Snowfall";
 import { HomeView } from "./features/HomeView";
@@ -34,10 +35,10 @@ function readTab(): Tab {
   return [...NAV.map((n) => n.id), "settings", "yeti", "predict", "game", "tokens"].includes(t) ? t : "home";
 }
 
-const MORE: { id: Tab; title: string; text: string; icon: React.ReactNode; tint: string }[] = [
-  { id: "yeti", title: "Ask Yeti", text: "AI assistant for your wallet: balances, prices, swaps and sends you sign.", icon: <MessageCircle />, tint: "from-sky-400/25 to-sky-400/5" },
-  { id: "predict", title: "Yeti Predicts", text: "Call BTC up or down for the next few minutes. Settled by DeepBook.", icon: <Target />, tint: "from-emerald-400/25 to-emerald-400/5" },
-  { id: "game", title: "Lofi Run", text: "Weekly sled race. Verified scores, ghost races, prizes.", icon: <Gamepad2 />, tint: "from-indigo-400/25 to-indigo-400/5" },
+const MORE: { id: Tab; title: string; text: string; badge: YetiBadge }[] = [
+  { id: "yeti", title: "Ask Yeti", text: "AI assistant for your wallet: balances, prices, swaps and sends you sign.", badge: "chat" },
+  { id: "predict", title: "Yeti Predictions", text: "Call BTC up or down for the next few minutes. Settled by DeepBook.", badge: "predict" },
+  { id: "game", title: "Lofi Run", text: "Weekly sled race. Verified scores, ghost races, prizes.", badge: "game" },
 ];
 
 function MoreView({ goTo }: { goTo: (t: Tab) => void }) {
@@ -47,7 +48,7 @@ function MoreView({ goTo }: { goTo: (t: Tab) => void }) {
       <div className="overflow-hidden rounded-3xl bg-card/70">
         {MORE.map((m) => (
           <button key={m.id} onClick={() => goTo(m.id)} className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-accent/40">
-            <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-primary [&_svg]:h-6 [&_svg]:w-6 ${m.tint}`}>{m.icon}</span>
+            <YetiMark size={52} badge={m.badge} />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{m.title}</span>
               <span className="block text-sm text-muted-foreground">{m.text}</span>
@@ -117,9 +118,14 @@ function App() {
           {unlocked && (
             <div className="flex items-center gap-1">
               {network !== "mainnet" && <span className="mr-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300 uppercase">{network}</span>}
-              <HeaderIcon label="Ask Yeti" active={tab === "yeti"} onClick={() => goTo("yeti")}>
-                <MessageCircle />
-              </HeaderIcon>
+              <button
+                onClick={() => goTo("yeti")}
+                aria-label="Ask Yeti"
+                title="Ask Yeti"
+                className={`flex h-10 w-10 items-center justify-center rounded-full ${tab === "yeti" ? "bg-primary/15" : "bg-card/80"}`}
+              >
+                <YetiMark size={30} badge="chat" />
+              </button>
               <HeaderIcon label="Settings" active={tab === "settings"} onClick={() => goTo("settings")}>
                 <Settings />
               </HeaderIcon>

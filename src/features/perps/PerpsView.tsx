@@ -1,6 +1,7 @@
+import { YetiMark } from "../../components/YetiMark";
 import { TradeTabs } from "../../components/TradeTabs";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Snowflake } from "lucide-react";
+import {  } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useNetwork } from "../../wallet/network";
 import { AftermathPerps } from "./AftermathPerps";
@@ -93,7 +94,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
                 className="fixed right-4 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-[calc((100vw-36rem)/2-4.5rem)]"
                 aria-label="Ask Yeti about this market"
               >
-                <Snowflake className="h-4 w-4" /> Ask Yeti
+                <YetiMark size={24} /> Ask Yeti
               </button>
             )
           )}
