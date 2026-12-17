@@ -341,7 +341,7 @@ function TradePanel({ market, account, onDone, onNeedAccount, initialLong = true
     setStatus({ kind: "pending" });
     try {
       const { tx } = await marketOrderTx({ account, market, side: long ? PerpetualsOrderSide.Bid : PerpetualsOrderSide.Ask, baseSize: usd / price, leverage });
-      await wallet.signAndExecute(tx);
+      await wallet.signAndExecute(tx, { note: { title: `${long ? "Long" : "Short"} ${marketBase(market)} ${leverage}x`, via: "Aftermath Perps", detail: `${formatUsd(usd)} position` } });
       setStatus({ kind: "done", msg: `${long ? "Long" : "Short"} opened` });
       setSizeUsd("");
       onDone();
@@ -456,7 +456,7 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
     setError(null);
     try {
       const { tx } = await marketOrderTx({ account, market, side: v.long ? PerpetualsOrderSide.Ask : PerpetualsOrderSide.Bid, baseSize: v.size, leverage: 1, reduceOnly: true });
-      await wallet.signAndExecute(tx);
+      await wallet.signAndExecute(tx, { note: { title: `Closed ${marketBase(market)} ${v.long ? "long" : "short"}`, via: "Aftermath Perps" } });
       onDone();
     } catch (e) {
       setError(friendlyError(e));
@@ -515,7 +515,7 @@ function FundingSheet({ mode, onClose, account, available, onDone }: { mode: "de
     setStatus({ kind: "pending" });
     try {
       const tx = deposit ? (account ? await depositTx(account, n) : await onboardTx(wallet.active.address, n)) : await withdrawTx(account!, n);
-      await wallet.signAndExecute(tx);
+      await wallet.signAndExecute(tx, { note: { title: deposit ? "Deposited to Perps" : "Withdrew from Perps", via: "Aftermath Perps" } });
       setStatus({ kind: "done", msg: deposit ? `${amount} USDC deposited` : `${amount} USDC withdrawn to your wallet` });
       onDone();
     } catch (e) {

@@ -1,9 +1,10 @@
+import { openReceipt } from "../receipt/Receipt";
 import { useEffect, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
-import { AlertCircle, ArrowDownToLine, CheckCircle2, Coins, Loader2, Sprout, TrendingUp, Zap } from "lucide-react";
+import { AlertCircle, ArrowDownToLine, CheckCircle2, Coins, Loader2, ReceiptText, Sprout, TrendingUp, Zap } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl } from "../../wallet/network";
+
 import { SUI_TYPE, type TokenHolding } from "../../hooks/usePortfolio";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 import { TokenIcon } from "../../components/TokenIcon";
@@ -196,7 +197,7 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
     setStatus({ kind: "pending" });
     try {
       const tx = await buildSwapTx(quote.data, wallet.active.address, SLIPPAGE);
-      const { digest } = await wallet.signAndExecute(tx);
+      const { digest } = await wallet.signAndExecute(tx, { note: { title: `${stake ? "Liquid staked" : "Unstaked"} ${lst?.symbol ?? ""}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: quote.data.dexes.length ? `Route: ${quote.data.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
@@ -214,9 +215,9 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
           <p className="text-lg font-semibold">
             {stake ? "Staked" : "Unstaked"}! You got ~{formatAmount(out, 6)} {outInfo?.symbol}
           </p>
-          <a className="text-sm text-primary underline" href={explorerTxUrl("mainnet", status.digest ?? "")} target="_blank" rel="noreferrer">
-            View on Suiscan
-          </a>
+          <button onClick={() => openReceipt(status.digest ?? "", "mainnet")} className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-primary">
+            <ReceiptText className="h-4 w-4" /> View receipt
+          </button>
           <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>

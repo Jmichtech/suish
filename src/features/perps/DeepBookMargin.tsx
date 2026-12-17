@@ -68,7 +68,7 @@ export function DeepBookMargin() {
       let addCollateral = c;
       if (!mgrs[selected]) {
         // First trade on this pool: create and fund the margin account, then trade from it.
-        await wallet.signAndExecute(openManagerTx(owner, selected, c));
+        await wallet.signAndExecute(openManagerTx(owner, selected, c), { note: { title: "Opened margin account", via: "DeepBook Margin" } });
         mgrs = await discoverManagers(owner, pools.data ?? [selected]);
         if (!mgrs[selected]) throw new Error("Margin account created, but couldn't find it yet. Refresh in a moment and trade again.");
         addCollateral = 0;
@@ -76,6 +76,7 @@ export function DeepBookMargin() {
       }
       await wallet.signAndExecute(
         openPositionTx({ owner, managers: mgrs, poolKey: selected, long, addCollateralQuote: addCollateral, equityQuote: c, leverage, price: info.data.price, lotSize: info.data.lotSize, minSize: info.data.minSize }),
+        { note: { title: `${long ? "Long" : "Short"} ${poolBase(selected)} ${leverage}x`, via: "DeepBook Margin" } },
       );
       setStatus({ kind: "done", msg: `${long ? "Long" : "Short"} ${poolBase(selected)} opened at ${leverage}x` });
       setCollateral("");
@@ -199,7 +200,7 @@ function MarginCard({ p, owner, managers, lotSize, onDone }: { p: MarginPosition
     setError(null);
     try {
       const tx = kind === "close" ? closePositionTx({ owner, managers, position: p, lotSize }) : withdrawAllTx({ owner, managers, position: p });
-      await wallet.signAndExecute(tx);
+      await wallet.signAndExecute(tx, { note: { title: kind === "close" ? `Closed ${poolBase(p.poolKey)} margin position` : "Withdrew margin collateral", via: "DeepBook Margin" } });
       onDone();
     } catch (e) {
       setError(friendlyMarginError(e));

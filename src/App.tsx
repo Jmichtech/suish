@@ -1,3 +1,4 @@
+import { ReceiptHost } from "./features/receipt/Receipt";
 import { YetiMark, type YetiBadge } from "./components/YetiMark";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Home, Lock, Settings, Sprout } from "lucide-react";
@@ -191,6 +192,7 @@ function App() {
           </div>
         </nav>
       )}
+      {unlocked && <ReceiptHost />}
     </div>
   );
 }

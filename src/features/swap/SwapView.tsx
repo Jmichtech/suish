@@ -1,16 +1,17 @@
+import { openReceipt } from "../receipt/Receipt";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
 import { getPrices } from "../../lib/prices";
 import { buildSwapTx, friendlySwapError, getQuote, quoteEdge, ROUTER_LABEL, type SwapQuote } from "../../lib/swapExec";
-import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, ChevronUp, Loader2, Route, Settings2, Trophy, Wallet } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, ChevronUp, Loader2, ReceiptText, Route, Settings2, Trophy, Wallet } from "lucide-react";
 import { Keypad, applyKey, type PadKey } from "../../components/Keypad";
 import { TradeTabs } from "../../components/TradeTabs";
 import { OrdersPanel } from "./OrdersPanel";
 import { buildDcaOrder, buildLimitOrder, friendlyOrderError, minLimitOrderUsd } from "../../lib/orders";
 import type { Transaction } from "@mysten/sui/transactions";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl, useNetwork } from "../../wallet/network";
+import { useNetwork } from "../../wallet/network";
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
 import { useTokenInfos, type TokenInfo } from "../../hooks/useTokenInfo";
 import { TokenIcon } from "../../components/TokenIcon";
@@ -161,7 +162,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     setStatus({ kind: "pending" });
     try {
       const tx = await buildSwapTx(q, wallet.active.address, slippage);
-      const { digest } = await wallet.signAndExecute(tx);
+      const { digest } = await wallet.signAndExecute(tx, { note: { title: "Swap", via: `${ROUTER_LABEL[q.source]} router`, detail: q.dexes.length ? `Route: ${q.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
@@ -270,7 +271,9 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     setReview(null);
     setStatus({ kind: "pending", msg: "Placing order…" });
     try {
-      const { digest } = await wallet.signAndExecute(tx);
+      const { digest } = await wallet.signAndExecute(tx, {
+        note: { title: review.title === "Place limit order" ? "Limit order placed" : "Recurring buy started", via: "Aftermath", detail: review.lines.map(([k, v]) => `${k}: ${v}`).join(" · ") },
+      });
       setStatus({ kind: "done", digest, msg: mode === "limit" ? "Limit order placed" : "Recurring buy started" });
       setAmount("");
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
@@ -614,9 +617,9 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
           <p className="text-lg font-semibold">
             {status.msg ? `${status.msg}. Track it under Open orders.` : `Swapped ${formatAmount(inAmount)} ${fromInfo?.symbol} for ~${formatAmount(outAmount, 6)} ${toInfo?.symbol}`}
           </p>
-          <a className="text-sm text-primary underline" href={explorerTxUrl("mainnet", status.digest ?? "")} target="_blank" rel="noreferrer">
-            View on Suiscan
-          </a>
+          <button onClick={() => openReceipt(status.digest ?? "", "mainnet")} className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-primary">
+            <ReceiptText className="h-4 w-4" /> View receipt
+          </button>
           <button
             onClick={() => {
               setStatus({ kind: "idle" });

@@ -1,3 +1,4 @@
+import { saveTxNote, type TxNote } from "../lib/txNotes";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Transaction } from "@mysten/sui/transactions";
 import type { Keypair } from "@mysten/sui/cryptography";
@@ -68,7 +69,7 @@ interface WalletCtx {
   /** Signs and executes with the active account. Pass `{ events: true }` to get the tx events back. */
   signAndExecute: (
     tx: Transaction,
-    opts?: { events?: boolean; created?: boolean },
+    opts?: { events?: boolean; created?: boolean; note?: TxNote },
   ) => Promise<{ digest: string; events?: { eventType: string; bcs: Uint8Array }[]; created?: { id: string; type: string }[] }>;
   /** The active account's keypair, for protocols that need to sign their own requests (e.g. perps). */
   getActiveKeypair: () => Keypair;
@@ -422,9 +423,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const reason = f.status && !f.status.success ? f.status.error.message : "unknown reason";
           const err = new Error(`Transaction failed on-chain (${reason}). Digest: ${f.digest}`);
           (err as Error & { digest?: string }).digest = f.digest;
+          if (opts?.note) saveTxNote(f.digest, opts.note);
           throw err;
         }
         const digest = result.Transaction.digest;
+        if (opts?.note) saveTxNote(digest, opts.note);
         if (opts?.events || opts?.created) {
           const done = await client.core.waitForTransaction({ digest, include: { events: true, effects: true, objectTypes: true } });
           const t = done.$kind === "Transaction" ? done.Transaction : done.FailedTransaction;

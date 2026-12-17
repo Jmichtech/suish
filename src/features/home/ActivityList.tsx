@@ -1,7 +1,8 @@
+import { openReceipt } from "../receipt/Receipt";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleDot, Sprout, XCircle } from "lucide-react";
 import { useActivity, timeAgo, type ActivityItem } from "../../hooks/useActivity";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
-import { explorerTxUrl, useNetwork } from "../../wallet/network";
+import { useNetwork } from "../../wallet/network";
 import { coinTypeLabel, formatAmount, shortAddress, toDecimal } from "../../lib/format";
 
 const META: Record<ActivityItem["kind"], { label: string; icon: React.ReactNode }> = {
@@ -52,7 +53,7 @@ export function ActivityList({ limit }: { limit?: number } = {}) {
         const downs = a.changes.filter((c) => c.amount < 0n);
         return (
           <li key={a.digest}>
-            <a href={explorerTxUrl(network, a.digest)} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl px-2 py-2.5 hover:bg-card/70">
+            <button onClick={() => openReceipt(a.digest, network)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-card/70">
               <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] ${a.success ? "bg-card text-primary" : "bg-destructive/30 text-destructive-foreground"}`}>
                 {a.success ? meta.icon : <XCircle />}
               </div>
@@ -75,7 +76,7 @@ export function ActivityList({ limit }: { limit?: number } = {}) {
                   </p>
                 ))}
               </div>
-            </a>
+            </button>
           </li>
         );
       })}

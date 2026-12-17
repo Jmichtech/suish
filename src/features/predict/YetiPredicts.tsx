@@ -1,3 +1,4 @@
+import { openReceipt } from "../receipt/Receipt";
 import { YetiMark } from "../../components/YetiMark";
 import { TradeTabs } from "../../components/TradeTabs";
 import { TokenIcon } from "../../components/TokenIcon";
@@ -7,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Loader2, Share2, Trophy, Wallet, XCircle } from "lucide-react";
 import { ShareSheet } from "../../components/ShareSheet";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl, useNetwork } from "../../wallet/network";
+import { useNetwork } from "../../wallet/network";
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
 import { USDC_TYPE } from "../../lib/tokens";
 import { formatUsd } from "../../lib/format";
@@ -110,7 +111,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
         const need = Math.ceil((plan.totalDebit - have) * 100) / 100 + 0.01;
         if (need > walletUsdc) throw new Error(`You need ${formatUsd(need)} USDC in your wallet. Swap some SUI to USDC first.`);
         setStep(plan.balance.hasAccount ? "Moving USDC to your Predict balance…" : "Opening your Predict account…");
-        await wallet.signAndExecute(P().tx.deposit(owner, need.toFixed(2), { create: !plan.balance.hasAccount }));
+        await wallet.signAndExecute(P().tx.deposit(owner, need.toFixed(2), { create: !plan.balance.hasAccount }), { note: { title: "Funded Predict balance", via: "DeepBook Predict" } });
         setStep("Getting the latest price…");
         plan = await P().read.planMint(owner, desc, { amount: amt, slippageCents: "auto" });
       }
@@ -118,7 +119,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
 
       setStep("Placing your bet…");
       const { transaction } = await P().tx.enqueuePlan(owner, desc, plan);
-      const res = await wallet.signAndExecute(transaction, { events: true });
+      const res = await wallet.signAndExecute(transaction, { events: true, note: { title: `Bet ${side === "up" ? "Up" : "Down"} on ${market.underlying}`, via: "Yeti Predictions · DeepBook Predict", detail: `${formatUsd(amt)} stake` } });
       const receipt = P().decode.enqueue(res);
 
       const bet: Bet = {
@@ -158,7 +159,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
     setError(null);
     setStep("Withdrawing to your wallet…");
     try {
-      await wallet.signAndExecute(P().tx.withdraw(owner, (Math.floor(predictBal * 1e6) / 1e6).toString(), { toCoinObject: true }));
+      await wallet.signAndExecute(P().tx.withdraw(owner, (Math.floor(predictBal * 1e6) / 1e6).toString(), { toCoinObject: true }), { note: { title: "Withdrew from Predict", via: "DeepBook Predict" } });
     } catch (e) {
       setError(friendlyPredictError(e));
     } finally {
@@ -351,7 +352,7 @@ function SideButton({ side, price, active, onClick }: { side: Side; price?: numb
   );
 }
 
-function MyBets({ bets, now, network, onClear, onShare }: { bets: Bet[]; now: number; network: string; onClear: () => void; onShare: (b: Bet) => void }) {
+function MyBets({ bets, now, onClear, onShare }: { bets: Bet[]; now: number; network: string; onClear: () => void; onShare: (b: Bet) => void }) {
   if (!bets.length) return null;
   const finished = bets.some((b) => b.status !== "pending" && b.status !== "filled");
   return (
@@ -381,7 +382,7 @@ function MyBets({ bets, now, network, onClear, onShare }: { bets: Bet[]; now: nu
             b.status === "won" ? <Trophy className="h-4 w-4 text-success" /> : b.status === "lost" ? <XCircle className="h-4 w-4 text-destructive" /> : b.status === "refunded" ? <AlertCircle className="h-4 w-4 text-muted-foreground" /> : <Loader2 className="h-4 w-4 animate-spin text-primary" />;
           return (
             <li key={b.key}>
-              <a href={explorerTxUrl(network as "mainnet", b.digest)} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-4 py-3 hover:bg-accent/40">
+              <button onClick={() => openReceipt(b.digest, "mainnet")} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-accent/40">
                 <span className="relative shrink-0">
                   <TokenIcon src={logoForSymbol(b.underlying)} symbol={b.underlying} size={36} />
                   <span className="absolute -right-1 -bottom-1 rounded-full bg-background p-0.5">{icon}</span>
@@ -408,7 +409,7 @@ function MyBets({ bets, now, network, onClear, onShare }: { bets: Bet[]; now: nu
                     <Share2 className="h-4 w-4" />
                   </button>
                 )}
-              </a>
+              </button>
             </li>
           );
         })}

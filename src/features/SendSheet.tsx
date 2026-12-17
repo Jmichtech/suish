@@ -1,10 +1,11 @@
+import { openReceipt } from "./receipt/Receipt";
 import { useMemo, useState } from "react";
 import { useWallet } from "../wallet/WalletProvider";
-import { useNetwork, explorerTxUrl } from "../wallet/network";
+import { useNetwork } from "../wallet/network";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
 import { isValidSuiAddress, normalizeSuiAddress, parseToUnits } from "@mysten/sui/utils";
-import { CheckCircle2, Loader2, AlertCircle, AlertTriangle, ArrowLeft } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Loader2, ReceiptText } from "lucide-react";
 import { Sheet } from "../components/Sheet";
 import { TokenIcon } from "../components/TokenIcon";
 import { formatAmount, shortAddress } from "../lib/format";
@@ -85,7 +86,7 @@ export function SendSheet({
       const tx = new Transaction();
       const balance = parseToUnits(amount, token.decimals);
       tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
-      const { digest } = await wallet.signAndExecute(tx);
+      const { digest } = await wallet.signAndExecute(tx, { note: { title: `Sent ${token.symbol}`, via: "Direct transfer" } });
       setReviewing(false);
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
@@ -110,14 +111,9 @@ export function SendSheet({
           <p className="text-lg font-semibold">
             {amount} {token?.symbol} on its way
           </p>
-          <a
-            className="text-sm text-primary underline"
-            href={explorerTxUrl(network, status.digest ?? "")}
-            target="_blank"
-            rel="noreferrer"
-          >
-            View on Suiscan
-          </a>
+<button onClick={() => openReceipt(status.digest ?? "", network)} className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-primary">
+            <ReceiptText className="h-4 w-4" /> View receipt
+          </button>
           <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>

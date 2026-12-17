@@ -1,12 +1,13 @@
+import { openReceipt } from "../receipt/Receipt";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseToUnits } from "@mysten/sui/utils";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2, ReceiptText } from "lucide-react";
 import { Sheet } from "../../components/Sheet";
 import { Keypad, applyKey } from "../../components/Keypad";
 import { TokenIcon } from "../../components/TokenIcon";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl } from "../../wallet/network";
+
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
 import { USDC_TYPE } from "../../lib/tokens";
 import { buildSwapTx, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
@@ -79,7 +80,7 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
     setStatus({ kind: "pending" });
     try {
       const tx = await buildSwapTx(quote.data, wallet.active.address, SLIPPAGE);
-      const { digest } = await wallet.signAndExecute(tx);
+      const { digest } = await wallet.signAndExecute(tx, { note: { title: `Bought ${symbol}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: quote.data.dexes.length ? `Route: ${quote.data.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       qc.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
@@ -97,9 +98,9 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
           <p className="text-lg font-semibold">
             Bought {symbol} with {formatAmount(n)} {pay.symbol}
           </p>
-          <a className="text-sm text-primary underline" href={explorerTxUrl("mainnet", status.digest ?? "")} target="_blank" rel="noreferrer">
-            View on Suiscan
-          </a>
+          <button onClick={() => openReceipt(status.digest ?? "", "mainnet")} className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-primary">
+            <ReceiptText className="h-4 w-4" /> View receipt
+          </button>
           <button onClick={onClose} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>

@@ -1,8 +1,9 @@
+import { openReceipt } from "../receipt/Receipt";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, Inbox, Loader2, Target } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl } from "../../wallet/network";
+
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 import { cancelOrders, fetchOrders, friendlyOrderError, toBig, type DcaOrderObject, type LimitOrderObject } from "../../lib/orders";
 import { formatAmount, toDecimal } from "../../lib/format";
@@ -108,9 +109,9 @@ export function OrdersPanel() {
         </button>
       ) : (
         o.finished?.txnDigest && (
-          <a href={explorerTxUrl("mainnet", o.finished.txnDigest)} target="_blank" rel="noreferrer" className="mt-1.5 inline-block text-xs text-primary underline">
-            View transaction
-          </a>
+          <button onClick={() => openReceipt(o.finished!.txnDigest, "mainnet")} className="mt-1.5 inline-block text-xs text-primary underline">
+            View receipt
+          </button>
         )
       )}
     </li>

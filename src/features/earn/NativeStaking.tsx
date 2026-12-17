@@ -1,9 +1,10 @@
+import { openReceipt } from "../receipt/Receipt";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseToUnits } from "@mysten/sui/utils";
-import { AlertCircle, CheckCircle2, ChevronLeft, Loader2, Search } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronLeft, Loader2, ReceiptText, Search } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
-import { explorerTxUrl, useNetwork } from "../../wallet/network";
+import { useNetwork } from "../../wallet/network";
 import { SUI_TYPE, type TokenHolding } from "../../hooks/usePortfolio";
 import { Sheet } from "../../components/Sheet";
 import { TokenIcon } from "../../components/TokenIcon";
@@ -50,7 +51,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
     setUnstaking(id);
     setResult(null);
     try {
-      const { digest } = await wallet.signAndExecute(unstakeTx(id));
+      const { digest } = await wallet.signAndExecute(unstakeTx(id), { note: { title: "Unstaked SUI", via: "Sui staking" } });
       setResult({ ok: true, msg: "Unstaked — your SUI and rewards are back in your wallet.", digest });
       queryClient.invalidateQueries({ queryKey: ["stakes"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
@@ -160,9 +161,9 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
           <span>
             {result.msg}{" "}
             {result.digest && (
-              <a className="underline" href={explorerTxUrl(network, result.digest)} target="_blank" rel="noreferrer">
-                View
-              </a>
+              <button className="underline" onClick={() => openReceipt(result.digest!, network)}>
+                Receipt
+              </button>
             )}
           </span>
         </div>
@@ -208,7 +209,7 @@ function StakeSheet({ open, initial, onClose, validators, holdings }: { open: bo
     if (!selected || error || !amount) return;
     setStatus({ kind: "pending" });
     try {
-      const { digest } = await wallet.signAndExecute(stakeTx(selected.address, parseToUnits(amount, 9)));
+      const { digest } = await wallet.signAndExecute(stakeTx(selected.address, parseToUnits(amount, 9)), { note: { title: "Staked SUI", via: `Validator: ${selected.name}` } });
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["stakes"] });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
@@ -226,9 +227,9 @@ function StakeSheet({ open, initial, onClose, validators, holdings }: { open: bo
             {amount} SUI staked with {selected?.name}
           </p>
           <p className="text-sm text-muted-foreground">Rewards start next epoch.</p>
-          <a className="text-sm text-primary underline" href={explorerTxUrl(network, status.digest ?? "")} target="_blank" rel="noreferrer">
-            View on Suiscan
-          </a>
+<button onClick={() => openReceipt(status.digest ?? "", network)} className="flex items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-primary">
+            <ReceiptText className="h-4 w-4" /> View receipt
+          </button>
           <button onClick={close} className="mt-2 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
             Done
           </button>
