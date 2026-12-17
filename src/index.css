@@ -70,3 +70,21 @@ input[type="number"] {
   position: relative;
   z-index: 1;
 }
+
+/* Lofi Run home card */
+@keyframes lofi-flake {
+  from { transform: translateY(-8px); opacity: 0; }
+  15% { opacity: 1; }
+  to { transform: translateY(150px) translateX(14px); opacity: 0; }
+}
+.lofi-flake { animation: lofi-flake linear infinite; }
+@keyframes lofi-sled {
+  0% { transform: translate(-10%, 0); }
+  30% { transform: translate(90px, 6px); }
+  55% { transform: translate(190px, -4px); }
+  100% { transform: translate(440px, 4px); }
+}
+.lofi-sled { animation: lofi-sled 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lofi-flake, .lofi-sled { animation: none; }
+}

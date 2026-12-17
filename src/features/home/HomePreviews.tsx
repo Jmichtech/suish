@@ -141,7 +141,7 @@ export function PredictionsPreview({ onOpen }: { onOpen: () => void }) {
   const m = list.find((x) => x.id + String(x.expiryMs) === pick) ?? list[0];
   return (
     <section>
-      <SectionHead title="Predictions" onOpen={onOpen} />
+      <SectionHead title="Yeti Predictions" onOpen={onOpen} />
       {markets.isPending ? (
         <div className="h-56 animate-pulse rounded-3xl bg-card/60" />
       ) : !m ? (

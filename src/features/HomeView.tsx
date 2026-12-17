@@ -1,3 +1,4 @@
+import { LofiRunPreview } from "./home/LofiRunPreview";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getPrice } from "../lib/prices";
@@ -301,6 +302,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
 
       {!isPage && network === "mainnet" && (
         <>
+          <LofiRunPreview onOpen={() => goTo("game")} />
           <PredictionsPreview onOpen={() => goTo("predict")} />
           <EarnPreview holdings={holdings} onOpen={() => goTo("earn")} />
           <PerpsPreview
