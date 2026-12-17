@@ -214,7 +214,7 @@ export function TokenListBody({
   holdingsError?: string | null;
   limit?: number;
   onOpenHolding: (h: TokenHolding) => void;
-  onBuy: (coinType: string) => void;
+  onBuy: (row: MarketRow) => void;
   onSeeAll?: () => void;
   onTab: (t: ListTab) => void;
 }) {
@@ -286,7 +286,7 @@ export function TokenListBody({
       <>
         <ul className="-mx-2 mt-1">
           {cap(watch.rows).map((r) => (
-            <MarketRowItem key={r.coinType} r={r} onClick={() => onBuy(r.coinType)} />
+            <MarketRowItem key={r.coinType} r={r} onClick={() => onBuy(r)} />
           ))}
         </ul>
         {seeAll(watch.rows.length)}
@@ -302,7 +302,7 @@ export function TokenListBody({
     <>
       <ul className="-mx-2 mt-1">
         {cap(rows).map((r, i) => (
-          <MarketRowItem key={r.coinType} r={r} rank={i + 1} onClick={() => onBuy(r.coinType)} />
+          <MarketRowItem key={r.coinType} r={r} rank={i + 1} onClick={() => onBuy(r)} />
         ))}
       </ul>
       {seeAll(rows.length)}

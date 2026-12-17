@@ -4,15 +4,15 @@ import { getPrice } from "../lib/prices";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CandlestickChart, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, RefreshCw, Snowflake } from "lucide-react";
 import { useWallet } from "../wallet/WalletProvider";
 import { useNetwork } from "../wallet/network";
-import { usePortfolio, SUI_TYPE, type TokenHolding } from "../hooks/usePortfolio";
+import { usePortfolio, SUI_TYPE } from "../hooks/usePortfolio";
 import { useStakes } from "./earn/NativeStaking";
 import { TokenIcon } from "../components/TokenIcon";
 import { formatAmount, formatUsd, shortAddress } from "../lib/format";
-import { LOFI_TYPE } from "../lib/tokens";
+import { LOFI_TYPE, USDC_TYPE } from "../lib/tokens";
 import { tokenInfoQuery } from "../hooks/useTokenInfo";
 import { SendSheet } from "./SendSheet";
 import { ReceiveSheet } from "./ReceiveSheet";
-import { TokenSheet } from "./home/TokenSheet";
+import { TokenPage, type TokenRef } from "./token/TokenPage";
 import { LIST_TABS, ListTabs, PREVIEW_ROWS, TokenListBody, type ListTab } from "./home/TokenLists";
 import { EarnPreview, PerpsPreview, PredictionsPreview } from "./home/HomePreviews";
 import type { Tab } from "../App";
@@ -76,6 +76,11 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
   // Ask Yeti can open Send pre-filled: #home?send=<coinType>&to=…&amount=…
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+    if (params.get("receive")) {
+      setSheet("receive");
+      history.replaceState(null, "", "#home");
+      return;
+    }
     const type = params.get("send");
     if (!type) return;
     setSendType(type);
@@ -83,7 +88,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
     setSheet("send");
     history.replaceState(null, "", "#home");
   }, []);
-  const [tokenOpen, setTokenOpen] = useState<TokenHolding | null>(null);
+  const [tokenOpen, setTokenOpen] = useState<TokenRef | null>(null);
   const [listTab, setListTab] = useState<ListTab>(() => {
     const q = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab") as ListTab | null;
     if (isPage && q && LIST_TABS.includes(q)) return q;
@@ -287,8 +292,8 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
           holdingsPending={portfolio.isPending}
           holdingsError={portfolio.error ? (portfolio.error as Error).message : null}
           limit={isPage ? undefined : PREVIEW_ROWS}
-          onOpenHolding={setTokenOpen}
-          onBuy={(t) => goTo(swapLink(SUI_TYPE, t))}
+          onOpenHolding={(h) => setTokenOpen({ coinType: h.coinType, symbol: h.symbol, name: h.name, iconUrl: h.iconUrl })}
+          onBuy={(r) => setTokenOpen({ coinType: r.coinType, symbol: r.symbol, iconUrl: r.iconUrl })}
           onSeeAll={() => goTo(`tokens?tab=${listTab}`)}
           onTab={pickTab}
         />
@@ -317,20 +322,24 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
         initialAmount={sendPrefill.amount}
       />
       <ReceiveSheet open={sheet === "receive"} onClose={() => setSheet(null)} address={account.address} name={suins.data} />
-      <TokenSheet
-        token={tokenOpen}
-        onClose={() => setTokenOpen(null)}
-        onSend={(t) => {
-          setTokenOpen(null);
-          setSendType(t.coinType);
-          setSheet("send");
-        }}
-        onReceive={() => {
-          setTokenOpen(null);
-          setSheet("receive");
-        }}
-        onSwap={(t) => goTo(swapLink(t.coinType, t.coinType === SUI_TYPE ? LOFI_TYPE : SUI_TYPE))}
-      />
+      {tokenOpen && (
+        <TokenPage
+          key={tokenOpen.coinType}
+          token={tokenOpen}
+          holding={holdings.find((h) => h.coinType === tokenOpen.coinType)}
+          onClose={() => setTokenOpen(null)}
+          onSend={() => {
+            setSendType(tokenOpen.coinType);
+            setTokenOpen(null);
+            setSheet("send");
+          }}
+          onReceive={() => {
+            setTokenOpen(null);
+            setSheet("receive");
+          }}
+          onSwap={() => goTo(swapLink(tokenOpen.coinType, tokenOpen.coinType === SUI_TYPE ? USDC_TYPE : SUI_TYPE))}
+        />
+      )}
     </div>
   );
 }
