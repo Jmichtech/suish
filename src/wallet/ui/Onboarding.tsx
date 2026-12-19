@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, KeyRound, Loader2, Plus, ShieldAlert, Snowflake } from "lucide-react";
+import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, KeyRound, Loader2, Plus, ShieldAlert } from "lucide-react";
 import { useWallet } from "../WalletProvider";
 import { isValidMnemonic, isValidPrivateKey, newMnemonic } from "../keys";
 import { copySecret } from "../../lib/clipboard";
@@ -87,7 +87,7 @@ export function Onboarding() {
   if (step === "welcome") {
     return (
       <div className="flex flex-col items-center py-10 text-center">
-        <Snowflake className="mb-6 h-14 w-14 text-primary" />
+        <img src="/brand/suish-coin.svg" width={104} height={104} alt="Suish" className="mb-6 drop-shadow-[0_10px_40px_rgba(56,189,248,0.45)]" />
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           Swish your <span className="text-primary">Sui</span>.
         </h1>

@@ -1,0 +1,14 @@
+{
+  "name": "Suish — Swish your Sui",
+  "short_name": "Suish",
+  "description": "The Sui super wallet: swap, perps, earn, predict and play.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1630",
+  "theme_color": "#0b1630",
+  "icons": [
+    { "src": "/brand/suish-coin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/suish-coin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

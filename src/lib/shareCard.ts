@@ -52,11 +52,13 @@ export async function renderCard(c: CardContent): Promise<Blob> {
   // brand
   g.fillStyle = "#ffffff";
   g.font = "700 44px system-ui, -apple-system, Segoe UI, sans-serif";
-  g.fillText("Suish", 70, 100);
-  g.fillStyle = accent;
-  g.beginPath();
-  g.arc(52, 86, 10, 0, Math.PI * 2);
-  g.fill();
+  const coin = await loadImage("/brand/suish-coin-512.png");
+  if (coin) {
+    g.drawImage(coin, 56, 52, 64, 64);
+    g.fillText("Suish", 134, 100);
+  } else {
+    g.fillText("Suish", 70, 100);
+  }
 
   g.fillStyle = accent;
   g.font = "600 30px system-ui, -apple-system, Segoe UI, sans-serif";
@@ -80,4 +82,13 @@ export async function renderCard(c: CardContent): Promise<Blob> {
   g.fillText("suish.vercel.app · the Sui super-wallet · @lofitheyeti", 70, 605);
 
   return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't draw the card"))), "image/png"));
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }

@@ -23,8 +23,11 @@ export function UnlockScreen() {
 
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center py-12 text-center">
-      <div className="mb-5 rounded-2xl bg-accent p-4 text-primary">
-        <Lock className="h-8 w-8" />
+      <div className="relative mb-5">
+        <img src="/brand/suish-coin.svg" width={84} height={84} alt="Suish" className="drop-shadow-[0_8px_30px_rgba(56,189,248,0.4)]" />
+        <span className="absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full bg-card text-primary ring-4 ring-background">
+          <Lock className="h-4 w-4" />
+        </span>
       </div>
       <h1 className="text-2xl font-bold">Welcome back</h1>
       {wallet.active && (
