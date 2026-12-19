@@ -172,15 +172,19 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   if (!live) {
     return <Shell goTo={goTo}><Notice text="Yeti Predictions runs on mainnet. Switch network in Settings." /></Shell>;
   }
-  if (mode.data && mode.data !== "delayed" && mode.data !== "immediate") {
-    return <Shell goTo={goTo}><Notice text={`DeepBook Predict isn't taking orders right now (${mode.data}).`} /></Shell>;
-  }
+  // If DeepBook pauses or upgrades Predict, keep showing rounds and prices; only betting stops.
+  const tradingOff = !!mode.data && mode.data !== "delayed" && mode.data !== "immediate";
 
   const timeLeft = market ? Number(market.expiryMs) - now : 0;
   const b = board.data;
 
   return (
     <Shell goTo={goTo}>
+      {tradingOff && (
+        <div className="mb-3 rounded-2xl bg-amber-400/10 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-300/25">
+          {mode.data === "retired" ? "DeepBook upgraded Predict. Betting is paused in Suish until we update; prices below are still live." : "DeepBook Predict isn't taking bets right now. Prices below are still live."}
+        </div>
+      )}
       {/* Rounds */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {markets.isPending && [0, 1, 2].map((i) => <div key={i} className="h-9 w-24 shrink-0 animate-pulse rounded-full bg-card/60" />)}
@@ -259,7 +263,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           ) : (
             <button
               onClick={placeBet}
-              disabled={!side || !b || !!step || timeLeft < 20_000}
+              disabled={tradingOff || !side || !b || !!step || timeLeft < 20_000}
               className={`mt-4 w-full rounded-xl py-3 font-semibold text-background disabled:opacity-40 ${side === "down" ? "bg-destructive" : "bg-success"}`}
             >
               {step ? (

@@ -7,12 +7,12 @@
     "dev": "vite",
     "build": "pnpm build:api && tsc && vite build",
     "preview": "vite preview",
-    "build:api": "esbuild server/game.ts --bundle --platform=node --format=esm --target=node20 --external:@neondatabase/serverless --external:@mysten/sui --outfile=api/game.js --banner:js='// Generated from server/game.ts by `pnpm build:api` — do not edit by hand.'"
+    "build:api": "esbuild server/game.ts --bundle --platform=node --format=esm --target=node20 --external:@neondatabase/serverless --external:@mysten/sui --outfile=api/game.js --banner:js='// Generated from server/game.ts by `pnpm build:api` \u2014 do not edit by hand.'"
   },
   "dependencies": {
     "@cetusprotocol/aggregator-sdk": "1.8.2",
-    "@mysten/deepbook-v3": "^3.1.2",
-    "@mysten/sui": "^3.1.2",
+    "@mysten/deepbook-v3": "^3.4.0",
+    "@mysten/sui": "^3.2.0",
     "@mysten/walrus": "2.0.5",
     "@mysten/walrus-wasm": "0.3.1",
     "@neondatabase/serverless": "^1.2.2",
@@ -36,5 +36,10 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "@mysten/sui": "3.2.0"
+    }
   }
 }
