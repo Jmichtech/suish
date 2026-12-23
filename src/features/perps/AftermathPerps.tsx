@@ -222,7 +222,7 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
       </section>
 
       {selected && (
-        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 bg-gradient-to-t from-background via-background/95 to-transparent pt-3 pb-3">
+        <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 bg-gradient-to-t from-background via-background/95 to-transparent pt-3 pb-3">
           <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 px-4">
             <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.42_0.09_150)] py-4 text-lg font-bold text-[oklch(0.86_0.17_150)] active:scale-[0.98]">
               <TrendingUp className="h-4 w-4" /> Long

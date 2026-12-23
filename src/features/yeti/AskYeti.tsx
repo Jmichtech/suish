@@ -225,7 +225,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
           e.preventDefault();
           send(input);
         }}
-        className={`${panel ? "mt-3 shrink-0" : "sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] mt-4"} flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur`}
+        className={`${panel ? "mt-3 shrink-0" : "sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] mt-4"} flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur`}
       >
         <input
           value={input}

@@ -113,8 +113,8 @@ function PredictionCard({ m, spot, spark, onOpen }: { m: ActiveMarket; spot: num
         {target != null && <p className="-mt-1 text-right text-[10px] text-muted-foreground tabular-nums">Target {fmtPrice(target)}</p>}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 text-sm font-semibold">
-        <span className="rounded-full bg-success/15 py-2 text-center text-success">Up {board.data ? cents(board.data.up) : "…"}</span>
-        <span className="rounded-full bg-red-400/15 py-2 text-center text-red-300">Down {board.data ? cents(board.data.down) : "…"}</span>
+        <span className="rounded-full bg-[oklch(0.42_0.09_150)] py-2.5 text-center font-bold text-[oklch(0.88_0.17_150)]">Up {board.data ? cents(board.data.up) : "…"}</span>
+        <span className="rounded-full bg-[oklch(0.36_0.08_20)] py-2.5 text-center font-bold text-[oklch(0.8_0.15_20)]">Down {board.data ? cents(board.data.down) : "…"}</span>
       </div>
     </button>
   );

@@ -175,17 +175,23 @@ function App() {
       </main>
 
       {unlocked && (
-        <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/5 bg-background/92 backdrop-blur-md">
-          <div className="mx-auto grid max-w-xl grid-cols-5 px-2 pb-[env(safe-area-inset-bottom)]">
+        <nav className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
+          {/* Floating pill bar, like Jupiter's */}
+          <div className="mx-auto grid h-[4.25rem] max-w-md grid-cols-5 items-center gap-1 rounded-full bg-[oklch(0.2_0.03_255/0.88)] px-1.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.7)] ring-1 ring-white/10 backdrop-blur-xl">
             {NAV.map((t) => {
               const on = tab === t.id || (t.id === "more" && ["predict", "game"].includes(tab)) || (t.id === "home" && tab === "tokens");
               return (
-                <button key={t.id} onClick={() => goTo(t.id)} aria-label={t.label} title={t.label} className="flex h-16 items-center justify-center">
-                  <span
-                    className={`flex h-10 w-14 items-center justify-center rounded-full transition-colors [&_svg]:h-[22px] [&_svg]:w-[22px] ${on ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    {t.icon}
-                  </span>
+                <button
+                  key={t.id}
+                  onClick={() => goTo(t.id)}
+                  aria-label={t.label}
+                  aria-current={on ? "page" : undefined}
+                  className={`flex h-[3.4rem] flex-col items-center justify-center gap-0.5 rounded-full transition-all duration-200 [&_svg]:h-[22px] [&_svg]:w-[22px] ${
+                    on ? "bg-white/[0.12] text-foreground shadow-inner ring-1 ring-white/10" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <span className={on ? "text-primary" : ""}>{t.icon}</span>
+                  <span className="text-[11px] leading-none font-semibold">{t.label}</span>
                 </button>
               );
             })}

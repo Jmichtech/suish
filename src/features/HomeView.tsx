@@ -160,43 +160,52 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
         </div>
       )}
       {!isPage && (
-      <section className="pt-2">
-        <button onClick={() => setHidden(!hidden)} className="flex items-center gap-1.5 text-sm text-muted-foreground" aria-label="Hide balance">
-          Net worth {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-        </button>
-        <p className="mt-1 text-[2.75rem] leading-none font-bold tracking-tight tabular-nums">
-          {portfolio.isPending ? <span className="inline-block h-11 w-44 animate-pulse rounded-xl bg-card" /> : anyPriced ? money(total) : "$0.00"}
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {pnl != null && pnlPct != null && (
-            <span
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
-                pnl > 0.000001 ? "bg-success/15 text-success" : pnl < -0.000001 ? "bg-red-400/15 text-red-300" : "bg-card text-muted-foreground"
-              }`}
-            >
-              {hidden ? "••••" : `${pnl >= 0 ? "+" : "-"}$${fmtDelta(Math.abs(pnl))}`} · {pnlPct >= 0 ? "+" : ""}
-              {pnlPct.toFixed(2)}%<span className="ml-1 font-normal opacity-70">24h</span>
-            </span>
-          )}
+      <section className="relative pt-2">
+        <div className="pointer-events-none absolute -top-16 -left-10 h-56 w-72 rounded-full bg-primary/15 blur-3xl" />
+        <div className="relative flex items-center justify-between">
+          <button onClick={() => setHidden(!hidden)} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground" aria-label="Hide balance">
+            Net worth {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          </button>
           <button
             onClick={() => navigator.clipboard?.writeText(account.address)}
-            className="flex items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-full bg-card/80 px-2.5 py-1 font-mono text-[11px] text-muted-foreground ring-1 ring-white/5 hover:text-foreground"
             title="Copy address"
           >
             {suins.data ?? shortAddress(account.address)}
             <Copy className="h-3 w-3" />
           </button>
         </div>
+        <p className="relative mt-1.5 text-[3.1rem] leading-none font-extrabold tracking-tight tabular-nums">
+          {portfolio.isPending ? <span className="inline-block h-12 w-48 animate-pulse rounded-xl bg-card" /> : anyPriced ? money(total) : "$0.00"}
+        </p>
+        {pnl != null && pnlPct != null && (
+          <p className={`relative mt-2 flex items-center gap-2 text-[15px] font-semibold tabular-nums ${pnl > 0.000001 ? "text-success" : pnl < -0.000001 ? "text-red-300" : "text-muted-foreground"}`}>
+            {hidden ? "••••" : `${pnl >= 0 ? "+" : "−"}$${fmtDelta(Math.abs(pnl))}`}
+            <span className={`rounded-md px-1.5 py-0.5 text-xs ${pnl > 0.000001 ? "bg-success/15" : pnl < -0.000001 ? "bg-red-400/15" : "bg-card"}`}>
+              {pnlPct >= 0 ? "+" : ""}
+              {pnlPct.toFixed(2)}%
+            </span>
+            <span className="text-xs font-medium text-muted-foreground">Today</span>
+          </p>
+        )}
         {(stakedUsd > 0 || perpsUsd > 0) && (
-          <div className="mt-2 flex gap-4 text-xs text-muted-foreground">
-            <span>Wallet {money(walletUsd)}</span>
-            {stakedUsd > 0 && <span>Staked {money(stakedUsd)}</span>}
-            {perpsUsd > 0 && <span>Perps {money(perpsUsd)}</span>}
+          <div className="relative mt-3 flex flex-wrap gap-1.5 text-[11px]">
+            {[
+              ["Wallet", walletUsd],
+              ["Staked", stakedUsd],
+              ["Perps", perpsUsd],
+            ]
+              .filter(([, v]) => (v as number) > 0)
+              .map(([k, v]) => (
+                <span key={k as string} className="rounded-full bg-card/80 px-2.5 py-1 text-muted-foreground ring-1 ring-white/5">
+                  {k} <b className="font-semibold text-foreground">{money(v as number)}</b>
+                </span>
+              ))}
           </div>
         )}
         {network !== "mainnet" && <p className="mt-2 text-xs text-amber-300">You're on {network}. Switch to mainnet for real balances.</p>}
 
-        <div className="mt-6 grid grid-cols-4">
+        <div className="relative mt-6 grid grid-cols-4 gap-2.5">
           <ActionButton
             icon={<ArrowUpRight />}
             label="Send"
@@ -221,7 +230,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
       {network === "mainnet" && (
         <button
           onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))}
-          className="flex w-full items-center gap-3 rounded-3xl bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-indigo-500/10 p-3.5 pr-4 text-left"
+          className="flex w-full items-center gap-3 rounded-3xl bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-indigo-500/10 p-3.5 pr-4 text-left ring-1 ring-sky-300/15"
         >
           <TokenIcon src={lofiInfo.data?.iconUrl ?? null} symbol="LOFI" coinType={LOFI_TYPE} size={40} />
           <div className="min-w-0 flex-1">
@@ -356,15 +365,17 @@ function fmtDelta(v: number): string {
 
 function ActionButton({ icon, label, onClick, disabled, primary }: { icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean; primary?: boolean }) {
   return (
-    <button onClick={onClick} disabled={disabled} className="group flex flex-col items-center gap-2 text-xs font-medium text-muted-foreground disabled:opacity-40">
-      <span
-        className={`flex h-14 w-14 items-center justify-center rounded-full transition-transform group-active:scale-95 [&_svg]:h-6 [&_svg]:w-6 ${
-          primary ? "bg-primary text-primary-foreground" : "bg-card text-primary group-hover:bg-accent"
-        }`}
-      >
-        {icon}
-      </span>
-      <span className="text-foreground/90">{label}</span>
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`group flex h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-3xl text-xs font-semibold transition active:scale-95 disabled:opacity-40 [&_svg]:h-[22px] [&_svg]:w-[22px] ${
+        primary
+          ? "bg-gradient-to-b from-sky-300 to-primary text-primary-foreground shadow-[0_10px_28px_-10px] shadow-primary/70"
+          : "bg-card/80 text-foreground ring-1 ring-white/5 hover:bg-card"
+      }`}
+    >
+      <span className={primary ? "" : "text-primary"}>{icon}</span>
+      {label}
     </button>
   );
 }

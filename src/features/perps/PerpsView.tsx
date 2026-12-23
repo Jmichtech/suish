@@ -91,7 +91,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
             !drawer && (
               <button
                 onClick={() => (wide ? toggleSide(true) : openDrawer())}
-                className="fixed right-4 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-[calc((100vw-36rem)/2-4.5rem)]"
+                className="fixed right-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-[calc((100vw-36rem)/2-4.5rem)]"
                 aria-label="Ask Yeti about this market"
               >
                 <YetiMark size={24} /> Ask Yeti
