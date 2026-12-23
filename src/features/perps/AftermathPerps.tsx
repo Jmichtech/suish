@@ -42,6 +42,7 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
   const [funding, setFunding] = useState<"deposit" | "withdraw" | null>(null);
   const [picker, setPicker] = useState(false);
   const [order, setOrder] = useState<"long" | "short" | null>(null);
+  const [tab, setTab] = useState<"positions" | "account">("positions");
 
   const markets = useQuery({ queryKey: ["af-markets"], queryFn: fetchMarkets, refetchInterval: 10_000 });
   const acct = useQuery({ queryKey: ["af-account", address], enabled: !!address, refetchInterval: 8_000, queryFn: () => fetchAccount(address!) });
@@ -51,6 +52,15 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
   };
 
   const selected = markets.data?.find((m) => m.marketId === marketId) ?? markets.data?.[0];
+  // Featured chips: the majors first, then the selected market if it isn't one of them.
+  const chips = useMemo(() => {
+    const all = markets.data ?? [];
+    const order = ["BTC", "ETH", "SUI", "SOL"];
+    const majors = order.map((b) => all.find((m) => marketBase(m) === b)).filter((m): m is PerpetualsMarket => !!m);
+    const rest = all.filter((m) => !majors.includes(m)).slice(0, 4);
+    const list = [...majors, ...rest];
+    return selected && !list.includes(selected) ? [selected, ...list] : list;
+  }, [markets.data, selected]);
   const [livePrice, setLivePrice] = useState<number | null>(null);
   useEffect(() => setLivePrice(null), [selected?.marketId]);
   const price = livePrice ?? selected?.indexPrice ?? 0;
@@ -89,39 +99,80 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
     <div className="space-y-5">
       {markets.isError && <p className="text-sm text-destructive-foreground">Couldn't load markets: {friendlyError(markets.error)}</p>}
 
-      {/* Market header */}
+      {/* Market chips, like Jupiter's: featured markets in a row, the rest behind the chevron */}
       {markets.isPending || !selected ? (
-        <div className="h-20 animate-pulse rounded-3xl bg-card/60" />
+        <div className="h-36 animate-pulse rounded-3xl bg-card/60" />
       ) : (
         <div>
-          <button onClick={() => setPicker(true)} className="flex items-center gap-2.5 rounded-full bg-card/80 py-1.5 pr-3 pl-1.5">
-            <MarketBadge market={selected} />
-            <span className="font-semibold">{marketSymbol(selected)}</span>
-            <span className="rounded-md bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{Math.floor(selected.maxLeverage())}x</span>
-            <ChevronDown className="h-4 w-4 text-muted-foreground" />
-          </button>
-          <div className="mt-3 flex items-end gap-3">
-            <FlashPrice value={price} />
-            {change != null && (
-              <span className={`mb-0.5 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${change >= 0 ? "bg-success/15 text-success" : "bg-red-400/15 text-red-300"}`}>
-                {change >= 0 ? "+" : ""}
-                {(change * 100).toFixed(2)}%
-              </span>
-            )}
+          <div className="-mx-4 flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 py-0.5 [scrollbar-width:none]">
+              {chips.map((m) => {
+                const on = m.marketId === selected.marketId;
+                return (
+                  <button
+                    key={m.marketId}
+                    onClick={() => pick(m.marketId)}
+                    className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-[15px] font-bold transition ${on ? "bg-white text-background shadow-lg shadow-white/10" : "bg-card/80 text-foreground ring-1 ring-white/5"}`}
+                  >
+                    <MarketBadge market={m} size={26} />
+                    {marketBase(m)}
+                    <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold ${on ? "bg-background/10" : "bg-white/10"}`}>{Math.floor(m.maxLeverage())}x</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button onClick={() => setPicker(true)} aria-label="All markets" className="mr-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card/80 ring-1 ring-white/5">
+              <ChevronDown className="h-5 w-5" />
+            </button>
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-2 text-[11px]">
-            <MiniStat label="24h high" value={day.data ? `$${fmtPrice(day.data.high)}` : "—"} />
-            <MiniStat label="24h low" value={day.data ? `$${fmtPrice(day.data.low)}` : "—"} />
-            <MiniStat label="24h vol" value={day.data ? compactUsd(day.data.volumeUsd) : "—"} />
-            <MiniStat label="Funding" value={`${(selected.estimatedFundingRate() * 100).toFixed(4)}%`} tone={selected.estimatedFundingRate() >= 0 ? "up" : "down"} />
+
+          {/* Price + 24h stats */}
+          <div className="mt-5 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <FlashPrice value={price} />
+              {change != null && (
+                <>
+                  <p className={`mt-1.5 text-lg font-semibold tabular-nums ${change >= 0 ? "text-success" : "text-red-300"}`}>
+                    {change >= 0 ? "+" : "−"}${fmtPrice(Math.abs(price - price / (1 + change)))}
+                  </p>
+                  <span className={`mt-1 inline-block rounded-lg px-2.5 py-1 text-sm font-semibold tabular-nums ${change >= 0 ? "bg-success/15 text-success" : "bg-red-400/15 text-red-300"}`}>
+                    {change >= 0 ? "+" : ""}
+                    {(change * 100).toFixed(2)}% (24h)
+                  </span>
+                </>
+              )}
+            </div>
+            <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-4 gap-y-1 pt-1 text-sm">
+              {[
+                ["24H Vol", day.data ? compactUsd(day.data.volumeUsd) : "—"],
+                ["24H High", day.data ? `$${fmtPrice(day.data.high)}` : "—"],
+                ["24H Low", day.data ? `$${fmtPrice(day.data.low)}` : "—"],
+                ["Funding", `${(selected.estimatedFundingRate() * 100).toFixed(4)}%`],
+              ].map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className={`text-right font-semibold tabular-nums ${k === "Funding" ? (selected.estimatedFundingRate() >= 0 ? "text-success" : "text-red-300") : ""}`}>{v}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       )}
 
       {selected && <PerpsChart key={selected.marketId} marketId={selected.marketId} price={selected.indexPrice} decimals={priceDecimals(price)} onLivePrice={setLivePrice} />}
 
-      {/* Account */}
-      {acct.isPending ? (
+      {/* Positions / Account, like Jupiter's tabs */}
+      <section>
+        <div className="-mx-4 mb-3 flex gap-6 border-b border-white/5 px-4">
+          {(["positions", "account"] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)} className={`relative pb-2.5 text-[17px] font-bold ${tab === t ? "text-foreground" : "text-muted-foreground"}`}>
+              {t === "positions" ? `Positions (${positions.length})` : "Account"}
+              {tab === t && <span className="absolute inset-x-3 -bottom-px h-[3px] rounded-full bg-primary" />}
+            </button>
+          ))}
+        </div>
+        {tab === "account" || !account ? (
+          acct.isPending ? (
         <div className="h-28 animate-pulse rounded-3xl bg-card/60" />
       ) : !account ? (
         <div className="rounded-3xl bg-card/70 p-5 text-center">
@@ -154,28 +205,29 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
             <Stat label="Unrealized PnL" value={`${a!.totalUnrealizedPnlUsd >= 0 ? "+" : ""}${formatUsd(a!.totalUnrealizedPnlUsd)}`} tone={a!.totalUnrealizedPnlUsd >= 0 ? "up" : "down"} />
           </div>
         </div>
-      )}
-
-      {account && (
-        <section className="space-y-2">
-          <h2 className="px-1 font-semibold">
-            Positions <span className="text-muted-foreground">{positions.length || ""}</span>
-          </h2>
-          {positions.length === 0 ? (
-            <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground">No open positions.</p>
-          ) : (
-            positions.map((p) => <PositionCard key={p.marketId} position={p} market={markets.data?.find((m) => m.marketId === p.marketId)} account={account} onDone={refresh} />)
-          )}
-        </section>
-      )}
+      )
+        ) : positions.length === 0 ? (
+          <div className="flex flex-col items-center gap-1 rounded-3xl border border-dashed border-white/10 px-6 py-8 text-center">
+            <TrendingUp className="mb-1 h-7 w-7 text-primary" />
+            <p className="font-semibold">No open positions</p>
+            <p className="text-sm text-muted-foreground">Open a trade with Long or Short below.</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {positions.map((p) => (
+              <PositionCard key={p.marketId} position={p} market={markets.data?.find((m) => m.marketId === p.marketId)} account={account} onDone={refresh} />
+            ))}
+          </div>
+        )}
+      </section>
 
       {selected && (
         <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 bg-gradient-to-t from-background via-background/95 to-transparent pt-3 pb-3">
           <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 px-4">
-            <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3.5 font-semibold text-background active:scale-[0.98]">
+            <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.42_0.09_150)] py-4 text-lg font-bold text-[oklch(0.86_0.17_150)] active:scale-[0.98]">
               <TrendingUp className="h-4 w-4" /> Long
             </button>
-            <button onClick={() => (account ? setOrder("short") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-red-400 py-3.5 font-semibold text-background active:scale-[0.98]">
+            <button onClick={() => (account ? setOrder("short") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.36_0.08_20)] py-4 text-lg font-bold text-[oklch(0.75_0.17_20)] active:scale-[0.98]">
               <TrendingDown className="h-4 w-4" /> Short
             </button>
           </div>
@@ -267,15 +319,6 @@ function FlashPrice({ value }: { value: number }) {
   }, [value]);
   return (
     <p className={`text-[2.1rem] leading-none font-bold tracking-tight tabular-nums transition-colors duration-300 ${dir === "up" ? "text-success" : dir === "down" ? "text-red-300" : ""}`}>${fmtPrice(value)}</p>
-  );
-}
-
-function MiniStat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
-  return (
-    <div className="min-w-0 rounded-2xl bg-card/60 px-2.5 py-2">
-      <p className="truncate text-muted-foreground">{label}</p>
-      <p className={`truncate font-semibold tabular-nums ${tone === "up" ? "text-success" : tone === "down" ? "text-red-300" : "text-foreground"}`}>{value}</p>
-    </div>
   );
 }
 
