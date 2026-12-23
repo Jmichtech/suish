@@ -88,3 +88,20 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .lofi-flake, .lofi-sled { animation: none; }
 }
+
+/* Light sweep across primary buttons */
+@keyframes suish-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  60%, 100% { transform: translateX(220%) skewX(-20deg); }
+}
+.suish-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  animation: suish-shine 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .suish-shine::after { animation: none; display: none; }
+}

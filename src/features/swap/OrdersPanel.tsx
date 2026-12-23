@@ -154,13 +154,19 @@ export function OrdersPanel() {
 
   return (
     <section className="mt-6">
-      <div className="-mx-4 mb-3 flex gap-5 border-b border-white/5 px-4">
-        {(["open", "history"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`relative pb-2 text-[15px] font-semibold ${tab === t ? "text-foreground" : "text-muted-foreground"}`}>
-            {t === "open" ? `Open orders${openList.length ? ` (${openList.length})` : ""}` : "History"}
-            {tab === t && <span className="absolute inset-x-1 -bottom-px h-0.5 rounded-full bg-primary" />}
-          </button>
-        ))}
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-lg font-bold">Your orders</h3>
+        <div className="flex rounded-full bg-card/70 p-1 ring-1 ring-white/5">
+          {(["open", "history"] as const).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold transition ${tab === t ? "bg-white/10 text-foreground" : "text-muted-foreground"}`}
+            >
+              {t === "open" ? `Open${openList.length ? ` · ${openList.length}` : ""}` : "History"}
+            </button>
+          ))}
+        </div>
       </div>
       {err && <p className="mb-2 rounded-xl bg-destructive/30 p-2.5 text-sm text-destructive-foreground">{err}</p>}
       {orders.isPending ? (
@@ -170,8 +176,10 @@ export function OrdersPanel() {
       ) : orders.isError ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Couldn't load your orders.</p>
       ) : list.length === 0 ? (
-        <div className="flex flex-col items-center gap-1.5 py-8 text-center">
-          <Inbox className="h-9 w-9 text-primary/70" />
+        <div className="flex flex-col items-center gap-1.5 rounded-3xl border border-dashed border-white/10 px-6 py-8 text-center">
+          <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/25 to-primary/5 ring-1 ring-primary/20">
+            <Inbox className="h-7 w-7 text-primary" />
+          </span>
           <p className="font-semibold">{tab === "open" ? "No open orders" : "No past orders"}</p>
           <p className="text-sm text-muted-foreground">{tab === "open" ? "Limit and recurring orders you place show up here." : "Finished, cancelled and expired orders show up here."}</p>
         </div>

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
 import { getPrices } from "../../lib/prices";
 import { buildSwapTx, friendlySwapError, getQuote, quoteEdge, ROUTER_LABEL, type SwapQuote } from "../../lib/swapExec";
-import { AlertCircle, AlertTriangle, ArrowDownUp, CheckCircle2, ChevronDown, ChevronUp, Loader2, ReceiptText, Route, Settings2, Trophy, Wallet } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowDownUp, BadgePercent, Bot, CheckCircle2, ChevronDown, ChevronUp, Loader2, ReceiptText, Route, Settings2, ShieldCheck, Trophy, Undo2, Wallet } from "lucide-react";
 import { Keypad, applyKey, type PadKey } from "../../components/Keypad";
 import { TradeTabs } from "../../components/TradeTabs";
 import { OrdersPanel } from "./OrdersPanel";
@@ -140,6 +140,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
   useEffect(() => setImpactOk(false), [amount, fromType, toType]);
   const canSwap = network === "mainnet" && hasRoute && !amountError && !stale && status.kind !== "pending" && !!wallet.active && (!extremeImpact || impactOk);
 
+  const [spin, setSpin] = useState(0);
   function flip() {
     setFromType(toType);
     setToType(fromType);
@@ -310,88 +311,123 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     <div>
       <TradeTabs active="swap" goTo={goTo} />
 
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="flex gap-1 rounded-full bg-card/80 p-1">
-          {(["market", "limit", "recurring"] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => {
-                setMode(m);
-                setStatus({ kind: "idle" });
-                if (m !== "limit") setField("amount");
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold capitalize ${mode === m ? "bg-accent text-foreground" : "text-muted-foreground"}`}
-            >
-              {m}
+      {/* The swap card */}
+      <div className="relative">
+        <div className="pointer-events-none absolute -top-10 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
+        <div className="relative rounded-[2rem] bg-gradient-to-b from-card/95 to-card/70 p-2 shadow-[0_30px_80px_-30px] shadow-primary/30 ring-1 ring-white/10">
+          {/* Mode + slippage */}
+          <div className="flex items-center justify-between gap-2 p-1.5 pb-2.5">
+            <div className="relative grid grid-cols-3 rounded-full bg-background/60 p-1 ring-1 ring-white/5">
+              <span
+                className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-gradient-to-b from-white/15 to-white/5 shadow-sm ring-1 ring-white/10 transition-transform duration-300 ease-out"
+                style={{ transform: `translateX(${["market", "limit", "recurring"].indexOf(mode) * 100}%)` }}
+              />
+              {(["market", "limit", "recurring"] as const).map((m) => (
+                <button
+                  key={m}
+                  onClick={() => {
+                    setMode(m);
+                    setStatus({ kind: "idle" });
+                    if (m !== "limit") setField("amount");
+                  }}
+                  className={`relative z-10 px-3.5 py-1.5 text-sm font-semibold capitalize transition-colors ${mode === m ? "text-foreground" : "text-muted-foreground"}`}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setShowSettings(true)} className="flex items-center gap-1.5 rounded-full bg-background/60 px-3 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-white/5 hover:text-foreground" aria-label="Slippage settings">
+              <Settings2 className="h-3.5 w-3.5" /> {(slippage * 100).toFixed(1)}%
             </button>
-          ))}
-        </div>
-        <button onClick={() => setShowSettings(true)} className="flex items-center gap-1 rounded-full bg-card/80 px-3 py-2 text-xs text-muted-foreground" aria-label="Slippage settings">
-          <Settings2 className="h-3.5 w-3.5" /> {(slippage * 100).toFixed(1)}%
-        </button>
-      </div>
-
-      <div className="relative space-y-1.5">
-        {/* Sell */}
-        <div className={`rounded-3xl bg-card/70 p-4 ring-1 ${field === "amount" && pad ? "ring-primary/40" : "ring-transparent"}`}>
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="font-medium text-muted-foreground">{mode === "recurring" ? "Spend in total" : "Sell"}</span>
-            <button onClick={() => setPct(1)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
-              <Wallet className="h-3.5 w-3.5" /> {formatAmount(balance)} <span className="font-semibold text-primary">Max</span>
-            </button>
           </div>
-          <div className="flex items-center gap-3">
-            <TokenButton info={fromInfo} onClick={() => setPicker("from")} />
-            <input
-              value={amount}
-              onFocus={() => focus("amount")}
-              onClick={() => focus("amount")}
-              onChange={(e) => /^\d*\.?\d*$/.test(e.target.value) && setAmount(e.target.value)}
-              inputMode={coarse ? "none" : "decimal"}
-              readOnly={coarse}
-              placeholder="0"
-              aria-label="Amount to sell"
-              className="min-w-0 flex-1 bg-transparent text-right text-3xl font-semibold outline-none placeholder:text-muted-foreground/60"
-            />
-          </div>
-          <p className="mt-1 h-4 text-right text-xs text-muted-foreground">{inUsd != null && inAmount > 0 ? formatUsd(inUsd) : ""}</p>
-        </div>
 
-        <button
-          onClick={flip}
-          className="absolute top-[7.45rem] left-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-background bg-accent p-2 text-primary transition-transform hover:rotate-180"
-          aria-label="Flip tokens"
-        >
-          <ArrowDownUp className="h-4 w-4" />
-        </button>
-
-        {/* Buy */}
-        <div className="rounded-3xl bg-card/70 p-4">
-          <div className="mb-2 flex items-center justify-between text-sm">
-            <span className="font-medium text-muted-foreground">{mode === "recurring" ? "Buy" : mode === "limit" ? "Buy (at your price)" : "Buy"}</span>
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Wallet className="h-3.5 w-3.5" /> {formatAmount(toHolding?.amount ?? 0)}
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <TokenButton info={toInfo} onClick={() => setPicker("to")} />
-            <div className="min-w-0 flex-1 truncate text-right text-3xl font-semibold">
-              {mode === "limit" ? (
-                limitOut > 0 ? formatAmount(limitOut, 6) : <span className="text-muted-foreground/60">0</span>
-              ) : mode === "recurring" ? (
-                <span className="text-base font-medium text-muted-foreground">{perOrder > 0 && marketRate ? `~${formatAmount(perOrder * marketRate, 4)} each order` : "Spread over time"}</span>
-              ) : quote.isFetching && !hasRoute ? (
-                <Loader2 className="ml-auto h-7 w-7 animate-spin text-muted-foreground" />
-              ) : outAmount > 0 ? (
-                formatAmount(outAmount, 6)
-              ) : (
-                <span className="text-muted-foreground/60">0</span>
-              )}
+          {/* Sell */}
+          <div className={`rounded-[1.6rem] bg-background/55 p-4 ring-1 transition ${field === "amount" && pad ? "ring-primary/50" : "ring-white/5"}`}>
+            <div className="mb-3 flex items-center justify-between text-xs">
+              <span className="font-semibold tracking-wide text-muted-foreground uppercase">{mode === "recurring" ? "Spend in total" : "You pay"}</span>
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <Wallet className="h-3.5 w-3.5" /> {formatAmount(balance)} {fromInfo?.symbol}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <TokenButton info={fromInfo} onClick={() => setPicker("from")} />
+              <input
+                value={amount}
+                onFocus={() => focus("amount")}
+                onClick={() => focus("amount")}
+                onChange={(e) => /^\d*\.?\d*$/.test(e.target.value) && setAmount(e.target.value)}
+                inputMode={coarse ? "none" : "decimal"}
+                readOnly={coarse}
+                placeholder="0"
+                aria-label="Amount to sell"
+                className="min-w-0 flex-1 bg-transparent text-right text-4xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/40"
+              />
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="flex gap-1">
+                {[0.25, 0.5, 1].map((p) => (
+                  <button
+                    key={p}
+                    onClick={() => setPct(p)}
+                    disabled={!(balance > 0)}
+                    className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-bold text-muted-foreground ring-1 ring-white/5 hover:bg-primary/15 hover:text-primary disabled:opacity-40"
+                  >
+                    {p === 1 ? "MAX" : `${p * 100}%`}
+                  </button>
+                ))}
+              </div>
+              <span className="text-sm text-muted-foreground tabular-nums">{inUsd != null && inAmount > 0 ? formatUsd(inUsd) : "$0.00"}</span>
             </div>
           </div>
-          <p className="mt-1 h-4 text-right text-xs text-muted-foreground">{mode === "market" && outUsd != null && outAmount > 0 ? formatUsd(outUsd) : ""}</p>
-        </div>
 
+          {/* Flip */}
+          <div className="relative z-10 -my-3.5 flex justify-center">
+            <button
+              onClick={() => {
+                setSpin((n) => n + 1);
+                flip();
+              }}
+              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-300 to-primary text-primary-foreground shadow-lg shadow-primary/30 ring-[5px] ring-card transition-transform duration-300 active:scale-95"
+              style={{ transform: `rotate(${spin * 180}deg)` }}
+              aria-label="Flip tokens"
+            >
+              <ArrowDownUp className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Buy */}
+          <div className="rounded-[1.6rem] bg-background/35 p-4 ring-1 ring-white/5">
+            <div className="mb-3 flex items-center justify-between text-xs">
+              <span className="font-semibold tracking-wide text-muted-foreground uppercase">{mode === "limit" ? "You receive · at your price" : mode === "recurring" ? "You buy" : "You receive"}</span>
+              <span className="flex items-center gap-1.5 text-muted-foreground">
+                <Wallet className="h-3.5 w-3.5" /> {formatAmount(toHolding?.amount ?? 0)} {toInfo?.symbol}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <TokenButton info={toInfo} onClick={() => setPicker("to")} />
+              <div className="min-w-0 flex-1 truncate text-right text-4xl font-bold tracking-tight">
+                {mode === "limit" ? (
+                  limitOut > 0 ? formatAmount(limitOut, 6) : <span className="text-muted-foreground/40">0</span>
+                ) : mode === "recurring" ? (
+                  <span className="text-base font-medium text-muted-foreground">{perOrder > 0 && marketRate ? `~${formatAmount(perOrder * marketRate, 4)} each order` : "Spread over time"}</span>
+                ) : quote.isFetching && !hasRoute ? (
+                  <Loader2 className="ml-auto h-8 w-8 animate-spin text-primary/70" />
+                ) : outAmount > 0 ? (
+                  <span className="bg-gradient-to-r from-foreground to-sky-200 bg-clip-text text-transparent">{formatAmount(outAmount, 6)}</span>
+                ) : (
+                  <span className="text-muted-foreground/40">0</span>
+                )}
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className="truncate">{fromInfo && toInfo && marketRate ? `1 ${fromInfo.symbol} ≈ ${formatAmount(marketRate, 6)} ${toInfo.symbol}` : ""}</span>
+              <span className="shrink-0 text-sm tabular-nums">{mode === "market" && outUsd != null && outAmount > 0 ? formatUsd(outUsd) : ""}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="relative mt-1.5 space-y-1.5">
         {/* Limit price */}
         {mode === "limit" && fromInfo && toInfo && (
           <div className={`rounded-3xl bg-card/70 p-4 ring-1 ${field === "price" && pad ? "ring-primary/40" : "ring-transparent"}`}>
@@ -479,7 +515,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
 
       {/* Quote details (market) */}
       {mode === "market" && rawIn > 0n && (
-        <div className="mt-3 space-y-2 rounded-3xl bg-card/50 p-4 text-sm">
+        <div className="mt-3 space-y-2.5 rounded-3xl bg-card/60 p-4 text-sm ring-1 ring-white/5">
           {quote.isError ? (
             <p className="flex items-center gap-2 text-destructive-foreground">
               <AlertCircle className="h-4 w-4" /> Couldn't get a quote. Check your connection and try again.
@@ -537,12 +573,17 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
         <button
           onClick={mode === "market" ? swap : prepareOrder}
           disabled={!ctaEnabled}
-          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-semibold text-primary-foreground disabled:opacity-40"
+          className={`relative flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full py-4 text-base font-bold transition ${
+            ctaEnabled
+              ? "bg-gradient-to-r from-sky-300 via-primary to-cyan-300 text-primary-foreground shadow-[0_12px_32px_-10px] shadow-primary/70 active:scale-[0.99]"
+              : "bg-card/80 text-muted-foreground ring-1 ring-white/5"
+          }`}
         >
+          {ctaEnabled && <span className="suish-shine pointer-events-none absolute inset-0" />}
           {status.kind === "pending" && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
           <span className="truncate">{ctaLabel}</span>
         </button>
-        <button onClick={() => setPad(!pad)} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-card/80" aria-label={pad ? "Hide keypad" : "Show keypad"}>
+        <button onClick={() => setPad(!pad)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-card/80 ring-1 ring-white/5" aria-label={pad ? "Hide keypad" : "Show keypad"}>
           {pad ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
         </button>
       </div>
@@ -553,8 +594,26 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
         </div>
       ) : (
         <>
-          {mode === "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Every swap checks Aftermath and Cetus and takes the better price. No Suish fee.</p>}
-          {mode !== "market" && <p className="mt-3 text-center text-xs text-muted-foreground">Orders are filled by Aftermath's keepers on-chain. Every order is checked with a free dry run first.</p>}
+          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+            {(mode === "market"
+              ? [
+                  [<Trophy key="t" />, "Best price", "Aftermath + Cetus"],
+                  [<ShieldCheck key="s" />, "Protected", `${(slippage * 100).toFixed(1)}% max slippage`],
+                  [<BadgePercent key="b" />, "0% fee", "No Suish cut"],
+                ]
+              : [
+                  [<Bot key="k" />, "Auto-filled", "By Aftermath keepers"],
+                  [<ShieldCheck key="s" />, "Dry-run", "Checked before signing"],
+                  [<Undo2 key="u" />, "Cancel anytime", "Get the rest back"],
+                ]
+            ).map(([icon, title, sub], i) => (
+              <div key={i} className="rounded-2xl bg-card/50 px-2 py-2.5 ring-1 ring-white/5">
+                <span className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>
+                <p className="text-xs font-bold">{title}</p>
+                <p className="text-[10px] leading-tight text-muted-foreground">{sub}</p>
+              </div>
+            ))}
+          </div>
           <OrdersPanel />
         </>
       )}
@@ -637,8 +696,8 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
 
 function TokenButton({ info, onClick }: { info?: TokenInfo; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex shrink-0 items-center gap-2 rounded-full bg-accent py-1.5 pr-2.5 pl-1.5 font-semibold hover:bg-accent/70">
-      {info ? <TokenIcon src={info.iconUrl} symbol={info.symbol} coinType={info.coinType} size={26} /> : <span className="h-[26px] w-[26px] animate-pulse rounded-full bg-muted" />}
+    <button onClick={onClick} className="flex shrink-0 items-center gap-2 rounded-full bg-white/[0.07] py-1.5 pr-3 pl-1.5 text-lg font-bold ring-1 ring-white/10 transition hover:bg-white/[0.12]">
+      {info ? <TokenIcon src={info.iconUrl} symbol={info.symbol} coinType={info.coinType} size={32} /> : <span className="h-8 w-8 animate-pulse rounded-full bg-muted" />}
       {info?.symbol ?? "…"}
       <ChevronDown className="h-4 w-4 text-muted-foreground" />
     </button>
