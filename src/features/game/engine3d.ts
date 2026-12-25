@@ -850,7 +850,7 @@ export class LofiRun3D extends LofiRun {
         if (it.taken) continue;
         let m = r.coinMeshes.get(it);
         if (!m) {
-          const lofi = ++r.coinCount % 6 === 0;
+          const lofi = this.coinKindOf(it) === "lofi";
           m = new THREE.Mesh(r.coinGeo, lofi ? r.lofiMats : r.suiMats);
           m.castShadow = true;
           if (lofi) m.scale.setScalar(1.25);

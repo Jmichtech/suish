@@ -5,6 +5,7 @@
  */
 
 import { GROUND, PLAYER_X, R, STEP, Sim, isoWeek, seedFrom, type Obstacle, type Replay } from "./sim";
+import type { Sfx } from "./audio";
 import { MAPS, PX_PER_M, ZONE_METERS, blendZone, hex, rgba, shade, zoneOf, type MapDef, type Zone } from "./maps";
 
 export type GameState = "ready" | "playing" | "over";
@@ -27,6 +28,8 @@ export interface GameCallbacks {
   onGhost?: (ghost: { score: number; dead: boolean } | null) => void;
   /** A new zone of the map started (cosmetic; every 1,000 m). */
   onZone?: (zone: { name: string; index: number; meters: number }) => void;
+  /** Sound cue for something that just happened (cosmetic). */
+  onSfx?: (s: Sfx) => void;
 }
 
 export class LofiRun {
@@ -114,13 +117,17 @@ export class LofiRun {
     this.cb.onGhost?.(this.ghost ? { score: 0, dead: false } : null);
     this.zoneIdx = 0;
     this.cb.onZone?.({ name: this.map.zones[0].name, index: 0, meters: 0 });
+    this.cb.onSfx?.("start");
   }
 
   /** Tap / space: start, or jump (double-jump allowed). */
   press() {
     if (this.state !== "playing") return this.start();
     const at = this.sim.step;
-    if (this.sim.press()) this.presses.push(at);
+    if (this.sim.press()) {
+      this.presses.push(at);
+      this.cb.onSfx?.(this.sim.jumps >= 2 ? "double" : "jump");
+    }
   }
 
   protected frame = (now: number) => {
@@ -162,7 +169,12 @@ export class LofiRun {
       else if (e.kind === "land") {
         this.squash = 0.25;
         this.puff(PLAYER_X, GROUND, 4);
+        this.cb.onSfx?.("land");
+      } else if (e.kind === "dead") {
+        this.cb.onSfx?.("dead");
       } else if (e.kind === "flake") {
+        const got = this.sim.items.find((it) => it.taken && Math.abs(it.x - e.x) < 1 && Math.abs(it.y - e.y) < 1);
+        this.cb.onSfx?.(got && this.coinKindOf(got) === "lofi" ? "lofi" : "coin");
         this.flash = 0.15;
         for (let i = 0; i < 6; i++) this.bits.push({ x: e.x, y: e.y, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, life: 0.4 });
       }
@@ -188,6 +200,7 @@ export class LofiRun {
       if (this.state === "playing") {
         const meters = Math.floor(this.sim.dist / PX_PER_M / ZONE_METERS) * ZONE_METERS;
         this.cb.onZone?.({ name: this.map.zones[idx].name, index: idx, meters });
+        if (meters > 0) this.cb.onSfx?.("zone");
       }
     }
     blendZone(this.pal, zoneOf(this.map, idx), 1 - Math.exp(-dt * 1.4));
@@ -223,6 +236,15 @@ export class LofiRun {
   private stars = Array.from({ length: 70 }, (_, i) => ({ x: (i * 97.13) % 1, y: ((i * 53.7) % 1) * 0.55, r: 0.4 + ((i * 7) % 5) * 0.22, tw: i * 1.7 }));
   private coinKind = new WeakMap<object, "sui" | "lofi">();
   private coinCount = 0;
+  /** Every 6th coin (in the order they appear) is a golden $LOFI coin. Shared by both renderers and the sounds. */
+  protected coinKindOf(f: object): "sui" | "lofi" {
+    let kind = this.coinKind.get(f);
+    if (!kind) {
+      kind = ++this.coinCount % 6 === 0 ? "lofi" : "sui";
+      this.coinKind.set(f, kind);
+    }
+    return kind;
+  }
   private img = {
     sui: loadImg("/logos/SUI.svg"),
     face: loadImg(readFace()),
@@ -591,11 +613,7 @@ export class LofiRun {
   /** Collectible coin: mostly SUI, every 6th one a $LOFI coin with the Yeti's face. Spins in 3D. */
   private coin(f: object & { x: number; y: number }, t: number) {
     const c = this.ctx;
-    let kind = this.coinKind.get(f);
-    if (!kind) {
-      kind = ++this.coinCount % 6 === 0 ? "lofi" : "sui";
-      this.coinKind.set(f, kind);
-    }
+    const kind = this.coinKindOf(f);
     const r = kind === "lofi" ? 11 : 9;
     const spin = Math.cos(t * 4 + f.x * 0.05);
     const sx = Math.max(0.15, Math.abs(spin));
