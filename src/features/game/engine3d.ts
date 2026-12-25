@@ -34,6 +34,8 @@ type ObsMats = { body: THREE.Material; cap: THREE.Material; glow: THREE.MeshStan
 
 export class LofiRun3D extends LofiRun {
   private lastT = 0;
+  /** Pulls the camera back on narrow screens so the same stretch of course stays in view. */
+  private camK = 1;
   private r3?: {
     renderer: THREE.WebGLRenderer;
     scene: THREE.Scene;
@@ -814,7 +816,7 @@ export class LofiRun3D extends LofiRun {
     const fall = kind === "ash" ? -0.7 : kind === "dust" ? 0.12 : kind === "petals" ? 0.8 : 1.4;
     const sway = kind === "petals" ? 0.02 : kind === "dust" ? 0.008 : 0.003;
     const pp = r.particles.geometry.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < pp.count; i++) {
+    for (let i = 0; i < (this.paused ? 0 : pp.count); i++) {
       let y = pp.getY(i) - (fall + (i % 5) * 0.2 * Math.sign(fall)) * dt;
       let x = pp.getX(i) - speed * (kind === "dust" ? 0.15 : 0.35) * dt + Math.sin(t * 1.5 + i) * sway;
       if (y < 0) y += 22;
@@ -894,7 +896,8 @@ export class LofiRun3D extends LofiRun {
     // Camera eases up a little when the rider jumps high
     const lift = Math.max(0, wy(this.sim.y) - 3) * 0.3;
     r.camY += (lift - r.camY) * 0.06;
-    r.camera.position.set(CAM.x, CAM.y + r.camY, CAM.z);
+    const k = this.camK;
+    r.camera.position.set(CAM.lx + (CAM.x - CAM.lx) * k, CAM.ly + (CAM.y - CAM.ly) * k + r.camY, CAM.z * k);
     r.camera.lookAt(CAM.lx, CAM.ly + r.camY * 0.7, 0);
 
     r.renderer.render(r.scene, r.camera);
@@ -920,7 +923,9 @@ export class LofiRun3D extends LofiRun {
     const h = Math.max(1, rect.height);
     r.renderer.setSize(w, h, false);
     r.camera.aspect = w / h;
+    r.camera.far = 700 * Math.max(1, this.camK);
     r.camera.updateProjectionMatrix();
+    this.camK = Math.max(1, 1.45 / (w / h));
     this.scale = h / 300;
     this.W = w / this.scale;
   }

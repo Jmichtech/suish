@@ -101,6 +101,7 @@ export class LofiRun {
   }
 
   start() {
+    this.paused = false;
     this.sim = new Sim(seedFrom(this.week));
     this.presses = [];
     this.ghost = this.ghostReplay ? new Sim(seedFrom(this.week)) : null;
@@ -116,8 +117,28 @@ export class LofiRun {
     this.cb.onZone?.({ name: this.map.zones[0].name, index: 0, meters: 0 });
   }
 
+  /** Paused runs don't advance; presses are ignored until resumed. */
+  protected paused = false;
+  pause() {
+    if (this.state === "playing") this.paused = true;
+  }
+  resume() {
+    this.paused = false;
+    this.acc = 0;
+    this.last = performance.now();
+  }
+  /** Abandon the current run and go back to the title screen (nothing is submitted). */
+  quit() {
+    this.paused = false;
+    this.state = "ready";
+    this.bits = [];
+    this.cb.onState("ready");
+    this.cb.onGhost?.(null);
+  }
+
   /** Tap / space: start, or jump (double-jump allowed). */
   press() {
+    if (this.paused) return;
     if (this.state !== "playing") return this.start();
     const at = this.sim.step;
     if (this.sim.press()) this.presses.push(at);
@@ -126,7 +147,7 @@ export class LofiRun {
   protected frame = (now: number) => {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
-    if (this.state === "playing") {
+    if (this.state === "playing" && !this.paused) {
       this.acc += dt;
       let n = 0;
       while (this.acc >= STEP && n < 12 && this.state === "playing") {
@@ -134,10 +155,10 @@ export class LofiRun {
         this.acc -= STEP;
         n++;
       }
-    } else {
+    } else if (!this.paused) {
       this.idleDist += 60 * dt;
     }
-    this.cosmetics(dt);
+    if (!this.paused) this.cosmetics(dt);
     this.updateZone(dt);
     this.draw();
     this.raf = requestAnimationFrame(this.frame);
