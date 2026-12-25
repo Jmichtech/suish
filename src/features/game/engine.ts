@@ -18,6 +18,8 @@ interface Particle {
 
 const H = 300;
 
+export type { Particle };
+
 export interface GameCallbacks {
   onScore: (score: number, flakes: number) => void;
   onState: (s: GameState) => void;
@@ -25,33 +27,35 @@ export interface GameCallbacks {
 }
 
 export class LofiRun {
-  private ctx: CanvasRenderingContext2D;
-  private W = 400;
-  private scale = 1;
-  private raf = 0;
+  protected ctx!: CanvasRenderingContext2D;
+  protected W = 400;
+  protected scale = 1;
+  protected raf = 0;
   private last = 0;
   private acc = 0;
 
   state: GameState = "ready";
   readonly week = isoWeek();
-  private sim = new Sim(seedFrom(this.week));
+  protected sim = new Sim(seedFrom(this.week));
   private presses: number[] = [];
 
   private ghostReplay: Replay | null = null;
-  private ghost: Sim | null = null;
+  protected ghost: Sim | null = null;
   private ghostIdx = 0;
 
-  private idleDist = 0;
-  private bits: Particle[] = [];
-  private snow: { x: number; y: number; r: number; s: number }[] = [];
-  private squash = 0;
-  private flash = 0;
+  protected idleDist = 0;
+  protected bits: Particle[] = [];
+  protected snow: { x: number; y: number; r: number; s: number }[] = [];
+  protected squash = 0;
+  protected flash = 0;
 
   constructor(
-    private canvas: HTMLCanvasElement,
+    protected canvas: HTMLCanvasElement,
     private cb: GameCallbacks,
+    opts?: { external?: boolean },
   ) {
-    this.ctx = canvas.getContext("2d")!;
+    // A subclass can bring its own renderer (WebGL); a canvas only allows one context type.
+    if (!opts?.external) this.ctx = canvas.getContext("2d")!;
     this.resize();
     for (let i = 0; i < 60; i++) this.snow.push({ x: Math.random() * 800, y: Math.random() * H, r: Math.random() * 1.6 + 0.4, s: Math.random() * 20 + 15 });
     this.raf = requestAnimationFrame(this.frame);
@@ -108,7 +112,7 @@ export class LofiRun {
     if (this.sim.press()) this.presses.push(at);
   }
 
-  private frame = (now: number) => {
+  protected frame = (now: number) => {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000);
     this.last = now;
     if (this.state === "playing") {
@@ -196,7 +200,7 @@ export class LofiRun {
     face: loadImg(readFace()),
   };
 
-  private draw() {
+  protected draw() {
     const c = this.ctx;
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     const W = this.W;

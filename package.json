@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "pnpm build:api && tsc && vite build",
     "preview": "vite preview",
-    "build:api": "esbuild server/game.ts --bundle --platform=node --format=esm --target=node20 --external:@neondatabase/serverless --external:@mysten/sui --outfile=api/game.js --banner:js='// Generated from server/game.ts by `pnpm build:api` \u2014 do not edit by hand.'"
+    "build:api": "esbuild server/game.ts --bundle --platform=node --format=esm --target=node20 --external:@neondatabase/serverless --external:@mysten/sui --outfile=api/game.js --banner:js='// Generated from server/game.ts by `pnpm build:api` — do not edit by hand.'"
   },
   "dependencies": {
     "@cetusprotocol/aggregator-sdk": "1.8.2",
@@ -24,12 +24,14 @@
     "lucide-react": "^1.31.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "esbuild": "^0.28.2",
     "prettier": "3.9.6",

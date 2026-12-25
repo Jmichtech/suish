@@ -1,7 +1,7 @@
 import { YetiMark } from "../../components/YetiMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Trophy } from "lucide-react";
+import { Box, Crown, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Square, Trophy } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
 import { SUI_TYPE } from "../../hooks/usePortfolio";
 import { LOFI_TYPE } from "../../lib/tokens";
@@ -53,6 +53,25 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const [panel, setPanel] = useState<Panel>("leaderboard");
   const live = useRef({ score: 0, flakes: 0 });
   const session = useRef<Promise<string | null> | null>(null);
+  const [mode, setMode] = useState<"3d" | "2d">(() => {
+    try {
+      const saved = localStorage.getItem("suish.game3d");
+      if (saved === "2d" || !hasWebGL()) return "2d";
+    } catch {
+      /* storage blocked */
+    }
+    return "3d";
+  });
+  const [loading3d, setLoading3d] = useState(false);
+  const ghostPick = useRef<Replay | null>(null);
+  const pickMode = (m: "3d" | "2d") => {
+    setMode(m);
+    try {
+      localStorage.setItem("suish.game3d", m);
+    } catch {
+      /* ignore */
+    }
+  };
 
   useEffect(() => {
     setStats(loadStats(addr));
@@ -82,7 +101,8 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const ghostIsMe = !!ghost.data?.address && ghost.data.address === wallet.active?.address;
 
   useEffect(() => {
-    engineRef.current?.setGhost(useGhost && ghostRun && !ghostIsMe ? ghostRun : null);
+    ghostPick.current = useGhost && ghostRun && !ghostIsMe ? ghostRun : null;
+    engineRef.current?.setGhost(ghostPick.current);
   }, [useGhost, ghostRun, ghostIsMe]);
 
   const startSession = useCallback(() => {
@@ -117,32 +137,55 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
     [wallet, queryClient],
   );
 
+  // The game engine. 3D (three.js) loads only when picked; the 2D engine is the fallback.
+  // Both run the same Sim, so scores and replays are identical either way.
   useEffect(() => {
-    const engine = new Engine(canvasRef.current!, {
-      onScore: (sc, f) => {
+    let engine: Engine | null = null;
+    let cancelled = false;
+    const cb = {
+      onScore: (sc: number, f: number) => {
         live.current = { score: sc, flakes: f };
         setScore(sc);
         setFlakes(f);
       },
-      onState: (st) => setState(st),
-      onGhost: (g) => setGhostLive(g),
-    });
-    engineRef.current = engine;
-    const onResize = () => engine.resize();
+      onState: (st: GameState) => setState(st),
+      onGhost: (g: { score: number; dead: boolean } | null) => setGhostLive(g),
+    };
+    const attach = (e: Engine) => {
+      engine = e;
+      engineRef.current = e;
+      e.setGhost(ghostPick.current);
+      setState("ready");
+    };
+    if (mode === "3d") {
+      setLoading3d(true);
+      import("./engine3d")
+        .then(({ LofiRun3D }) => {
+          if (cancelled || !canvasRef.current) return;
+          attach(new LofiRun3D(canvasRef.current, cb));
+        })
+        .catch(() => !cancelled && pickMode("2d"))
+        .finally(() => !cancelled && setLoading3d(false));
+    } else {
+      attach(new Engine(canvasRef.current!, cb));
+    }
+    const onResize = () => engine?.resize();
     const onKey = (e: KeyboardEvent) => {
       if (e.code === "Space" || e.code === "ArrowUp") {
         e.preventDefault();
-        engine.press();
+        engine?.press();
       }
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("keydown", onKey);
     return () => {
-      engine.destroy();
+      cancelled = true;
+      engine?.destroy();
+      if (engineRef.current === engine) engineRef.current = null;
       window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [mode]);
 
   // Run lifecycle: open a leaderboard session at start; save stats + submit the replay at the end.
   useEffect(() => {
@@ -198,6 +241,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
 
       <div className="relative overflow-hidden rounded-2xl border shadow-xl">
         <canvas
+          key={mode}
           ref={canvasRef}
           onPointerDown={(e) => {
             e.preventDefault();
@@ -219,6 +263,25 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
             </span>
           </div>
         )}
+
+        {state !== "playing" && hasWebGL() && (
+          <div className="absolute right-2 top-2 z-10 flex rounded-full bg-black/40 p-0.5 text-[11px] font-semibold text-white backdrop-blur">
+            {(["3d", "2d"] as const).map((m) => (
+              <button
+                key={m}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  pickMode(m);
+                }}
+                className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition ${mode === m ? "bg-white text-black" : "opacity-80"}`}
+              >
+                {m === "3d" ? <Box className="h-3 w-3" /> : <Square className="h-3 w-3" />} {m.toUpperCase()}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {loading3d && <div className="absolute inset-0 grid place-items-center bg-[#0b1630] text-xs text-sky-200">Loading 3D slopes…</div>}
 
         {state === "ready" && (
           <button onClick={() => engineRef.current?.start()} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white">
@@ -404,4 +467,17 @@ function SnowShop({ stats, onChange }: { stats: GameStats; onChange: (s: GameSta
       <p className="text-center text-[11px] text-muted-foreground">Snowflakes are just for fun — they have no money value and stay on this device.</p>
     </section>
   );
+}
+
+let webgl: boolean | null = null;
+/** Can this device draw WebGL? (checked once, without loading three.js) */
+function hasWebGL(): boolean {
+  if (webgl !== null) return webgl;
+  try {
+    const c = document.createElement("canvas");
+    webgl = !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    webgl = false;
+  }
+  return webgl;
 }
