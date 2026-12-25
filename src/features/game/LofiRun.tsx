@@ -1,7 +1,7 @@
 import { YetiMark } from "../../components/YetiMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Box, Crown, Music, Volume2, VolumeX, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Square, Trophy } from "lucide-react";
+import { Box, Crown, Ghost, Medal, Palette, Play, RotateCcw, Share2, Snowflake, Square, Trophy } from "lucide-react";
 import { useWallet } from "../../wallet/WalletProvider";
 import { SUI_TYPE } from "../../hooks/usePortfolio";
 import { LOFI_TYPE } from "../../lib/tokens";
@@ -12,7 +12,6 @@ import { ShareSheet } from "../../components/ShareSheet";
 import { swapLink } from "../HomeView";
 import { LofiRun as Engine, type GameState } from "./engine";
 import { validReplay, type Replay } from "./sim";
-import { gameAudio, loadAudioPrefs, type AudioPrefs, type Sfx } from "./audio";
 import { MAPS, ZONE_METERS, hex as hexColor, mapById, type MapDef } from "./maps";
 import { THEMES, applyTheme, flakeBalance, loadStats, saveStats, type GameStats } from "./stats";
 
@@ -23,7 +22,8 @@ const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toStr
 async function replayHash(r: Replay) {
   return hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${r.week}|${r.steps}|${r.presses.join(",")}`))).slice(0, 32);
 }
-const scoreMessage = (score: number, flakes: number, steps: number, hash: string, token: string) => `Lofi Run score ${score} flakes ${flakes} steps ${steps} replay ${hash} session ${token}`;
+const scoreMessage = (score: number, flakes: number, steps: number, hash: string, token: string) =>
+  `Lofi Run score ${score} flakes ${flakes} steps ${steps} replay ${hash} session ${token}`;
 const walrusMessage = (blobId: string, week: string) => `Lofi Run record replay on Walrus ${blobId} week ${week}`;
 
 interface GhostInfo {
@@ -44,18 +44,11 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const [state, setState] = useState<GameState>("ready");
   const [score, setScore] = useState(0);
   const [flakes, setFlakes] = useState(0);
-  const [ghostLive, setGhostLive] = useState<{
-    score: number;
-    dead: boolean;
-  } | null>(null);
+  const [ghostLive, setGhostLive] = useState<{ score: number; dead: boolean } | null>(null);
   const [useGhost, setUseGhost] = useState(true);
   const [stats, setStats] = useState<GameStats>(() => loadStats(addr));
   const [newBest, setNewBest] = useState(false);
-  const [rank, setRank] = useState<{
-    text: string;
-    ok: boolean;
-    rank?: number;
-  } | null>(null);
+  const [rank, setRank] = useState<{ text: string; ok: boolean; rank?: number } | null>(null);
   const [lastRun, setLastRun] = useState<Replay | null>(null);
   const [sharing, setSharing] = useState(false);
   const [panel, setPanel] = useState<Panel>("leaderboard");
@@ -87,23 +80,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       /* ignore */
     }
   };
-  const [audio, setAudio] = useState<AudioPrefs>(loadAudioPrefs);
-  const toggleAudio = (key: keyof AudioPrefs) => {
-    const next = { ...audio, [key]: !audio[key] };
-    setAudio(next);
-    gameAudio.unlock();
-    gameAudio.setPrefs(next);
-    if (key === "music" && next.music) gameAudio.startMusic();
-  };
-  useEffect(() => {
-    gameAudio.setMap(mapId);
-  }, [mapId]);
-  useEffect(() => () => gameAudio.stopMusic(), []);
-  const [zone, setZone] = useState<{
-    name: string;
-    meters: number;
-    key: number;
-  } | null>(null);
+  const [zone, setZone] = useState<{ name: string; meters: number; key: number } | null>(null);
   const [zoneName, setZoneName] = useState(map.zones[0].name);
   const ghostPick = useRef<Replay | null>(null);
   const pickMode = (m: "3d" | "2d") => {
@@ -149,11 +126,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
 
   const startSession = useCallback(() => {
     if (!wallet.active) return;
-    session.current = fetch(api("/api/game"), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "start", address: wallet.active.address }),
-    })
+    session.current = fetch(api("/api/game"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start", address: wallet.active.address }) })
       .then((r) => r.json())
       .then((d) => d.token ?? null)
       .catch(() => null);
@@ -170,26 +143,10 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         const res = await fetch(api("/api/game"), {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            action: "submit",
-            address: wallet.active.address,
-            score: s,
-            flakes: f,
-            token,
-            signature,
-            replay: run,
-          }),
+          body: JSON.stringify({ action: "submit", address: wallet.active.address, score: s, flakes: f, token, signature, replay: run }),
         });
         const d = await res.json().catch(() => ({}));
-        setRank(
-          res.ok
-            ? {
-                text: `Verified ✓ #${d.rank} this week`,
-                ok: true,
-                rank: d.rank,
-              }
-            : { text: d.error ?? "Score not saved", ok: false },
-        );
+        setRank(res.ok ? { text: `Verified ✓ #${d.rank} this week`, ok: true, rank: d.rank } : { text: d.error ?? "Score not saved", ok: false });
         queryClient.invalidateQueries({ queryKey: ["lofi-board"] });
         if (res.ok && d.rank === 1) queryClient.invalidateQueries({ queryKey: ["lofi-ghost"] });
       } catch {
@@ -212,17 +169,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       },
       onState: (st: GameState) => setState(st),
       onGhost: (g: { score: number; dead: boolean } | null) => setGhostLive(g),
-      onSfx: (sfx: Sfx) => {
-        if (sfx === "start") {
-          // Runs inside the tap/keypress that started the run, so the browser lets audio start.
-          gameAudio.unlock();
-          gameAudio.startMusic();
-          gameAudio.muffle(false);
-        }
-        gameAudio.sfx(sfx);
-      },
       onZone: (z: { name: string; index: number; meters: number }) => {
-        gameAudio.setZone(z.index);
         setZoneName(z.name);
         setZone({ name: z.name, meters: z.meters, key: Date.now() });
       },
@@ -286,15 +233,8 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
     const run = engineRef.current!.replay();
     setLastRun(run);
     const cur = loadStats(addr);
-    const next: GameStats = {
-      ...cur,
-      games: cur.games + 1,
-      totalFlakes: cur.totalFlakes + f,
-      best: Math.max(cur.best, s),
-    };
+    const next: GameStats = { ...cur, games: cur.games + 1, totalFlakes: cur.totalFlakes + f, best: Math.max(cur.best, s) };
     setNewBest(s > cur.best);
-    gameAudio.muffle(true);
-    if (s > cur.best && cur.best > 0) setTimeout(() => gameAudio.sfx("best"), 450);
     saveStats(addr, next);
     setStats(next);
     submitScore(s, f, run);
@@ -303,32 +243,6 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const week = engineRef.current?.week ?? "";
   const isRecord = rank?.ok && rank.rank === 1 && !!lastRun;
 
-  const audioButtons = (
-    <div className="flex gap-1.5">
-      {(
-        [
-          ["music", audio.music, <Music key="m" className="h-4 w-4" />, "Music"],
-          ["sfx", audio.sfx, audio.sfx ? <Volume2 key="s" className="h-4 w-4" /> : <VolumeX key="s" className="h-4 w-4" />, "Sound effects"],
-        ] as const
-      ).map(([key, on, icon, label]) => (
-        <button
-          key={key}
-          title={`${label} ${on ? "on" : "off"}`}
-          aria-label={`${label} ${on ? "on" : "off"}`}
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={(e) => {
-            e.stopPropagation();
-            (e.currentTarget as HTMLButtonElement).blur();
-            toggleAudio(key);
-          }}
-          className={`relative grid h-9 w-9 place-items-center rounded-full backdrop-blur transition ${on ? "bg-white/20 text-white" : "bg-black/40 text-white/50"}`}
-        >
-          {icon}
-          {!on && <span className="absolute h-0.5 w-5 rotate-45 rounded bg-white/70" />}
-        </button>
-      ))}
-    </div>
-  );
   const z0 = { ...map.base, ...map.zones[0] };
   const meters = Math.max(0, score - flakes * 10);
   const zoneIdx = Math.floor(meters / ZONE_METERS) % map.zones.length;
@@ -342,16 +256,16 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       {/* Header, tinted by the selected world */}
       <header
         className="relative overflow-hidden rounded-3xl border p-4 text-white shadow-xl transition-[background] duration-700 sm:p-5"
-        style={{
-          background: `linear-gradient(120deg, ${hexColor(z0.skyTop)} 0%, ${hexColor(z0.skyMid)} 60%, ${hexColor(z0.skyLow)} 130%)`,
-        }}
+        style={{ background: `linear-gradient(120deg, ${hexColor(z0.skyTop)} 0%, ${hexColor(z0.skyMid)} 60%, ${hexColor(z0.skyLow)} 130%)` }}
       >
         <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full opacity-40 blur-3xl" style={{ background: hexColor(z0.glow) }} />
         <div className="relative flex flex-wrap items-center gap-4">
           <YetiMark size={52} badge="game" />
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-black italic tracking-tight drop-shadow sm:text-3xl">LOFI RUN</h1>
-            <p className="text-xs text-white/80">{week ? `${week} course` : "Weekly course"} · same obstacles for everyone · top 3 win LOFI</p>
+            <p className="text-xs text-white/80">
+              {week ? `${week} course` : "Weekly course"} · same obstacles for everyone · top 3 win LOFI
+            </p>
           </div>
           <div className="grid w-full grid-cols-4 gap-2 sm:w-auto">
             <Stat icon={<Trophy className="h-3.5 w-3.5 text-amber-300" />} label="Best" value={stats.best.toLocaleString()} />
@@ -367,10 +281,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
           {/* Stage */}
           <div
             className="relative overflow-hidden rounded-3xl border-2 shadow-2xl transition-[box-shadow,border-color] duration-700"
-            style={{
-              borderColor: hexColor(z0.glow) + "55",
-              boxShadow: `0 20px 60px -20px ${hexColor(z0.glow)}66`,
-            }}
+            style={{ borderColor: hexColor(z0.glow) + "55", boxShadow: `0 20px 60px -20px ${hexColor(z0.glow)}66` }}
           >
             <canvas
               key={`${mode}-${mapId}`}
@@ -421,36 +332,27 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
               </div>
             )}
 
-            {state !== "playing" && !hasWebGL() && <div className="absolute right-3 top-3 z-10">{audioButtons}</div>}
             {state !== "playing" && hasWebGL() && (
-              <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5">
-                {audioButtons}
-                <div className="flex rounded-full bg-black/40 p-0.5 text-[11px] font-semibold text-white backdrop-blur">
-                  {(["3d", "2d"] as const).map((m) => (
-                    <button
-                      key={m}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        pickMode(m);
-                      }}
-                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition ${mode === m ? "bg-white text-black" : "opacity-80"}`}
-                    >
-                      {m === "3d" ? <Box className="h-3 w-3" /> : <Square className="h-3 w-3" />} {m.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
+              <div className="absolute right-3 top-3 z-10 flex rounded-full bg-black/40 p-0.5 text-[11px] font-semibold text-white backdrop-blur">
+                {(["3d", "2d"] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      pickMode(m);
+                    }}
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition ${mode === m ? "bg-white text-black" : "opacity-80"}`}
+                  >
+                    {m === "3d" ? <Box className="h-3 w-3" /> : <Square className="h-3 w-3" />} {m.toUpperCase()}
+                  </button>
+                ))}
               </div>
             )}
-
-            {state === "playing" && <div className="absolute bottom-3 right-3 z-10">{audioButtons}</div>}
 
             {loading3d && <div className="absolute inset-0 grid place-items-center bg-[#0b1630] text-xs text-sky-200">Loading 3D slopes…</div>}
 
             {state === "ready" && (
-              <button
-                onClick={() => engineRef.current?.start()}
-                className="group absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/10 to-transparent p-4 text-left text-white sm:p-6"
-              >
+              <button onClick={() => engineRef.current?.start()} className="group absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/10 to-transparent p-4 text-left text-white sm:p-6">
                 <span className="absolute left-4 top-4 hidden rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold backdrop-blur sm:block">
                   {map.icon} {map.name}
                 </span>
@@ -519,50 +421,30 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
             )}
           </div>
 
-          {state === "over" && isRecord && lastRun && wallet.active && (
-            <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3">
-              <p className="mb-2 text-sm font-semibold text-amber-200">👑 You're #1 this week. Store your record run on Walrus?</p>
-              <p className="mb-2 text-xs text-muted-foreground">Anyone can replay it, verify it, and race your ghost. It's saved on decentralized storage, not our server.</p>
-              <WalrusWriter
-                label="record run"
-                goTo={goTo}
-                makeBlob={async () =>
-                  new TextEncoder().encode(
-                    JSON.stringify({
-                      app: "suish-lofi-replay",
-                      v: 1,
-                      address: wallet.active!.address,
-                      score,
-                      replay: lastRun,
-                    }),
-                  )
-                }
-                attributes={(blobId) => ({
-                  app: "suish-lofi-replay",
-                  v: "1",
-                  week: lastRun.week,
-                  score: String(score),
-                  blobId,
-                })}
-                onDone={async (blobId) => {
-                  const { signature } = await wallet.getActiveKeypair().signPersonalMessage(new TextEncoder().encode(walrusMessage(blobId, lastRun.week)));
-                  const res = await fetch(api("/api/game"), {
-                    method: "POST",
-                    headers: { "content-type": "application/json" },
-                    body: JSON.stringify({
-                      action: "walrus",
-                      address: wallet.active!.address,
-                      blobId,
-                      signature,
-                    }),
-                  });
-                  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Couldn't link the Walrus copy");
-                  queryClient.invalidateQueries({ queryKey: ["lofi-board"] });
-                  queryClient.invalidateQueries({ queryKey: ["lofi-ghost"] });
-                }}
-              />
-            </div>
-          )}
+      {state === "over" && isRecord && lastRun && wallet.active && (
+        <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3">
+          <p className="mb-2 text-sm font-semibold text-amber-200">👑 You're #1 this week. Store your record run on Walrus?</p>
+          <p className="mb-2 text-xs text-muted-foreground">Anyone can replay it, verify it, and race your ghost. It's saved on decentralized storage, not our server.</p>
+          <WalrusWriter
+            label="record run"
+            goTo={goTo}
+            makeBlob={async () => new TextEncoder().encode(JSON.stringify({ app: "suish-lofi-replay", v: 1, address: wallet.active!.address, score, replay: lastRun }))}
+            attributes={(blobId) => ({ app: "suish-lofi-replay", v: "1", week: lastRun.week, score: String(score), blobId })}
+            onDone={async (blobId) => {
+              const { signature } = await wallet.getActiveKeypair().signPersonalMessage(new TextEncoder().encode(walrusMessage(blobId, lastRun.week)));
+              const res = await fetch(api("/api/game"), {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ action: "walrus", address: wallet.active!.address, blobId, signature }),
+              });
+              if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "Couldn't link the Walrus copy");
+              queryClient.invalidateQueries({ queryKey: ["lofi-board"] });
+              queryClient.invalidateQueries({ queryKey: ["lofi-ghost"] });
+            }}
+          />
+        </div>
+      )}
+
 
           {/* World select */}
           <section>
@@ -612,11 +494,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
                 ["shop", "Snow Shop", Palette],
               ] as const
             ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                onClick={() => setPanel(id)}
-                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium ${panel === id ? "bg-primary/20 text-primary" : "text-muted-foreground"}`}
-              >
+              <button key={id} onClick={() => setPanel(id)} className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium ${panel === id ? "bg-primary/20 text-primary" : "text-muted-foreground"}`}>
                 <Icon className="h-3.5 w-3.5" /> {label}
               </button>
             ))}
@@ -639,11 +517,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         open={sharing}
         onClose={() => setSharing(false)}
         goTo={goTo}
-        card={{
-          kicker: `Lofi Run · ${week}`,
-          headline: score.toLocaleString(),
-          sub: rank?.rank ? `#${rank.rank} this week. Can you beat me?` : "Can you beat me?",
-        }}
+        card={{ kicker: `Lofi Run · ${week}`, headline: score.toLocaleString(), sub: rank?.rank ? `#${rank.rank} this week. Can you beat me?` : "Can you beat me?" }}
         tweet={`I just scored ${score.toLocaleString()} in Lofi Run on @SuiNetwork, inside Suish ❄️ Can you beat me? @lofitheyeti`}
       />
     </div>
@@ -727,9 +601,7 @@ function WorldArt({ m }: { m: MapDef }) {
           {[0, 14, 26, 42, 56, 70, 86, 100, 112].map((x, i) => (
             <rect key={i} x={x} y={60 + ((i * 23) % 35)} width={12} height={90} />
           ))}
-          {[4, 18, 30, 46, 60, 74, 90, 104].map((x, i) =>
-            [0, 1, 2, 3, 4].map((r) => <rect key={`${i}-${r}`} x={x} y={72 + ((i * 23) % 35) + r * 8} width={2.5} height={3} fill={c(z.accent)} opacity={(i + r) % 3 ? 0.9 : 0.2} />),
-          )}
+          {[4, 18, 30, 46, 60, 74, 90, 104].map((x, i) => [0, 1, 2, 3, 4].map((r) => <rect key={`${i}-${r}`} x={x} y={72 + ((i * 23) % 35) + r * 8} width={2.5} height={3} fill={c(z.accent)} opacity={(i + r) % 3 ? 0.9 : 0.2} />))}
         </g>
       ) : m.backdrop === "cave" ? (
         <g fill={c(z.far)}>
@@ -797,12 +669,7 @@ function useBoard(me?: string) {
     queryFn: async () => {
       const res = await fetch(api(`/api/game${me ? `?address=${me}` : ""}`));
       if (!res.ok) throw new Error("Leaderboard unavailable");
-      return (await res.json()) as {
-        week: string;
-        top: { address: string; score: number; onWalrus?: boolean }[];
-        mine: { score: number; rank: number } | null;
-        prize: string | null;
-      };
+      return (await res.json()) as { week: string; top: { address: string; score: number; onWalrus?: boolean }[]; mine: { score: number; rank: number } | null; prize: string | null };
     },
   });
 }
@@ -829,9 +696,7 @@ function Leaderboard({ me }: { me?: string }) {
         <ol className="divide-y overflow-hidden rounded-xl border bg-card/60">
           {d.top.map((r, i) => (
             <li key={r.address} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${me && r.address === me ? "bg-primary/10" : ""}`}>
-              <span className={`w-6 text-center font-semibold ${i === 0 ? "text-amber-300" : i === 1 ? "text-slate-300" : i === 2 ? "text-orange-300" : "text-muted-foreground"}`}>
-                {i < 3 ? <Medal className="mx-auto h-4 w-4" /> : i + 1}
-              </span>
+              <span className={`w-6 text-center font-semibold ${i === 0 ? "text-amber-300" : i === 1 ? "text-slate-300" : i === 2 ? "text-orange-300" : "text-muted-foreground"}`}>{i < 3 ? <Medal className="mx-auto h-4 w-4" /> : i + 1}</span>
               <span className="flex-1 font-mono text-xs">{me && r.address === me ? "You" : shortAddress(r.address)}</span>
               {r.onWalrus && <span title="Record run stored on Walrus">🦭</span>}
               <span className="font-semibold">{r.score.toLocaleString()}</span>
@@ -839,9 +704,7 @@ function Leaderboard({ me }: { me?: string }) {
           ))}
         </ol>
       )}
-      <p className="text-center text-[11px] text-muted-foreground">
-        Every score is replayed and verified by the server, and signed by your wallet. 🦭 = record run stored on Walrus. New course every Monday (UTC).
-      </p>
+      <p className="text-center text-[11px] text-muted-foreground">Every score is replayed and verified by the server, and signed by your wallet. 🦭 = record run stored on Walrus. New course every Monday (UTC).</p>
     </section>
   );
 }
@@ -860,12 +723,7 @@ function SnowShop({ stats, onChange }: { stats: GameStats; onChange: (s: GameSta
           const afford = balance >= t.cost;
           return (
             <li key={t.id} className={`rounded-xl border p-3 ${active ? "border-primary" : "bg-card/60"}`}>
-              <div
-                className="h-10 rounded-lg"
-                style={{
-                  background: `linear-gradient(135deg, ${t.swatch[0]}, ${t.swatch[1]})`,
-                }}
-              />
+              <div className="h-10 rounded-lg" style={{ background: `linear-gradient(135deg, ${t.swatch[0]}, ${t.swatch[1]})` }} />
               <p className="mt-2 text-sm font-semibold">{t.name}</p>
               {active ? (
                 <p className="mt-1 text-xs text-primary">In use</p>
@@ -884,12 +742,7 @@ function SnowShop({ stats, onChange }: { stats: GameStats; onChange: (s: GameSta
                   disabled={!afford}
                   onClick={() => {
                     applyTheme(t.id);
-                    onChange({
-                      ...stats,
-                      spentFlakes: stats.spentFlakes + t.cost,
-                      themes: [...stats.themes, t.id],
-                      activeTheme: t.id,
-                    });
+                    onChange({ ...stats, spentFlakes: stats.spentFlakes + t.cost, themes: [...stats.themes, t.id], activeTheme: t.id });
                   }}
                   className="mt-1 w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground disabled:bg-accent disabled:text-muted-foreground"
                 >
