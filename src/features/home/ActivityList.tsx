@@ -1,3 +1,4 @@
+import { SnowyEmpty } from "../../components/Personality";
 import { openReceipt } from "../receipt/Receipt";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleDot, Sprout, XCircle } from "lucide-react";
 import { useActivity, timeAgo, type ActivityItem } from "../../hooks/useActivity";
@@ -43,7 +44,7 @@ export function ActivityList({ limit }: { limit?: number } = {}) {
         </button>
       </div>
     );
-  if (!activity.data?.length) return <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">No activity yet.</p>;
+  if (!activity.data?.length) return <SnowyEmpty title="No footprints in the snow yet">Your sends, swaps and trades will show up here.</SnowyEmpty>;
 
   return (
     <ul className="-mx-2">

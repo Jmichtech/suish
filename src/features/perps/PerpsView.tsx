@@ -10,7 +10,7 @@ import { DeepBookMargin } from "./DeepBookMargin";
 const AskYeti = lazy(() => import("../yeti/AskYeti").then((m) => ({ default: m.AskYeti })));
 
 function useWide() {
-  const q = "(min-width: 1280px)";
+  const q = "(min-width: 1440px)";
   const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
@@ -82,7 +82,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
       {createPortal(
         <>
           {wide && yetiOpen ? (
-            <aside className="fixed top-20 right-6 bottom-20 z-30 flex w-[min(420px,calc((100vw-36rem)/2-3rem))] flex-col rounded-3xl border border-white/5 bg-card/85 p-4 shadow-2xl backdrop-blur-md">
+            <aside className="fixed top-20 right-6 bottom-20 z-30 flex w-[min(420px,calc((100vw-52rem)/2-2rem))] flex-col rounded-3xl border border-white/5 bg-card/85 p-4 shadow-2xl backdrop-blur-md">
               <Suspense fallback={null}>
                 <AskYeti variant="panel" goTo={goTo} extraContext={context} onClose={() => toggleSide(false)} />
               </Suspense>
@@ -91,7 +91,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
             !drawer && (
               <button
                 onClick={() => (wide ? toggleSide(true) : openDrawer())}
-                className="fixed right-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-[calc((100vw-36rem)/2-4.5rem)]"
+                className="fixed right-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-30 lg:bottom-28 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-6"
                 aria-label="Ask Yeti about this market"
               >
                 <YetiMark size={24} /> Ask Yeti

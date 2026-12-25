@@ -105,3 +105,19 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .suish-shine::after { animation: none; display: none; }
 }
+
+/* Personality: page entrance, Yeti bob, loader bar, aurora drift */
+@keyframes suish-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.suish-page { animation: suish-page-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes suish-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
+.suish-bob { animation: suish-bob 1.6s ease-in-out infinite; }
+@keyframes suish-progress { from { transform: translateX(-110%); } to { transform: translateX(320%); } }
+.suish-progress { animation: suish-progress 1.3s ease-in-out infinite; }
+@keyframes suish-aurora { 0% { transform: translateX(0) skewY(-4deg); } 50% { transform: translateX(8%) skewY(-2deg); } 100% { transform: translateX(0) skewY(-4deg); } }
+.suish-aurora {
+  background: linear-gradient(100deg, transparent 8%, rgba(45, 212, 191, 0.35) 26%, rgba(56, 189, 248, 0.42) 44%, rgba(129, 140, 248, 0.35) 62%, transparent 82%);
+  animation: suish-aurora 18s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .suish-page, .suish-bob, .suish-progress, .suish-aurora { animation: none; }
+}

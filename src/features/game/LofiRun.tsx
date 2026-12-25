@@ -215,14 +215,15 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
               </span>
             )}
             <span className="flex items-center gap-1">
-              <Snowflake className="h-4 w-4 text-sky-300" /> {flakes}
+              <img src="/logos/SUI.svg" alt="" className="h-4 w-4 rounded-full" /> {flakes}
             </span>
           </div>
         )}
 
         {state === "ready" && (
           <button onClick={() => engineRef.current?.start()} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white">
-            <span className="text-2xl font-bold drop-shadow">Lofi Run</span>
+            <span className="text-3xl font-extrabold tracking-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">Lofi Run</span>
+            <span className="-mt-1 text-xs font-medium opacity-90">Grab SUI coins · golden $LOFI coins are rare</span>
             <span className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">
               <Play className="h-4 w-4" /> Tap to start
             </span>
@@ -235,7 +236,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
             <p className="text-sm uppercase tracking-widest opacity-80">{newBest ? "New best!" : "Wipeout"}</p>
             <p className="text-4xl font-bold">{score.toLocaleString()}</p>
             <p className="flex items-center gap-1 text-sm opacity-90">
-              <Snowflake className="h-4 w-4 text-sky-300" /> +{flakes} snowflake{flakes === 1 ? "" : "s"}
+              <img src="/logos/SUI.svg" alt="" className="h-4 w-4 rounded-full" /> {flakes} coin{flakes === 1 ? "" : "s"} · +{flakes} <Snowflake className="h-3.5 w-3.5 text-sky-300" />
               {ghostLive && <span className="ml-2 text-sky-200">· {score > (ghostLive.score ?? 0) ? "you beat the ghost! 👻" : "the ghost wins this time"}</span>}
             </p>
             <p className={`min-h-5 text-xs ${rank?.ok === false ? "text-red-300" : "text-sky-200"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Verifying your run…" : ""}</p>

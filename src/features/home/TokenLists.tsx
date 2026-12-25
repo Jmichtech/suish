@@ -1,3 +1,4 @@
+import { SnowyEmpty } from "../../components/Personality";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { normalizeStructTag } from "@mysten/sui/utils";
@@ -246,7 +247,12 @@ export function TokenListBody({
   if (tab === "holdings") {
     if (holdingsError) return empty(<span className="text-destructive-foreground">Couldn't load balances: {holdingsError}</span>);
     if (holdingsPending) return <Skeleton n={4} />;
-    if (!holdings.length) return empty(<>No tokens yet. Tap <b>Receive</b> to fund your wallet with SUI.</>);
+    if (!holdings.length)
+      return (
+        <SnowyEmpty title="Your wallet is fresh snow">
+          Tap <b>Receive</b> to add SUI and start swishing.
+        </SnowyEmpty>
+      );
     return (
       <>
         <ul className="-mx-2 mt-1">
@@ -274,13 +280,17 @@ export function TokenListBody({
 
   if (tab === "watchlist") {
     if (!watch.rows.length)
-      return empty(
-        <>
-          Your watchlist is empty. Tap the <Star className="inline h-3.5 w-3.5 -translate-y-px" /> on any token to follow it.
-          <button onClick={() => onTab("trending")} className="mt-3 block w-full rounded-full bg-accent py-2 text-sm font-semibold text-primary">
-            Browse trending tokens
-          </button>
-        </>,
+      return (
+        <SnowyEmpty
+          title="Nothing on your watchlist yet"
+          action={
+            <button onClick={() => onTab("trending")} className="w-full rounded-full bg-primary/15 py-2.5 text-sm font-semibold text-primary">
+              Browse trending tokens
+            </button>
+          }
+        >
+          Tap the <Star className="inline h-3.5 w-3.5 -translate-y-px" /> on any token to follow it here.
+        </SnowyEmpty>
       );
     return (
       <>

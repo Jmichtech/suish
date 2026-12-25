@@ -1,3 +1,4 @@
+import { CountUp } from "../components/Personality";
 import { LofiRunPreview } from "./home/LofiRunPreview";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -150,7 +151,9 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
   const money = (v: number) => (hidden ? "••••" : formatUsd(v));
 
   return (
-    <div className="space-y-6">
+    <div className={isPage ? "space-y-6" : "space-y-6 xl:grid xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start xl:gap-10 xl:space-y-0"}>
+      {/* Left column on laptops: balance, $LOFI and tokens */}
+      <div className="min-w-0 space-y-6">
       {isPage && (
         <div className="flex items-center gap-2 pt-1">
           <button onClick={() => goTo("home")} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80" aria-label="Back">
@@ -176,7 +179,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
           </button>
         </div>
         <p className="relative mt-1.5 text-[3.1rem] leading-none font-extrabold tracking-tight tabular-nums">
-          {portfolio.isPending ? <span className="inline-block h-12 w-48 animate-pulse rounded-xl bg-card" /> : anyPriced ? money(total) : "$0.00"}
+          {portfolio.isPending ? <span className="inline-block h-12 w-48 animate-pulse rounded-xl bg-card" /> : anyPriced ? hidden ? money(total) : <CountUp value={total} format={money} /> : "$0.00"}
         </p>
         {pnl != null && pnlPct != null && (
           <p className={`relative mt-2 flex items-center gap-2 text-[15px] font-semibold tabular-nums ${pnl > 0.000001 ? "text-success" : pnl < -0.000001 ? "text-red-300" : "text-muted-foreground"}`}>
@@ -308,9 +311,11 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
           onTab={pickTab}
         />
       </section>
+      </div>
 
+      {/* Right column on laptops: game, predictions, earn, perps */}
       {!isPage && network === "mainnet" && (
-        <>
+        <div className="min-w-0 space-y-6 xl:sticky xl:top-20">
           <LofiRunPreview onOpen={() => goTo("game")} />
           <PredictionsPreview onOpen={() => goTo("predict")} />
           <EarnPreview holdings={holdings} onOpen={() => goTo("earn")} />
@@ -320,7 +325,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
               goTo("trade");
             }}
           />
-        </>
+        </div>
       )}
 
       <SendSheet
