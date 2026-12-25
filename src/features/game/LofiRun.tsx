@@ -12,7 +12,7 @@ import { ShareSheet } from "../../components/ShareSheet";
 import { swapLink } from "../HomeView";
 import { LofiRun as Engine, type GameState } from "./engine";
 import { validReplay, type Replay } from "./sim";
-import { MAPS, ZONE_METERS, hex as hexColor, mapById } from "./maps";
+import { MAPS, ZONE_METERS, hex as hexColor, mapById, type MapDef } from "./maps";
 import { THEMES, applyTheme, flakeBalance, loadStats, saveStats, type GameStats } from "./stats";
 
 type Panel = "leaderboard" | "shop";
@@ -243,152 +243,183 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   const week = engineRef.current?.week ?? "";
   const isRecord = rank?.ok && rank.rank === 1 && !!lastRun;
 
+  const z0 = { ...map.base, ...map.zones[0] };
+  const meters = Math.max(0, score - flakes * 10);
+  const zoneIdx = Math.floor(meters / ZONE_METERS) % map.zones.length;
+  const nextZone = map.zones[(zoneIdx + 1) % map.zones.length].name;
+  const toNext = (meters % ZONE_METERS) / ZONE_METERS;
+  const board = useBoard(wallet.active?.address);
+  const myRank = board.data?.mine?.rank;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <YetiMark size={46} badge="game" />
-        <div className="flex-1">
-          <h1 className="text-xl font-semibold">Lofi Run</h1>
-          <p className="text-xs text-muted-foreground">Tap to jump, tap again to double-jump. Same course for everyone this week.</p>
-        </div>
-        <div className="text-right text-xs text-muted-foreground">
-          <p className="flex items-center justify-end gap-1">
-            <Trophy className="h-3.5 w-3.5 text-amber-300" /> Best {stats.best.toLocaleString()}
-          </p>
-          <p className="flex items-center justify-end gap-1 text-sm font-semibold text-foreground">
-            <Snowflake className="h-3.5 w-3.5 text-sky-300" /> {flakeBalance(stats).toLocaleString()}
-          </p>
-        </div>
-      </div>
-
-      {ghostRun && !ghostIsMe && (
-        <label className="flex items-center justify-between gap-3 rounded-xl border bg-card/60 px-3 py-2 text-xs">
-          <span className="flex items-center gap-2">
-            <Ghost className="h-4 w-4 text-sky-300" />
-            Race the ghost of this week's #1 ({(ghost.data?.score ?? 0).toLocaleString()}){ghost.data?.fromWalrus ? " · loaded from Walrus 🦭" : ""}
-          </span>
-          <input type="checkbox" checked={useGhost} onChange={(e) => setUseGhost(e.target.checked)} disabled={state === "playing"} />
-        </label>
-      )}
-
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        {MAPS.map((m) => {
-          const z = { ...m.base, ...m.zones[0] };
-          const on = m.id === mapId;
-          return (
-            <button
-              key={m.id}
-              disabled={state === "playing"}
-              onClick={() => pickMap(m.id)}
-              className={`relative flex w-[92px] shrink-0 flex-col items-start overflow-hidden rounded-xl p-2 text-left text-white transition disabled:opacity-50 ${on ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "opacity-80 hover:opacity-100"}`}
-              style={{ background: `linear-gradient(160deg, ${hexColor(z.skyTop)}, ${hexColor(z.skyMid)} 55%, ${hexColor(z.skyLow)})` }}
-            >
-              <span className="text-xl leading-none drop-shadow">{m.icon}</span>
-              <span className="mt-3 text-[11px] font-semibold leading-tight drop-shadow">{m.name}</span>
-              <span className="absolute inset-x-0 bottom-0 h-1.5" style={{ background: hexColor(z.ground) }} />
-            </button>
-          );
-        })}
-      </div>
-      <p className="-mt-2 text-[11px] text-muted-foreground">
-        {map.icon} {map.blurb} · {map.zones.map((z) => z.name).join(" → ")} · new zone every {ZONE_METERS.toLocaleString()} m
-      </p>
-
-      <div className="relative overflow-hidden rounded-2xl border shadow-xl">
-        <canvas
-          key={`${mode}-${mapId}`}
-          ref={canvasRef}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            engineRef.current?.press();
-          }}
-          className="block aspect-[4/3] max-h-[60vh] w-full touch-none select-none"
-        />
-
-        {state === "playing" && zone && (
-          <div key={zone.key} className="suish-zone pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center text-white">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90 drop-shadow">{zone.meters > 0 ? `${zone.meters.toLocaleString()} m` : map.name}</span>
-            <span className="text-2xl font-extrabold tracking-tight drop-shadow-[0_4px_14px_rgba(0,0,0,0.55)]">{zone.name}</span>
-          </div>
-        )}
-        {state === "playing" && !zone && (
-          <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
-            <span className="rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur">
-              {map.icon} {zoneName}
-            </span>
-          </div>
-        )}
-
-        {state === "playing" && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 text-sm font-semibold text-white drop-shadow">
-            <span>{score.toLocaleString()}</span>
-            {ghostLive && (
-              <span className="flex items-center gap-1 text-sky-200">
-                <Ghost className="h-4 w-4" /> {ghostLive.dead ? "crashed" : ghostLive.score.toLocaleString()}
-              </span>
-            )}
-            <span className="flex items-center gap-1">
-              <img src="/logos/SUI.svg" alt="" className="h-4 w-4 rounded-full" /> {flakes}
-            </span>
-          </div>
-        )}
-
-        {state !== "playing" && hasWebGL() && (
-          <div className="absolute right-2 top-2 z-10 flex rounded-full bg-black/40 p-0.5 text-[11px] font-semibold text-white backdrop-blur">
-            {(["3d", "2d"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  pickMode(m);
-                }}
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition ${mode === m ? "bg-white text-black" : "opacity-80"}`}
-              >
-                {m === "3d" ? <Box className="h-3 w-3" /> : <Square className="h-3 w-3" />} {m.toUpperCase()}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {loading3d && <div className="absolute inset-0 grid place-items-center bg-[#0b1630] text-xs text-sky-200">Loading 3D slopes…</div>}
-
-        {state === "ready" && (
-          <button onClick={() => engineRef.current?.start()} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white">
-            <span className="text-3xl font-extrabold tracking-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">Lofi Run</span>
-            <span className="-mt-2 text-sm font-semibold opacity-95 drop-shadow">
-              {map.icon} {map.name}
-            </span>
-            <span className="-mt-1 text-xs font-medium opacity-90">Grab SUI coins · golden $LOFI coins are rare</span>
-            <span className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">
-              <Play className="h-4 w-4" /> Tap to start
-            </span>
-            <span className="text-xs opacity-80">Space / ↑ on a keyboard</span>
-          </button>
-        )}
-
-        {state === "over" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/45 p-4 text-center text-white backdrop-blur-[2px]">
-            <p className="text-sm uppercase tracking-widest opacity-80">{newBest ? "New best!" : "Wipeout"}</p>
-            <p className="text-4xl font-bold">{score.toLocaleString()}</p>
-            <p className="flex items-center gap-1 text-sm opacity-90">
-              <img src="/logos/SUI.svg" alt="" className="h-4 w-4 rounded-full" /> {flakes} coin{flakes === 1 ? "" : "s"} · +{flakes} <Snowflake className="h-3.5 w-3.5 text-sky-300" />
-              {ghostLive && <span className="ml-2 text-sky-200">· {score > (ghostLive.score ?? 0) ? "you beat the ghost! 👻" : "the ghost wins this time"}</span>}
+      {/* Header, tinted by the selected world */}
+      <header
+        className="relative overflow-hidden rounded-3xl border p-4 text-white shadow-xl transition-[background] duration-700 sm:p-5"
+        style={{ background: `linear-gradient(120deg, ${hexColor(z0.skyTop)} 0%, ${hexColor(z0.skyMid)} 60%, ${hexColor(z0.skyLow)} 130%)` }}
+      >
+        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full opacity-40 blur-3xl" style={{ background: hexColor(z0.glow) }} />
+        <div className="relative flex flex-wrap items-center gap-4">
+          <YetiMark size={52} badge="game" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-black italic tracking-tight drop-shadow sm:text-3xl">LOFI RUN</h1>
+            <p className="text-xs text-white/80">
+              {week ? `${week} course` : "Weekly course"} · same obstacles for everyone · top 3 win LOFI
             </p>
-            <p className={`min-h-5 text-xs ${rank?.ok === false ? "text-red-300" : "text-sky-200"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Verifying your run…" : ""}</p>
-            <div className="mt-2 flex flex-wrap justify-center gap-2">
-              <button onClick={() => engineRef.current?.start()} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">
-                <RotateCcw className="h-4 w-4" /> Again
-              </button>
-              <button onClick={() => setSharing(true)} className="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2.5 font-semibold">
-                <Share2 className="h-4 w-4" /> Share
-              </button>
-              <button onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))} className="rounded-full bg-white/15 px-4 py-2.5 font-semibold">
-                Buy $LOFI
-              </button>
-            </div>
           </div>
-        )}
-      </div>
+          <div className="grid w-full grid-cols-4 gap-2 sm:w-auto">
+            <Stat icon={<Trophy className="h-3.5 w-3.5 text-amber-300" />} label="Best" value={stats.best.toLocaleString()} />
+            <Stat icon={<Crown className="h-3.5 w-3.5 text-amber-200" />} label="Rank" value={myRank ? `#${myRank}` : "—"} />
+            <Stat icon={<Snowflake className="h-3.5 w-3.5 text-sky-200" />} label="Flakes" value={flakeBalance(stats).toLocaleString()} />
+            <Stat icon={<Play className="h-3.5 w-3.5 text-emerald-200" />} label="Runs" value={stats.games.toLocaleString()} />
+          </div>
+        </div>
+      </header>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-4">
+          {/* Stage */}
+          <div
+            className="relative overflow-hidden rounded-3xl border-2 shadow-2xl transition-[box-shadow,border-color] duration-700"
+            style={{ borderColor: hexColor(z0.glow) + "55", boxShadow: `0 20px 60px -20px ${hexColor(z0.glow)}66` }}
+          >
+            <canvas
+              key={`${mode}-${mapId}`}
+              ref={canvasRef}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                engineRef.current?.press();
+              }}
+              className="block aspect-[4/3] max-h-[72vh] w-full touch-none select-none lg:aspect-[16/9]"
+            />
+
+            {state === "playing" && (
+              <>
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-black/30">
+                  <div className="h-full bg-gradient-to-r from-sky-300 to-white transition-[width] duration-300" style={{ width: `${toNext * 100}%` }} />
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 text-white">
+                  <div className="rounded-2xl bg-black/35 px-3 py-1.5 backdrop-blur">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.2em] text-white/70">Score</p>
+                    <p className="text-xl font-black tabular-nums leading-tight">{score.toLocaleString()}</p>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-semibold backdrop-blur">
+                      {map.icon} {zoneName} · {meters.toLocaleString()} m
+                    </span>
+                    <span className="text-[10px] font-medium text-white/80 drop-shadow">
+                      next: {nextZone} in {(ZONE_METERS - (meters % ZONE_METERS)).toLocaleString()} m
+                    </span>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="flex items-center gap-1.5 rounded-2xl bg-black/35 px-3 py-1.5 text-lg font-black tabular-nums backdrop-blur">
+                      <img src="/logos/SUI.svg" alt="" className="h-5 w-5 rounded-full" /> {flakes}
+                    </span>
+                    {ghostLive && (
+                      <span className="flex items-center gap-1 rounded-full bg-sky-400/25 px-2 py-0.5 text-[11px] font-semibold text-sky-100 backdrop-blur">
+                        <Ghost className="h-3.5 w-3.5" /> {ghostLive.dead ? "crashed" : ghostLive.score.toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {state === "playing" && zone && (
+              <div key={zone.key} className="suish-zone pointer-events-none absolute inset-x-0 top-[28%] flex flex-col items-center text-white">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.35em] opacity-90 drop-shadow">{zone.meters > 0 ? `${zone.meters.toLocaleString()} m reached` : map.name}</span>
+                <span className="text-3xl font-black italic tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.6)] sm:text-4xl">{zone.name}</span>
+              </div>
+            )}
+
+            {state !== "playing" && hasWebGL() && (
+              <div className="absolute right-3 top-3 z-10 flex rounded-full bg-black/40 p-0.5 text-[11px] font-semibold text-white backdrop-blur">
+                {(["3d", "2d"] as const).map((m) => (
+                  <button
+                    key={m}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      pickMode(m);
+                    }}
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1 transition ${mode === m ? "bg-white text-black" : "opacity-80"}`}
+                  >
+                    {m === "3d" ? <Box className="h-3 w-3" /> : <Square className="h-3 w-3" />} {m.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {loading3d && <div className="absolute inset-0 grid place-items-center bg-[#0b1630] text-xs text-sky-200">Loading 3D slopes…</div>}
+
+            {state === "ready" && (
+              <button onClick={() => engineRef.current?.start()} className="group absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/70 via-black/10 to-transparent p-4 text-left text-white sm:p-6">
+                <span className="absolute left-4 top-4 hidden rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold backdrop-blur sm:block">
+                  {map.icon} {map.name}
+                </span>
+                <div className="flex flex-wrap items-end justify-between gap-3 sm:gap-4">
+                  <div className="min-w-0">
+                    <p className="hidden text-[11px] font-semibold uppercase tracking-[0.3em] text-white/70 sm:block">World</p>
+                    <p className="text-3xl font-black italic tracking-tight drop-shadow-lg sm:text-5xl">{map.name}</p>
+                    <p className="mt-1 hidden max-w-md text-sm text-white/80 sm:block">{map.blurb}</p>
+                    <div className="mt-3 hidden flex-wrap items-center gap-1.5 sm:flex">
+                      {map.zones.map((zz, i) => (
+                        <span key={zz.name} className="flex items-center gap-1.5">
+                          <span className="rounded-full border border-white/25 bg-white/10 px-2 py-0.5 text-[10px] font-semibold backdrop-blur">
+                            {(i * ZONE_METERS).toLocaleString()} m · {zz.name}
+                          </span>
+                          {i < map.zones.length - 1 && <span className="text-white/50">›</span>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span className="suish-pulse flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-bold sm:px-6 sm:py-3 sm:text-base text-primary-foreground shadow-lg shadow-primary/40 transition group-hover:scale-105">
+                      <Play className="h-5 w-5 fill-current" /> Tap to start
+                    </span>
+                    <span className="hidden text-[11px] text-white/70 sm:block">Space / ↑ to jump · tap twice to double-jump</span>
+                  </div>
+                </div>
+              </button>
+            )}
+
+            {state === "over" && (
+              <div className="absolute inset-0 grid place-items-center bg-black/50 p-4 text-white backdrop-blur-[3px]">
+                <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-white/10 p-5 text-center shadow-2xl backdrop-blur-md">
+                  <p className={`text-xs font-bold uppercase tracking-[0.3em] ${newBest ? "text-amber-300" : "text-white/70"}`}>{newBest ? "🏆 New best!" : "Wipeout"}</p>
+                  <p className="mt-1 text-5xl font-black tabular-nums">{score.toLocaleString()}</p>
+                  <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                    <div className="rounded-xl bg-black/25 p-2">
+                      <p className="text-white/60">Distance</p>
+                      <p className="font-bold">{meters.toLocaleString()} m</p>
+                    </div>
+                    <div className="rounded-xl bg-black/25 p-2">
+                      <p className="text-white/60">Coins</p>
+                      <p className="flex items-center justify-center gap-1 font-bold">
+                        <img src="/logos/SUI.svg" alt="" className="h-3.5 w-3.5 rounded-full" /> {flakes}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-black/25 p-2">
+                      <p className="text-white/60">Zone</p>
+                      <p className="truncate font-bold">{zoneName}</p>
+                    </div>
+                  </div>
+                  {ghostLive && <p className="mt-2 text-xs text-sky-200">{score > (ghostLive.score ?? 0) ? "You beat the ghost! 👻" : "The ghost wins this time 👻"}</p>}
+                  <p className={`mt-2 min-h-4 text-xs ${rank?.ok === false ? "text-red-300" : "text-sky-200"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Verifying your run…" : ""}</p>
+                  <div className="mt-3 flex flex-wrap justify-center gap-2">
+                    <button onClick={() => engineRef.current?.start()} className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-bold text-primary-foreground">
+                      <RotateCcw className="h-4 w-4" /> Again
+                    </button>
+                    <button onClick={() => setSharing(true)} className="flex items-center gap-2 rounded-full bg-white/15 px-4 py-2.5 font-semibold">
+                      <Share2 className="h-4 w-4" /> Share
+                    </button>
+                    <button onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))} className="rounded-full bg-white/15 px-4 py-2.5 font-semibold">
+                      Buy $LOFI
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
       {state === "over" && isRecord && lastRun && wallet.active && (
         <div className="rounded-xl border border-amber-300/40 bg-amber-300/10 p-3">
@@ -414,29 +445,73 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-card/60 p-1">
-        {(
-          [
-            ["leaderboard", "Leaderboard", Crown],
-            ["shop", "Snow Shop", Palette],
-          ] as const
-        ).map(([id, label, Icon]) => (
-          <button key={id} onClick={() => setPanel(id)} className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium ${panel === id ? "bg-primary/20 text-primary" : "text-muted-foreground"}`}>
-            <Icon className="h-3.5 w-3.5" /> {label}
-          </button>
-        ))}
-      </div>
 
-      {panel === "leaderboard" && <Leaderboard me={wallet.active?.address} />}
-      {panel === "shop" && (
-        <SnowShop
-          stats={stats}
-          onChange={(st) => {
-            saveStats(addr, st);
-            setStats(st);
-          }}
-        />
-      )}
+          {/* World select */}
+          <section>
+            <div className="mb-2 flex items-end justify-between">
+              <h2 className="text-sm font-bold">Choose your world</h2>
+              <span className="text-[11px] text-muted-foreground">new zone every {ZONE_METERS.toLocaleString()} m</span>
+            </div>
+            <div className="-mx-1 flex snap-x gap-2.5 overflow-x-auto px-1 pb-2 [scrollbar-width:none] lg:grid lg:grid-cols-7 lg:overflow-visible">
+              {MAPS.map((m) => (
+                <WorldCard key={m.id} m={m} on={m.id === mapId} disabled={state === "playing"} onPick={() => pickMap(m.id)} />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
+          {ghostRun && !ghostIsMe && (
+            <label className="flex cursor-pointer items-center gap-3 rounded-2xl border bg-gradient-to-br from-sky-400/15 to-transparent p-3 text-xs">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-400/20">
+                <Ghost className="h-5 w-5 text-sky-300" />
+              </span>
+              <span className="flex-1">
+                <span className="block text-sm font-semibold">Race the ghost</span>
+                <span className="text-muted-foreground">
+                  This week's #1 · {(ghost.data?.score ?? 0).toLocaleString()}
+                  {ghost.data?.fromWalrus ? " · from Walrus 🦭" : ""}
+                </span>
+              </span>
+              <input type="checkbox" className="h-4 w-4 accent-sky-400" checked={useGhost} onChange={(e) => setUseGhost(e.target.checked)} disabled={state === "playing"} />
+            </label>
+          )}
+
+          <section className="rounded-2xl border bg-card/60 p-3">
+            <h2 className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">How to play</h2>
+            <ul className="space-y-2 text-xs">
+              <HowRow icon="👆" title="Tap or Space to jump" sub="Tap again mid-air for a double jump" />
+              <HowRow icon={<img src="/logos/SUI.svg" alt="" className="h-4 w-4 rounded-full" />} title="Grab SUI coins" sub="+10 score each · golden $LOFI coins are rare" />
+              <HowRow icon="🗺️" title="Run through the zones" sub={`The world changes every ${ZONE_METERS.toLocaleString()} m`} />
+              <HowRow icon="🏆" title="Weekly leaderboard" sub="Runs are replayed and verified on the server" />
+            </ul>
+          </section>
+
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-card/60 p-1">
+            {(
+              [
+                ["leaderboard", "Leaderboard", Crown],
+                ["shop", "Snow Shop", Palette],
+              ] as const
+            ).map(([id, label, Icon]) => (
+              <button key={id} onClick={() => setPanel(id)} className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium ${panel === id ? "bg-primary/20 text-primary" : "text-muted-foreground"}`}>
+                <Icon className="h-3.5 w-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+
+          {panel === "leaderboard" && <Leaderboard me={wallet.active?.address} />}
+          {panel === "shop" && (
+            <SnowShop
+              stats={stats}
+              onChange={(st) => {
+                saveStats(addr, st);
+                setStats(st);
+              }}
+            />
+          )}
+        </aside>
+      </div>
 
       <ShareSheet
         open={sharing}
@@ -449,8 +524,146 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
   );
 }
 
-function Leaderboard({ me }: { me?: string }) {
-  const board = useQuery({
+function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+  return (
+    <div className="min-w-[68px] rounded-2xl bg-black/25 px-3 py-2 backdrop-blur">
+      <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-white/70">
+        {icon} {label}
+      </p>
+      <p className="text-base font-black tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function HowRow({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: string }) {
+  return (
+    <li className="flex items-start gap-2.5">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent text-sm">{icon}</span>
+      <span>
+        <span className="block font-semibold">{title}</span>
+        <span className="text-muted-foreground">{sub}</span>
+      </span>
+    </li>
+  );
+}
+
+function WorldCard({ m, on, disabled, onPick }: { m: MapDef; on: boolean; disabled: boolean; onPick: () => void }) {
+  return (
+    <button
+      disabled={disabled}
+      onClick={onPick}
+      className={`group relative w-[112px] shrink-0 snap-start overflow-hidden rounded-2xl border text-left text-white transition lg:w-auto disabled:cursor-not-allowed ${on ? "border-transparent ring-2 ring-primary ring-offset-2 ring-offset-background" : "border-white/10 opacity-85 hover:-translate-y-0.5 hover:opacity-100"} ${disabled && !on ? "opacity-40" : ""}`}
+    >
+      <WorldArt m={m} />
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 pt-6">
+        <p className="text-[11px] font-bold leading-tight">
+          {m.icon} {m.name}
+        </p>
+        <p className="mt-0.5 flex gap-0.5">
+          {m.zones.map((zz) => (
+            <span key={zz.name} className="h-1 flex-1 rounded-full" style={{ background: hexColor({ ...m.base, ...zz }.skyLow) }} />
+          ))}
+        </p>
+      </div>
+      {on && <span className="absolute right-1.5 top-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground">✓</span>}
+    </button>
+  );
+}
+
+/** A tiny drawn scene for each world, in its first zone's colours. */
+function WorldArt({ m }: { m: MapDef }) {
+  const z = { ...m.base, ...m.zones[0] };
+  const c = (n: number) => hexColor(n);
+  const id = `wa-${m.id}`;
+  return (
+    <svg viewBox="0 0 120 150" className="block aspect-[4/5] w-full" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={c(z.skyTop)} />
+          <stop offset="0.55" stopColor={c(z.skyMid)} />
+          <stop offset="1" stopColor={c(z.skyLow)} />
+        </linearGradient>
+      </defs>
+      <rect width="120" height="150" fill={`url(#${id})`} />
+      {z.stars > 0.1 && [12, 30, 52, 70, 88, 104, 22, 96].map((x, i) => <circle key={i} cx={x} cy={8 + ((i * 17) % 40)} r={0.9} fill="#fff" opacity={0.8 * z.stars} />)}
+      {z.aurora > 0.1 && <path d="M0 34 Q30 18 60 30 T120 24 L120 40 Q90 46 60 40 T0 48 Z" fill={c(z.auroraA)} opacity={0.35 * z.aurora + 0.1} />}
+      {z.celestialAmt > 0.1 &&
+        (m.celestialKind === "planet" ? (
+          <g opacity={z.celestialAmt}>
+            <circle cx="36" cy="38" r="15" fill={c(z.celestial)} />
+            <ellipse cx="36" cy="38" rx="25" ry="5" fill="none" stroke="#fff" strokeOpacity="0.5" strokeWidth="1.5" transform="rotate(-18 36 38)" />
+          </g>
+        ) : (
+          <circle cx="92" cy="30" r="7" fill={c(z.celestial)} opacity={z.celestialAmt} />
+        ))}
+      {m.backdrop === "city" ? (
+        <g fill={c(z.far)}>
+          {[0, 14, 26, 42, 56, 70, 86, 100, 112].map((x, i) => (
+            <rect key={i} x={x} y={60 + ((i * 23) % 35)} width={12} height={90} />
+          ))}
+          {[4, 18, 30, 46, 60, 74, 90, 104].map((x, i) => [0, 1, 2, 3, 4].map((r) => <rect key={`${i}-${r}`} x={x} y={72 + ((i * 23) % 35) + r * 8} width={2.5} height={3} fill={c(z.accent)} opacity={(i + r) % 3 ? 0.9 : 0.2} />))}
+        </g>
+      ) : m.backdrop === "cave" ? (
+        <g fill={c(z.far)}>
+          <path d="M0 0 H120 V20 L110 40 L102 22 L92 48 L84 20 L72 36 L62 18 L50 44 L40 20 L28 38 L18 18 L8 34 L0 20 Z" />
+          {[18, 40, 64, 88, 106].map((x, i) => (
+            <path key={i} d={`M${x} 118 L${x - 5} 96 L${x} ${78 - (i % 2) * 12} L${x + 5} 96 Z`} fill={c(z.prop)} opacity="0.9" />
+          ))}
+        </g>
+      ) : m.backdrop === "hills" ? (
+        <g>
+          <path d="M40 92 L70 40 L100 92 Z" fill={c(z.far)} />
+          <path d="M62 54 L70 40 L78 54 L74 52 L70 56 L66 52 Z" fill={c(z.cap)} />
+          <ellipse cx="20" cy="104" rx="50" ry="20" fill={c(z.ground)} opacity="0.75" />
+          <ellipse cx="100" cy="106" rx="50" ry="18" fill={c(z.ground)} opacity="0.85" />
+          {[16, 50, 88].map((x, i) => (
+            <g key={i}>
+              <rect x={x - 1.5} y={96} width={3} height={14} fill={c(z.prop)} />
+              <circle cx={x} cy={92} r={9} fill={c(z.accent)} />
+            </g>
+          ))}
+        </g>
+      ) : m.backdrop === "moon" ? (
+        <g>
+          <ellipse cx="30" cy="112" rx="60" ry="18" fill={c(z.far)} />
+          <ellipse cx="100" cy="114" rx="50" ry="16" fill={c(z.far)} opacity="0.9" />
+        </g>
+      ) : (
+        <g>
+          {[
+            [-10, 50, 30],
+            [40, 64, 26],
+            [80, 46, 34],
+          ].map(([x, h, w], i) => (
+            <g key={i}>
+              {m.backdrop === "volcano" ? (
+                <>
+                  <path d={`M${x} 112 L${x + w - 6} ${h} L${x + w + 6} ${h} L${x + 2 * w} 112 Z`} fill={c(z.far)} />
+                  <ellipse cx={x + w} cy={h} rx={7} ry={2.5} fill={c(z.cap)} />
+                  <circle cx={x + w} cy={h - 4} r={10} fill={c(z.glow)} opacity="0.35" />
+                </>
+              ) : (
+                <>
+                  <path d={`M${x} 112 L${x + w} ${h} L${x + 2 * w} 112 Z`} fill={c(z.far)} />
+                  <path d={`M${x + w * 0.7} ${h + 14} L${x + w} ${h} L${x + w * 1.3} ${h + 14} L${x + w * 1.1} ${h + 11} L${x + w} ${h + 16} L${x + w * 0.9} ${h + 11} Z`} fill={c(z.cap)} />
+                </>
+              )}
+            </g>
+          ))}
+          {m.backdrop === "bergs" && <rect x="0" y="100" width="120" height="14" fill={c(z.water)} />}
+          {m.props === "pine" && [10, 26, 44, 78, 96, 112].map((x, i) => <path key={i} d={`M${x} ${92 - (i % 3) * 6} L${x - 6} 114 L${x + 6} 114 Z`} fill={c(z.prop)} />)}
+          {m.props === "icespire" && [14, 34, 86, 106].map((x, i) => <path key={i} d={`M${x} ${88 - (i % 2) * 8} L${x - 3.5} 112 L${x + 3.5} 112 Z`} fill={c(z.prop)} />)}
+          {m.props === "basalt" && [12, 30, 84, 104].map((x, i) => <rect key={i} x={x} y={96 - (i % 2) * 8} width={7} height={20} fill={c(z.prop)} />)}
+        </g>
+      )}
+      <rect y="112" width="120" height="38" fill={c(z.ground)} />
+      <rect y="122" width="120" height="3" fill={c(z.track)} />
+    </svg>
+  );
+}
+
+function useBoard(me?: string) {
+  return useQuery({
     queryKey: ["lofi-board", me],
     refetchInterval: 30_000,
     queryFn: async () => {
@@ -459,6 +672,10 @@ function Leaderboard({ me }: { me?: string }) {
       return (await res.json()) as { week: string; top: { address: string; score: number; onWalrus?: boolean }[]; mine: { score: number; rank: number } | null; prize: string | null };
     },
   });
+}
+
+function Leaderboard({ me }: { me?: string }) {
+  const board = useBoard(me);
   if (board.isPending) return <div className="h-32 animate-pulse rounded-xl bg-card/60" />;
   if (board.isError) return <p className="rounded-xl border bg-card/60 p-4 text-center text-sm text-muted-foreground">Leaderboard unavailable right now.</p>;
   const d = board.data;

@@ -131,3 +131,7 @@ input[type="number"] {
 }
 .suish-zone { animation: suish-zone-in 2.8s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .suish-zone { animation: none; } }
+
+@keyframes suish-pulse-k { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 55%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }
+.suish-pulse { animation: suish-pulse-k 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .suish-pulse { animation: none; } }
