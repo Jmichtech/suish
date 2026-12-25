@@ -12,6 +12,7 @@ import { ShareSheet } from "../../components/ShareSheet";
 import { swapLink } from "../HomeView";
 import { LofiRun as Engine, type GameState } from "./engine";
 import { validReplay, type Replay } from "./sim";
+import { MAPS, ZONE_METERS, hex as hexColor, mapById } from "./maps";
 import { THEMES, applyTheme, flakeBalance, loadStats, saveStats, type GameStats } from "./stats";
 
 type Panel = "leaderboard" | "shop";
@@ -63,6 +64,24 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
     return "3d";
   });
   const [loading3d, setLoading3d] = useState(false);
+  const [mapId, setMapId] = useState<string>(() => {
+    try {
+      return mapById(localStorage.getItem("suish.gameMap")).id;
+    } catch {
+      return MAPS[0].id;
+    }
+  });
+  const map = mapById(mapId);
+  const pickMap = (id: string) => {
+    setMapId(id);
+    try {
+      localStorage.setItem("suish.gameMap", id);
+    } catch {
+      /* ignore */
+    }
+  };
+  const [zone, setZone] = useState<{ name: string; meters: number; key: number } | null>(null);
+  const [zoneName, setZoneName] = useState(map.zones[0].name);
   const ghostPick = useRef<Replay | null>(null);
   const pickMode = (m: "3d" | "2d") => {
     setMode(m);
@@ -150,24 +169,29 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       },
       onState: (st: GameState) => setState(st),
       onGhost: (g: { score: number; dead: boolean } | null) => setGhostLive(g),
+      onZone: (z: { name: string; index: number; meters: number }) => {
+        setZoneName(z.name);
+        setZone({ name: z.name, meters: z.meters, key: Date.now() });
+      },
     };
     const attach = (e: Engine) => {
       engine = e;
       engineRef.current = e;
       e.setGhost(ghostPick.current);
       setState("ready");
+      if (import.meta.env.DEV) (window as unknown as { __lofi?: Engine }).__lofi = e;
     };
     if (mode === "3d") {
       setLoading3d(true);
       import("./engine3d")
         .then(({ LofiRun3D }) => {
           if (cancelled || !canvasRef.current) return;
-          attach(new LofiRun3D(canvasRef.current, cb));
+          attach(new LofiRun3D(canvasRef.current, cb, map));
         })
         .catch(() => !cancelled && pickMode("2d"))
         .finally(() => !cancelled && setLoading3d(false));
     } else {
-      attach(new Engine(canvasRef.current!, cb));
+      attach(new Engine(canvasRef.current!, cb, { map }));
     }
     const onResize = () => engine?.resize();
     const onKey = (e: KeyboardEvent) => {
@@ -185,7 +209,15 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       window.removeEventListener("resize", onResize);
       window.removeEventListener("keydown", onKey);
     };
-  }, [mode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, mapId]);
+
+  // Zone banner: shows for a few seconds when a new zone starts
+  useEffect(() => {
+    if (!zone) return;
+    const id = setTimeout(() => setZone(null), 2800);
+    return () => clearTimeout(id);
+  }, [zone]);
 
   // Run lifecycle: open a leaderboard session at start; save stats + submit the replay at the end.
   useEffect(() => {
@@ -239,9 +271,32 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         </label>
       )}
 
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {MAPS.map((m) => {
+          const z = { ...m.base, ...m.zones[0] };
+          const on = m.id === mapId;
+          return (
+            <button
+              key={m.id}
+              disabled={state === "playing"}
+              onClick={() => pickMap(m.id)}
+              className={`relative flex w-[92px] shrink-0 flex-col items-start overflow-hidden rounded-xl p-2 text-left text-white transition disabled:opacity-50 ${on ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : "opacity-80 hover:opacity-100"}`}
+              style={{ background: `linear-gradient(160deg, ${hexColor(z.skyTop)}, ${hexColor(z.skyMid)} 55%, ${hexColor(z.skyLow)})` }}
+            >
+              <span className="text-xl leading-none drop-shadow">{m.icon}</span>
+              <span className="mt-3 text-[11px] font-semibold leading-tight drop-shadow">{m.name}</span>
+              <span className="absolute inset-x-0 bottom-0 h-1.5" style={{ background: hexColor(z.ground) }} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="-mt-2 text-[11px] text-muted-foreground">
+        {map.icon} {map.blurb} · {map.zones.map((z) => z.name).join(" → ")} · new zone every {ZONE_METERS.toLocaleString()} m
+      </p>
+
       <div className="relative overflow-hidden rounded-2xl border shadow-xl">
         <canvas
-          key={mode}
+          key={`${mode}-${mapId}`}
           ref={canvasRef}
           onPointerDown={(e) => {
             e.preventDefault();
@@ -249,6 +304,20 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
           }}
           className="block aspect-[4/3] max-h-[60vh] w-full touch-none select-none"
         />
+
+        {state === "playing" && zone && (
+          <div key={zone.key} className="suish-zone pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center text-white">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.3em] opacity-90 drop-shadow">{zone.meters > 0 ? `${zone.meters.toLocaleString()} m` : map.name}</span>
+            <span className="text-2xl font-extrabold tracking-tight drop-shadow-[0_4px_14px_rgba(0,0,0,0.55)]">{zone.name}</span>
+          </div>
+        )}
+        {state === "playing" && !zone && (
+          <div className="pointer-events-none absolute inset-x-0 top-3 flex justify-center">
+            <span className="rounded-full bg-black/30 px-2.5 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur">
+              {map.icon} {zoneName}
+            </span>
+          </div>
+        )}
 
         {state === "playing" && (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between p-3 text-sm font-semibold text-white drop-shadow">
@@ -286,6 +355,9 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
         {state === "ready" && (
           <button onClick={() => engineRef.current?.start()} className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/25 text-white">
             <span className="text-3xl font-extrabold tracking-tight drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)]">Lofi Run</span>
+            <span className="-mt-2 text-sm font-semibold opacity-95 drop-shadow">
+              {map.icon} {map.name}
+            </span>
             <span className="-mt-1 text-xs font-medium opacity-90">Grab SUI coins · golden $LOFI coins are rare</span>
             <span className="flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-semibold text-primary-foreground">
               <Play className="h-4 w-4" /> Tap to start

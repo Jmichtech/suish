@@ -121,3 +121,13 @@ input[type="number"] {
 @media (prefers-reduced-motion: reduce) {
   .suish-page, .suish-bob, .suish-progress, .suish-aurora { animation: none; }
 }
+
+/* Lofi Run zone banner */
+@keyframes suish-zone-in {
+  0% { opacity: 0; transform: translateY(10px) scale(0.96); letter-spacing: 0.02em; }
+  15% { opacity: 1; transform: none; }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+.suish-zone { animation: suish-zone-in 2.8s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .suish-zone { animation: none; } }

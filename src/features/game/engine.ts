@@ -5,6 +5,7 @@
  */
 
 import { GROUND, PLAYER_X, R, STEP, Sim, isoWeek, seedFrom, type Obstacle, type Replay } from "./sim";
+import { MAPS, PX_PER_M, ZONE_METERS, blendZone, hex, rgba, shade, zoneOf, type MapDef, type Zone } from "./maps";
 
 export type GameState = "ready" | "playing" | "over";
 
@@ -24,6 +25,8 @@ export interface GameCallbacks {
   onScore: (score: number, flakes: number) => void;
   onState: (s: GameState) => void;
   onGhost?: (ghost: { score: number; dead: boolean } | null) => void;
+  /** A new zone of the map started (cosmetic; every 1,000 m). */
+  onZone?: (zone: { name: string; index: number; meters: number }) => void;
 }
 
 export class LofiRun {
@@ -48,12 +51,18 @@ export class LofiRun {
   protected snow: { x: number; y: number; r: number; s: number }[] = [];
   protected squash = 0;
   protected flash = 0;
+  /** Map being drawn and the current (blended) zone palette. Cosmetic only. */
+  protected map: MapDef;
+  protected pal: Zone;
+  private zoneIdx = 0;
 
   constructor(
     protected canvas: HTMLCanvasElement,
     private cb: GameCallbacks,
-    opts?: { external?: boolean },
+    opts?: { external?: boolean; map?: MapDef },
   ) {
+    this.map = opts?.map ?? MAPS[0];
+    this.pal = zoneOf(this.map, 0);
     // A subclass can bring its own renderer (WebGL); a canvas only allows one context type.
     if (!opts?.external) this.ctx = canvas.getContext("2d")!;
     this.resize();
@@ -103,6 +112,8 @@ export class LofiRun {
     this.cb.onState("playing");
     this.cb.onScore(0, 0);
     this.cb.onGhost?.(this.ghost ? { score: 0, dead: false } : null);
+    this.zoneIdx = 0;
+    this.cb.onZone?.({ name: this.map.zones[0].name, index: 0, meters: 0 });
   }
 
   /** Tap / space: start, or jump (double-jump allowed). */
@@ -127,6 +138,7 @@ export class LofiRun {
       this.idleDist += 60 * dt;
     }
     this.cosmetics(dt);
+    this.updateZone(dt);
     this.draw();
     this.raf = requestAnimationFrame(this.frame);
   };
@@ -167,16 +179,32 @@ export class LofiRun {
     }
   }
 
+  /** Pick the zone for the distance run (the title screen slowly tours all of them) and blend towards it. */
+  private updateZone(dt: number) {
+    const n = this.map.zones.length;
+    const idx = this.state === "ready" ? Math.floor(performance.now() / 7000) % n : Math.floor(this.sim.dist / PX_PER_M / ZONE_METERS) % n;
+    if (idx !== this.zoneIdx) {
+      this.zoneIdx = idx;
+      if (this.state === "playing") {
+        const meters = Math.floor(this.sim.dist / PX_PER_M / ZONE_METERS) * ZONE_METERS;
+        this.cb.onZone?.({ name: this.map.zones[idx].name, index: idx, meters });
+      }
+    }
+    blendZone(this.pal, zoneOf(this.map, idx), 1 - Math.exp(-dt * 1.4));
+  }
+
   private puff(x: number, y: number, n: number) {
     for (let i = 0; i < n; i++) this.bits.push({ x, y, vx: -Math.random() * 120 - 40, vy: -Math.random() * 120, life: 0.5 + Math.random() * 0.3 });
   }
 
   private cosmetics(dt: number) {
     const speed = this.state === "playing" ? this.sim.speed : 60;
+    const dir = this.map.particles === "ash" ? -0.6 : this.map.particles === "dust" ? 0.25 : 1;
     for (const s of this.snow) {
-      s.y += s.s * dt;
+      s.y += s.s * dt * dir;
       s.x -= speed * 0.3 * dt;
       if (s.y > H) s.y = -2;
+      if (s.y < -3) s.y = H;
       if (s.x < 0) s.x += Math.max(this.W, 400);
     }
     for (const b of this.bits) {
@@ -209,15 +237,16 @@ export class LofiRun {
 
     // Night sky
     const sky = c.createLinearGradient(0, 0, 0, GROUND);
-    sky.addColorStop(0, "#060d24");
-    sky.addColorStop(0.45, "#10265a");
-    sky.addColorStop(1, "#2a5d93");
+    const P = this.pal;
+    sky.addColorStop(0, hex(P.skyTop));
+    sky.addColorStop(0.45, hex(P.skyMid));
+    sky.addColorStop(1, hex(P.skyLow));
     c.fillStyle = sky;
     c.fillRect(0, 0, W, H);
 
     // Stars
     for (const st of this.stars) {
-      c.globalAlpha = 0.45 + 0.4 * Math.sin(t * 2 + st.tw);
+      c.globalAlpha = (0.45 + 0.4 * Math.sin(t * 2 + st.tw)) * P.stars;
       c.fillStyle = "#e0f2fe";
       c.beginPath();
       c.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
@@ -226,38 +255,58 @@ export class LofiRun {
     c.globalAlpha = 1;
 
     // Aurora ribbons
-    this.aurora(t, 52, "rgba(45,212,191,", 0.32, 0);
-    this.aurora(t, 70, "rgba(56,189,248,", 0.28, 1.7);
-    this.aurora(t, 40, "rgba(129,140,248,", 0.18, 3.1);
+    if (P.aurora > 0.02) {
+      this.aurora(t, 52, P.auroraA, 0.5 * P.aurora, 0);
+      this.aurora(t, 70, P.auroraB, 0.45 * P.aurora, 1.7);
+    }
 
-    // Moon with glow
+    // Moon (or planet) with glow
     const mx = W - 70;
+    c.globalAlpha = Math.min(1, P.celestialAmt);
+    const planet = this.map.celestialKind === "planet";
     const glow = c.createRadialGradient(mx, 50, 4, mx, 50, 60);
-    glow.addColorStop(0, "rgba(224,242,254,0.55)");
-    glow.addColorStop(1, "rgba(224,242,254,0)");
+    glow.addColorStop(0, rgba(P.celestial, 0.55));
+    glow.addColorStop(1, rgba(P.celestial, 0));
     c.fillStyle = glow;
     c.fillRect(mx - 60, -10, 120, 120);
-    c.fillStyle = "#f1f8ff";
+    c.fillStyle = hex(shade(P.celestial, 1.1));
     c.beginPath();
-    c.arc(mx, 50, 15, 0, Math.PI * 2);
+    c.arc(mx, 50, planet ? 24 : 15, 0, Math.PI * 2);
     c.fill();
-    c.fillStyle = "rgba(186,214,240,0.6)";
-    c.beginPath();
-    c.arc(mx - 5, 46, 3, 0, Math.PI * 2);
-    c.arc(mx + 5, 55, 2, 0, Math.PI * 2);
-    c.fill();
+    if (planet) {
+      c.strokeStyle = rgba(0xffffff, 0.5);
+      c.lineWidth = 2;
+      c.beginPath();
+      c.ellipse(mx, 50, 40, 8, -0.3, 0, Math.PI * 2);
+      c.stroke();
+    } else {
+      c.fillStyle = rgba(shade(P.celestial, 0.8), 0.6);
+      c.beginPath();
+      c.arc(mx - 5, 46, 3, 0, Math.PI * 2);
+      c.arc(mx + 5, 55, 2, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
 
     // Mountains (far → near) and a pine line
-    this.ridge(dist, 0.05, 168, 92, "#3a6aa3", "#e6f1fc", 0.0);
-    this.ridge(dist, 0.12, 196, 70, "#2f5f97", "#f1f7ff", 2.3);
-    this.pines(dist, 0.32, 214, "#16406b", 0.55);
-    this.ridge(dist, 0.22, 222, 34, "#2b5c8f", "#f6fbff", 4.1);
-    this.pines(dist, 0.55, 232, "#0f3a4f", 0.8);
+    const bd = this.map.backdrop;
+    const amp = bd === "hills" || bd === "moon" ? 0.55 : 1;
+    if (bd === "city") {
+      this.skyline(dist, 0.06, 176, shade(P.far, 1.25), P.accent, 0.7);
+      this.skyline(dist, 0.14, 206, P.far, P.accent, 1);
+    } else {
+      this.ridge(dist, 0.05, 168, 92 * amp, shade(P.far, 1.15), P.cap, 0.0);
+      this.ridge(dist, 0.12, 196, 70 * amp, P.far, P.cap, 2.3);
+    }
+    if (bd === "cave") this.ceiling(dist, P.far);
+    this.pines(dist, 0.32, 214, shade(P.prop, 0.75), 0.55);
+    if (bd !== "city") this.ridge(dist, 0.22, 222, 34 * amp, shade(P.far, 0.9), P.cap, 4.1);
+    this.pines(dist, 0.55, 232, shade(P.prop, 0.6), 0.8);
 
     // Snow ground with soft drifts and sparkle
     const snow = c.createLinearGradient(0, GROUND - 6, 0, H);
-    snow.addColorStop(0, "#f4faff");
-    snow.addColorStop(1, "#cfe6f7");
+    snow.addColorStop(0, hex(P.ground));
+    snow.addColorStop(1, hex(shade(P.ground, 0.82)));
     c.fillStyle = snow;
     c.beginPath();
     c.moveTo(0, H);
@@ -265,7 +314,7 @@ export class LofiRun {
     c.lineTo(W, H);
     c.closePath();
     c.fill();
-    c.fillStyle = "rgba(120,170,210,0.22)";
+    c.fillStyle = rgba(P.track, 0.5);
     const off = dist % 64;
     for (let x = -off; x < W; x += 64) {
       c.beginPath();
@@ -298,8 +347,10 @@ export class LofiRun {
     c.globalAlpha = 1;
 
     // Falling snow
-    c.fillStyle = "rgba(255,255,255,0.85)";
-    for (const sn of this.snow) {
+    c.fillStyle = rgba(P.particle, 0.85);
+    const shown = Math.round(this.snow.length * Math.min(1, P.particleAmt * 1.2));
+    for (let i = 0; i < shown; i++) {
+      const sn = this.snow[i];
       if (sn.x > W) continue;
       c.beginPath();
       c.arc(sn.x, sn.y, sn.r, 0, Math.PI * 2);
@@ -319,14 +370,14 @@ export class LofiRun {
     }
   }
 
-  private aurora(t: number, y: number, rgba: string, alpha: number, phase: number) {
+  private aurora(t: number, y: number, color: number, alpha: number, phase: number) {
     const c = this.ctx;
     const W = this.W;
     c.save();
     const g = c.createLinearGradient(0, y - 30, 0, y + 30);
-    g.addColorStop(0, rgba + "0)");
-    g.addColorStop(0.5, rgba + alpha + ")");
-    g.addColorStop(1, rgba + "0)");
+    g.addColorStop(0, rgba(color, 0));
+    g.addColorStop(0.5, rgba(color, alpha));
+    g.addColorStop(1, rgba(color, 0));
     c.fillStyle = g;
     c.beginPath();
     c.moveTo(0, y + 30);
@@ -338,7 +389,9 @@ export class LofiRun {
   }
 
   /** Smooth snowy ridge from a few sine waves, scrolling at its own parallax speed. */
-  private ridge(dist: number, parallax: number, base: number, amp: number, color: string, cap: string, seed: number) {
+  private ridge(dist: number, parallax: number, base: number, amp: number, colorN: number, capN: number, seed: number) {
+    const color = hex(colorN);
+    const cap = hex(capN);
     const c = this.ctx;
     const W = this.W;
     const o = dist * parallax;
@@ -356,7 +409,7 @@ export class LofiRun {
     // Body with a light-to-dark face so peaks read against the sky
     const g = c.createLinearGradient(0, base - amp, 0, GROUND);
     g.addColorStop(0, color);
-    g.addColorStop(1, "#0b1d3d");
+    g.addColorStop(1, hex(shade(colorN, 0.35)));
     c.fillStyle = g;
     path();
     c.fill();
@@ -373,7 +426,7 @@ export class LofiRun {
     c.closePath();
     c.fill();
     // Soft shading on the caps
-    c.fillStyle = "rgba(120,160,210,0.25)";
+    c.fillStyle = rgba(shade(capN, 0.7), 0.25);
     c.beginPath();
     c.moveTo(0, line);
     for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, line + 3 + Math.sin((x + o) * 0.09 + seed) * 4);
@@ -384,21 +437,83 @@ export class LofiRun {
     c.restore();
   }
 
-  private pines(dist: number, parallax: number, baseY: number, color: string, scale: number) {
+  /** Near silhouettes: the map's prop (pines, blossoms, buildings, crystals...). */
+  private pines(dist: number, parallax: number, baseY: number, colorN: number, scale: number) {
     const c = this.ctx;
+    const kind = this.map.props;
     const gap = 34 * scale + 10;
     const o = (dist * parallax) % gap;
-    c.fillStyle = color;
+    const color = hex(colorN);
     for (let x = -o - gap; x < this.W + gap; x += gap) {
-      const k = Math.abs(Math.sin(Math.floor((x + dist * parallax) / gap) * 12.9898)) ;
+      const k = Math.abs(Math.sin(Math.floor((x + dist * parallax) / gap) * 12.9898));
       const ht = (22 + k * 18) * scale;
+      c.fillStyle = color;
       c.beginPath();
-      c.moveTo(x, baseY - ht);
-      c.lineTo(x - ht * 0.32, baseY);
-      c.lineTo(x + ht * 0.32, baseY);
+      if (kind === "blossom") {
+        c.fillRect(x - 1.5 * scale, baseY - ht * 0.6, 3 * scale, ht * 0.6);
+        c.fillStyle = hex(shade(this.pal.accent, 0.8 + scale * 0.25));
+        c.arc(x, baseY - ht * 0.7, ht * 0.38, 0, Math.PI * 2);
+        c.arc(x + ht * 0.2, baseY - ht * 0.55, ht * 0.26, 0, Math.PI * 2);
+      } else if (kind === "building") {
+        const bw = 20 * scale + k * 8;
+        c.fillRect(x - bw / 2, baseY - ht * 1.3, bw, ht * 1.3);
+        c.fillStyle = rgba(this.pal.accent, 0.8);
+        for (let wy = baseY - ht * 1.3 + 4; wy < baseY - 4; wy += 6) for (let wx = x - bw / 2 + 3; wx < x + bw / 2 - 3; wx += 5) if (Math.sin(wx * 3.1 + wy * 1.7) > 0.1) c.fillRect(wx, wy, 2, 2.5);
+        continue;
+      } else if (kind === "crystal") {
+        c.fillStyle = hex(shade(this.pal.glow, 0.6 + scale * 0.4));
+        c.moveTo(x, baseY - ht);
+        c.lineTo(x - ht * 0.18, baseY - ht * 0.45);
+        c.lineTo(x, baseY);
+        c.lineTo(x + ht * 0.18, baseY - ht * 0.45);
+      } else if (kind === "basalt") {
+        c.rect(x - 5 * scale, baseY - ht, 10 * scale, ht);
+        c.rect(x + 5 * scale, baseY - ht * 0.7, 8 * scale, ht * 0.7);
+      } else if (kind === "moonrock") {
+        c.ellipse(x, baseY, ht * 0.45, ht * 0.3, 0, Math.PI, 0);
+      } else {
+        const wide = kind === "icespire" ? 0.18 : 0.32;
+        c.moveTo(x, baseY - ht);
+        c.lineTo(x - ht * wide, baseY);
+        c.lineTo(x + ht * wide, baseY);
+      }
       c.closePath();
       c.fill();
     }
+  }
+
+  /** City skyline with lit windows. */
+  private skyline(dist: number, parallax: number, baseY: number, colorN: number, winN: number, winA: number) {
+    const c = this.ctx;
+    const o = dist * parallax;
+    const gap = 26;
+    for (let x = -(o % gap) - gap; x < this.W + gap; x += gap) {
+      const i = Math.floor((x + o) / gap);
+      const k = Math.abs(Math.sin(i * 12.9898));
+      const h = 30 + k * 70;
+      const w = 18 + (i % 3) * 4;
+      c.fillStyle = hex(colorN);
+      c.fillRect(x, baseY - h, w, h + GROUND - baseY);
+      c.fillStyle = rgba(winN, 0.55 * winA);
+      for (let wy = baseY - h + 5; wy < GROUND - 6; wy += 7) for (let wx = x + 3; wx < x + w - 3; wx += 5) if (Math.sin(wx * 7.3 + wy * 3.1 + i) > 0.35) c.fillRect(wx, wy, 2, 3);
+    }
+  }
+
+  /** Cave ceiling with stalactites. */
+  private ceiling(dist: number, colorN: number) {
+    const c = this.ctx;
+    const o = dist * 0.18;
+    c.fillStyle = hex(shade(colorN, 0.7));
+    c.beginPath();
+    c.moveTo(0, 0);
+    for (let x = 0; x <= this.W + 10; x += 10) {
+      const u = (x + o) * 0.05;
+      const spike = Math.max(0, Math.sin(u * 3.3)) ** 6 * 38;
+      c.lineTo(x, 26 + Math.sin(u) * 8 + spike);
+    }
+    c.lineTo(this.W, 0);
+    c.closePath();
+    c.fill();
   }
 
   private obstacle(o: Obstacle) {
