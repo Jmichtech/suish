@@ -34,7 +34,7 @@ export const fmtPrice = (n: number) => (n >= 1000 ? n.toLocaleString("en-US", { 
 
 export const priceDecimals = (n: number) => (n >= 1000 ? 1 : n >= 1 ? 3 : n >= 0.01 ? 5 : 7);
 
-export function AftermathPerps({ screenRef }: { screenRef?: { current: string } } = {}) {
+export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { current: string }; desk?: boolean } = {}) {
   const wallet = useWallet();
   const address = wallet.active?.address;
   const queryClient = useQueryClient();
@@ -85,7 +85,7 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
       `Trade screen (Aftermath perps). Market: ${marketSymbol(selected)}${marketName(selected) ? ` (${marketName(selected)})` : ""}, live price $${fmtPrice(price)}${change != null ? `, 24h ${(change * 100).toFixed(2)}%` : ""}${day.data ? `, 24h high $${fmtPrice(day.data.high)}, low $${fmtPrice(day.data.low)}` : ""}, funding ${(selected.estimatedFundingRate() * 100).toFixed(4)}%, max leverage ${Math.floor(selected.maxLeverage())}x.`,
       a ? `Perps account: equity ${formatUsd(a.totalEquityUsd)}, available ${formatUsd(a.availableCollateralUsd)}, uPnL ${formatUsd(a.totalUnrealizedPnlUsd)}.` : "No perps account yet (needs a USDC deposit).",
       pos.length ? `Open positions: ${pos.join("; ")}.` : "No open positions.",
-      "To trade, tell the user to tap Long or Short below the chart; you can't place orders.",
+      desk ? "To trade, tell the user to use the order panel on the right of the chart; you can't place orders." : "To trade, tell the user to tap Long or Short below the chart; you can't place orders.",
     ].join("\n");
   }
 
@@ -95,8 +95,45 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
     setPicker(false);
   };
 
+  const accountBox = () =>
+    acct.isPending ? (
+      <div className="h-28 animate-pulse rounded-3xl bg-card/60" />
+    ) : !account ? (
+      <div className="rounded-3xl bg-card/70 p-5 text-center">
+        <Zap className="mx-auto mb-2 h-7 w-7 text-primary" />
+        <p className="font-semibold">Trade perpetuals with leverage</p>
+        <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Long or short BTC, ETH, SUI and more on Aftermath. Deposit USDC to create your perps account.</p>
+        {acct.isError && <p className="mt-2 text-sm text-destructive-foreground">{friendlyError(acct.error)}</p>}
+        <button onClick={() => setFunding("deposit")} className="mt-4 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
+          Deposit USDC to start
+        </button>
+      </div>
+    ) : (
+      <div className="rounded-3xl bg-card/70 p-4">
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="text-xs text-muted-foreground">Perps equity</p>
+            <p className="text-2xl font-bold tabular-nums">{formatUsd(a!.totalEquityUsd)}</p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => setFunding("deposit")} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary" aria-label="Deposit" title="Deposit">
+              <ArrowDownToLine className="h-4 w-4" />
+            </button>
+            <button onClick={() => setFunding("withdraw")} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary" aria-label="Withdraw" title="Withdraw">
+              <ArrowUpFromLine className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Stat label="Available" value={formatUsd(a!.availableCollateralUsd)} />
+          <Stat label="Unrealized PnL" value={`${a!.totalUnrealizedPnlUsd >= 0 ? "+" : ""}${formatUsd(a!.totalUnrealizedPnlUsd)}`} tone={a!.totalUnrealizedPnlUsd >= 0 ? "up" : "down"} />
+        </div>
+      </div>
+    );
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start xl:gap-6 xl:space-y-0">
+      <div className="min-w-0 space-y-5">
       {markets.isError && <p className="text-sm text-destructive-foreground">Couldn't load markets: {friendlyError(markets.error)}</p>}
 
       {/* Market chips, like Jupiter's: featured markets in a row, the rest behind the chevron */}
@@ -172,45 +209,12 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
           ))}
         </div>
         {tab === "account" || !account ? (
-          acct.isPending ? (
-        <div className="h-28 animate-pulse rounded-3xl bg-card/60" />
-      ) : !account ? (
-        <div className="rounded-3xl bg-card/70 p-5 text-center">
-          <Zap className="mx-auto mb-2 h-7 w-7 text-primary" />
-          <p className="font-semibold">Trade perpetuals with leverage</p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Long or short BTC, ETH, SUI and more on Aftermath. Deposit USDC to create your perps account.</p>
-          {acct.isError && <p className="mt-2 text-sm text-destructive-foreground">{friendlyError(acct.error)}</p>}
-          <button onClick={() => setFunding("deposit")} className="mt-4 w-full rounded-full bg-primary py-3 font-semibold text-primary-foreground">
-            Deposit USDC to start
-          </button>
-        </div>
-      ) : (
-        <div className="rounded-3xl bg-card/70 p-4">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground">Perps equity</p>
-              <p className="text-2xl font-bold tabular-nums">{formatUsd(a!.totalEquityUsd)}</p>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={() => setFunding("deposit")} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary" aria-label="Deposit" title="Deposit">
-                <ArrowDownToLine className="h-4 w-4" />
-              </button>
-              <button onClick={() => setFunding("withdraw")} className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary" aria-label="Withdraw" title="Withdraw">
-                <ArrowUpFromLine className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Stat label="Available" value={formatUsd(a!.availableCollateralUsd)} />
-            <Stat label="Unrealized PnL" value={`${a!.totalUnrealizedPnlUsd >= 0 ? "+" : ""}${formatUsd(a!.totalUnrealizedPnlUsd)}`} tone={a!.totalUnrealizedPnlUsd >= 0 ? "up" : "down"} />
-          </div>
-        </div>
-      )
+          accountBox()
         ) : positions.length === 0 ? (
           <div className="flex flex-col items-center gap-1 rounded-3xl border border-dashed border-white/10 px-6 py-8 text-center">
             <TrendingUp className="mb-1 h-7 w-7 text-primary" />
             <p className="font-semibold">No open positions</p>
-            <p className="text-sm text-muted-foreground">Open a trade with Long or Short below.</p>
+            <p className="text-sm text-muted-foreground">{desk ? "Open a trade from the order panel." : "Open a trade with Long or Short below."}</p>
           </div>
         ) : (
           <div className="space-y-2">
@@ -220,8 +224,26 @@ export function AftermathPerps({ screenRef }: { screenRef?: { current: string } 
           </div>
         )}
       </section>
+      </div>
 
-      {selected && (
+      {/* Desktop: order panel and account beside the chart */}
+      {desk && (
+        <aside className="sticky top-20 space-y-4">
+          {selected ? (
+            <div className="rounded-3xl border border-white/5 bg-card/70 p-4">
+              <p className="mb-3 flex items-center gap-2 text-base font-bold">
+                <MarketBadge market={selected} size={24} /> {marketSymbol(selected)}
+              </p>
+              <TradePanel key={selected.marketId} market={selected} account={account} onDone={refresh} onNeedAccount={() => setFunding("deposit")} />
+            </div>
+          ) : (
+            <div className="h-96 animate-pulse rounded-3xl bg-card/60" />
+          )}
+          {account && accountBox()}
+        </aside>
+      )}
+
+      {selected && !desk && (
         <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 lg:bottom-0 lg:left-64 bg-gradient-to-t from-background via-background/95 to-transparent pt-3 pb-3">
           <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 px-4">
             <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.42_0.09_150)] py-4 text-lg font-bold text-[oklch(0.86_0.17_150)] active:scale-[0.98]">

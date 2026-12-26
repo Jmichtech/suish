@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CandlestickChart, LineChart } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { AreaSeries, CandlestickSeries, ColorType, CrosshairMode, HistogramSeries, LastPriceAnimationMode, LineType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
-import { fetchCandles, intervalMs, type Candle, type ChartInterval } from "../../lib/aftermathPerps";
+import { fetchCandles, type Candle, type ChartInterval } from "../../lib/aftermathPerps";
 import { usePerpsLive } from "../../lib/perpsLive";
 
 const UP = "#3dd6a0";
@@ -15,7 +15,7 @@ const RANGES = { "1H": { iv: "1m", bars: 60 }, "1D": { iv: "15m", bars: 96 }, "1
 type Range = keyof typeof RANGES;
 
 /** Perps chart: a line by default (candles on tap), Aftermath history plus live candles and oracle ticks over websocket. */
-export function PerpsChart({ marketId, price, decimals, onLivePrice }: { marketId: string; price: number; decimals: number; onLivePrice?: (p: number | null) => void }) {
+export function PerpsChart({ marketId, decimals, onLivePrice }: { marketId: string; price?: number; decimals: number; onLivePrice?: (p: number | null) => void }) {
   const [range, setRangeState] = useState<Range>(() => {
     const v = localStorage.getItem(RANGE_KEY) as Range | null;
     return v && v in RANGES ? v : "1D";
@@ -136,19 +136,11 @@ export function PerpsChart({ marketId, price, decimals, onLivePrice }: { marketI
     if (live.candle) push(live.candle);
   }, [live.candle]);
 
-  // Every oracle tick: move the last candle too, unless trades are already streaming.
-  const tick = live.price ?? (live.status === "live" ? null : price);
+  // The header shows the live oracle price, but the chart is drawn from trades only: mixing the
+  // oracle into the last candle drew fake cliffs on quiet markets where the two differ slightly.
   useEffect(() => {
     onLivePrice?.(live.price);
   }, [live.price]);
-  useEffect(() => {
-    const l = last.current;
-    if (!l || !tick || !(tick > 0) || live.candleFresh()) return;
-    const step = intervalMs(interval) / 1000;
-    const now = Math.floor(Date.now() / 1000);
-    const bucket = now - (now % step);
-    push(bucket > l.time ? { time: bucket, open: l.close, high: Math.max(l.close, tick), low: Math.min(l.close, tick), close: tick, volume: 0 } : { ...l, high: Math.max(l.high, tick), low: Math.min(l.low, tick), close: tick });
-  }, [tick, interval]);
 
   return (
     <div id="perps-chart">
@@ -165,7 +157,7 @@ export function PerpsChart({ marketId, price, decimals, onLivePrice }: { marketI
           {mode === "line" ? <CandlestickChart className="h-5 w-5" /> : <LineChart className="h-5 w-5" />}
         </button>
       </div>
-      <div className="relative h-72 w-full">
+      <div className="relative h-72 w-full xl:h-[440px]">
         <div ref={box} className="absolute inset-0" />
         {q.isPending && <div className="absolute inset-0 animate-pulse rounded-2xl bg-card/50" />}
         {q.isError && (

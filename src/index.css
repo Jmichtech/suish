@@ -108,7 +108,7 @@ input[type="number"] {
 
 /* Personality: page entrance, Yeti bob, loader bar, aurora drift */
 @keyframes suish-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.suish-page { animation: suish-page-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.suish-page { animation: suish-page-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 @keyframes suish-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-8px) rotate(3deg); } }
 .suish-bob { animation: suish-bob 1.6s ease-in-out infinite; }
 @keyframes suish-progress { from { transform: translateX(-110%); } to { transform: translateX(320%); } }

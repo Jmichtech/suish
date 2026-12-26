@@ -1,7 +1,6 @@
 import { YetiMark } from "../../components/YetiMark";
 import { TradeTabs } from "../../components/TradeTabs";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import {  } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useNetwork } from "../../wallet/network";
 import { AftermathPerps } from "./AftermathPerps";
@@ -10,7 +9,7 @@ import { DeepBookMargin } from "./DeepBookMargin";
 const AskYeti = lazy(() => import("../yeti/AskYeti").then((m) => ({ default: m.AskYeti })));
 
 function useWide() {
-  const q = "(min-width: 1440px)";
+  const q = "(min-width: 1280px)";
   const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
@@ -26,11 +25,12 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
   const { network } = useNetwork();
   const [mode, setMode] = useState<"perps" | "margin">("perps");
   const wide = useWide();
-  const [yetiOpen, setYetiOpen] = useState(() => localStorage.getItem("suish.tradeYeti") !== "0");
+  // Closed by default; on desktop it slides out over the order panel when you ask for it.
+  const [yetiOpen, setYetiOpen] = useState(() => localStorage.getItem("suish.tradeYetiPanel") === "1");
   const [drawer, setDrawer] = useState(false);
   const screen = useRef("");
   const toggleSide = (v: boolean) => {
-    localStorage.setItem("suish.tradeYeti", v ? "1" : "0");
+    localStorage.setItem("suish.tradeYetiPanel", v ? "1" : "0");
     setYetiOpen(v);
   };
   // Phone: open the drawer and lift the chart into the space above it.
@@ -68,11 +68,17 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
         <span className="text-[11px] text-muted-foreground">{mode === "perps" ? "Powered by Aftermath" : "Powered by DeepBook"}</span>
       </div>
 
-      {mode === "perps" ? <AftermathPerps screenRef={screen} /> : <DeepBookMargin />}
+      {mode === "perps" ? (
+        <AftermathPerps screenRef={screen} desk={wide} />
+      ) : (
+        <div className="mx-auto max-w-xl">
+          <DeepBookMargin />
+        </div>
+      )}
 
       <p className="text-center text-xs text-muted-foreground">Leverage is risky — you can lose your whole margin. Trade small.</p>
       {/* Room for the sticky Long / Short bar */}
-      {mode === "perps" && <div className="h-20" />}
+      {mode === "perps" && <div className="h-20 xl:hidden" />}
 
       {/* Room so the chart can scroll up above the phone drawer */}
       {!wide && drawer && <div className="h-[44dvh]" />}
@@ -82,7 +88,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
       {createPortal(
         <>
           {wide && yetiOpen ? (
-            <aside className="fixed top-20 right-6 bottom-20 z-30 flex w-[min(420px,calc((100vw-52rem)/2-2rem))] flex-col rounded-3xl border border-white/5 bg-card/85 p-4 shadow-2xl backdrop-blur-md">
+            <aside className="fixed top-20 right-6 bottom-6 z-40 flex w-[400px] flex-col rounded-3xl border border-white/10 bg-card/95 p-4 shadow-2xl backdrop-blur-md">
               <Suspense fallback={null}>
                 <AskYeti variant="panel" goTo={goTo} extraContext={context} onClose={() => toggleSide(false)} />
               </Suspense>
@@ -91,7 +97,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
             !drawer && (
               <button
                 onClick={() => (wide ? toggleSide(true) : openDrawer())}
-                className="fixed right-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-30 lg:bottom-28 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-6"
+                className="fixed right-4 bottom-[calc(10.5rem+env(safe-area-inset-bottom))] z-30 lg:bottom-28 xl:bottom-6 flex items-center gap-2 rounded-full bg-primary py-2.5 pr-4 pl-3 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/30 xl:right-6"
                 aria-label="Ask Yeti about this market"
               >
                 <YetiMark size={24} /> Ask Yeti
