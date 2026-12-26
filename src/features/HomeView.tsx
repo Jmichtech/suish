@@ -1,7 +1,7 @@
 import { CountUp } from "../components/Personality";
 import { LofiRunPreview } from "./home/LofiRunPreview";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, skipToken } from "@tanstack/react-query";
 import { getPrice } from "../lib/prices";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CandlestickChart, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, RefreshCw, Snowflake } from "lucide-react";
 import { useWallet } from "../wallet/WalletProvider";
@@ -69,7 +69,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
   const lofiPrice = usePrice(LOFI_TYPE);
   const lofiInfo = useQuery(tokenInfoQuery(LOFI_TYPE));
   // Perps account value is cached by the Trade tab once the user enables perps.
-  const perps = useQuery<{ account: { account: { totalEquityUsd: number } } | null }>({ queryKey: ["af-account", account?.address], enabled: false });
+  const perps = useQuery<{ account: { account: { totalEquityUsd: number } } | null }>({ queryKey: ["af-account", account?.address], queryFn: skipToken });
 
   const [sheet, setSheet] = useState<"send" | "receive" | null>(null);
   const [sendType, setSendType] = useState<string>(SUI_TYPE);
