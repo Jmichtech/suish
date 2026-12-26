@@ -1,5 +1,8 @@
 import { Aurora, YetiLoader } from "./components/Personality";
+import { AgentRequestsBell } from "./features/agent/RequestsBell";
+import { usesConnect } from "./features/agent/api";
 import { ReceiptHost } from "./features/receipt/Receipt";
+import { TxReviewHost } from "./features/review/TxReview";
 import { YetiMark, type YetiBadge } from "./components/YetiMark";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Home, Lock, Settings, Sprout } from "lucide-react";
@@ -11,6 +14,7 @@ import { EarnView } from "./features/earn/EarnView";
 
 // Heavy views load only when opened.
 const LofiRunGame = lazy(() => import("./features/game/LofiRun").then((m) => ({ default: m.LofiRun })));
+const YetiConnect = lazy(() => import("./features/agent/YetiConnect").then((m) => ({ default: m.YetiConnect })));
 const YetiPredicts = lazy(() => import("./features/predict/YetiPredicts").then((m) => ({ default: m.YetiPredicts })));
 const AskYeti = lazy(() => import("./features/yeti/AskYeti").then((m) => ({ default: m.AskYeti })));
 const PerpsView = lazy(() => import("./features/perps/PerpsView").then((m) => ({ default: m.PerpsView })));
@@ -22,7 +26,7 @@ import { AccountSwitcher } from "./wallet/ui/AccountSwitcher";
 import { SettingsView } from "./wallet/ui/SettingsView";
 import { STATS_EVENT, applyTheme, loadStats } from "./features/game/stats";
 
-export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings" | "yeti" | "predict" | "game" | "tokens";
+export type Tab = "home" | "swap" | "trade" | "earn" | "more" | "settings" | "yeti" | "predict" | "game" | "tokens" | "connect";
 
 const NAV: { id: Tab; label: string; icon: React.ReactNode }[] = [
   { id: "home", label: "Home", icon: <Home /> },
@@ -45,6 +49,7 @@ const SIDE_EXTRA: { id: Tab; label: string; badge: YetiBadge }[] = [
   { id: "yeti", label: "Ask Yeti", badge: "chat" },
   { id: "predict", label: "Yeti Predictions", badge: "predict" },
   { id: "game", label: "Lofi Run", badge: "game" },
+  { id: "connect", label: "Yeti Connect", badge: "connect" },
 ];
 
 /** Laptop navigation: a fixed sidebar with labels, replacing the phone's bottom bar. */
@@ -95,12 +100,13 @@ function Sidebar({ tab, goTo }: { tab: Tab; goTo: (t: Tab) => void }) {
 
 function readTab(): Tab {
   const t = window.location.hash.replace("#", "").split("?")[0] as Tab;
-  return [...NAV.map((n) => n.id), "settings", "yeti", "predict", "game", "tokens"].includes(t) ? t : "home";
+  return [...NAV.map((n) => n.id), "settings", "yeti", "predict", "game", "tokens", "connect"].includes(t) ? t : "home";
 }
 
 const MORE: { id: Tab; title: string; text: string; badge: YetiBadge }[] = [
   { id: "yeti", title: "Ask Yeti", text: "AI assistant for your wallet: balances, prices, swaps and sends you sign.", badge: "chat" },
   { id: "predict", title: "Yeti Predictions", text: "Call BTC up or down for the next few minutes. Settled by DeepBook.", badge: "predict" },
+  { id: "connect", title: "Yeti Connect", text: "Let any AI agent ask your wallet to trade, within your limits. You sign everything.", badge: "connect" },
   { id: "game", title: "Lofi Run", text: "Weekly sled race. Verified scores, ghost races, prizes.", badge: "game" },
 ];
 
@@ -191,6 +197,7 @@ function App() {
               >
                 <YetiMark size={30} badge="chat" />
               </button>
+              {wallet.active && network === "mainnet" && <AgentRequestsBell enabled={usesConnect(wallet.active.address)} onOpen={() => goTo("connect")} />}
               <HeaderIcon label="Settings" active={tab === "settings"} onClick={() => goTo("settings")}>
                 <Settings />
               </HeaderIcon>
@@ -229,6 +236,10 @@ function App() {
           <Suspense fallback={<YetiLoader />}>
             <YetiPredicts goTo={goTo} />
           </Suspense>
+        ) : tab === "connect" ? (
+          <Suspense fallback={<YetiLoader />}>
+            <YetiConnect />
+          </Suspense>
         ) : tab === "yeti" ? (
           <Suspense fallback={<YetiLoader />}>
             <AskYeti goTo={goTo} />
@@ -243,7 +254,7 @@ function App() {
           {/* Floating pill bar, like Jupiter's */}
           <div className="mx-auto grid h-[4.25rem] max-w-md grid-cols-5 items-center gap-1 rounded-full bg-[oklch(0.2_0.03_255/0.88)] px-1.5 shadow-[0_12px_40px_-8px_rgba(0,0,0,0.7)] ring-1 ring-white/10 backdrop-blur-xl">
             {NAV.map((t) => {
-              const on = tab === t.id || (t.id === "more" && ["predict", "game"].includes(tab)) || (t.id === "home" && tab === "tokens");
+              const on = tab === t.id || (t.id === "more" && ["predict", "game", "connect"].includes(tab)) || (t.id === "home" && tab === "tokens");
               return (
                 <button
                   key={t.id}
@@ -263,6 +274,7 @@ function App() {
         </nav>
       )}
       {unlocked && <ReceiptHost />}
+      {unlocked && <TxReviewHost />}
     </div>
   );
 }

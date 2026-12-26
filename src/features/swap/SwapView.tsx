@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { normalizeStructTag, parseToUnits } from "@mysten/sui/utils";
 import { getPrices } from "../../lib/prices";
-import { buildSwapTx, friendlySwapError, getQuote, quoteEdge, ROUTER_LABEL, type SwapQuote } from "../../lib/swapExec";
+import { buildSwapTx, freshQuote, friendlySwapError, getQuote, pickQuote, quoteAge, QUOTE_TTL_MS, ROUTER_LABEL, type RouteChoice, type SwapQuote } from "../../lib/swapExec";
 import { AlertCircle, AlertTriangle, ArrowDownUp, BadgePercent, Bot, CheckCircle2, ChevronDown, ChevronUp, Loader2, ReceiptText, Route, Settings2, ShieldCheck, Trophy, Undo2, Wallet } from "lucide-react";
 import { Keypad, applyKey, type PadKey } from "../../components/Keypad";
 import { TradeTabs } from "../../components/TradeTabs";
@@ -112,7 +112,24 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     },
   });
 
-  const q = quote.data;
+  // Route picker: Auto (best price) or a specific router; remembered.
+  const [route, setRoute] = useState<RouteChoice>(() => {
+    const v = localStorage.getItem("suish.swapRoute");
+    return v === "aftermath" || v === "cetus" ? v : "auto";
+  });
+  const chooseRoute = (r: RouteChoice) => {
+    setRoute(r);
+    localStorage.setItem("suish.swapRoute", r);
+  };
+  const q = quote.data ? pickQuote(quote.data, route) : undefined;
+  // Quote freshness, ticking once a second for the countdown.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const age = quote.data ? quoteAge(quote.data) : 0;
+  const expired = !!quote.data && age > QUOTE_TTL_MS;
   const hasRoute = !!q && BigInt(q.returnAmountWithDecimal || "0") > 0n;
   const outAmount = hasRoute && toInfo ? toDecimal(q.returnAmountWithDecimal, toInfo.decimals) : 0;
   const inAmount = Number(debouncedAmount) || 0;
@@ -133,7 +150,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     return null;
   }, [amount, balance, fromType, fromInfo]);
 
-  const stale = amount !== debouncedAmount || quote.isFetching;
+  const stale = amount !== debouncedAmount || quote.isFetching || expired;
   // Above 15% impact the user must explicitly acknowledge the loss before swapping.
   const extremeImpact = priceImpact != null && priceImpact > 0.15;
   const [impactOk, setImpactOk] = useState(false);
@@ -162,8 +179,10 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     if (!canSwap || !q || !wallet.active) return;
     setStatus({ kind: "pending" });
     try {
-      const tx = await buildSwapTx(q, wallet.active.address, slippage);
-      const { digest } = await wallet.signAndExecute(tx, { note: { title: "Swap", via: `${ROUTER_LABEL[q.source]} router`, detail: q.dexes.length ? `Route: ${q.dexes.join(" + ")}` : undefined } });
+      // Never sign an old price: refresh first if the quote is close to expiring.
+      const fresh = pickQuote(await freshQuote(quote.data!, () => quote.refetch().then((r) => r.data)), route);
+      const tx = await buildSwapTx(fresh, wallet.active.address, slippage);
+      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [fromType] }, note: { title: "Swap", via: `${ROUTER_LABEL[fresh.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {
@@ -524,7 +543,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
             <p className="text-muted-foreground">No route found for this pair. Try a different token or amount.</p>
           ) : hasRoute && fromInfo && toInfo ? (
             <>
-              {q && <RouterWinner q={q} />}
+              {quote.data && toInfo && <RoutePicker q={quote.data} choice={route} onChoose={chooseRoute} decimals={toInfo.decimals} symbol={toInfo.symbol} age={age} refreshing={quote.isFetching} />}
               <Row label="Rate" value={`1 ${fromInfo.symbol} ≈ ${formatAmount(outAmount / inAmount, 6)} ${toInfo.symbol}`} />
               <Row label="Minimum received" value={`${formatAmount(minReceived, 6)} ${toInfo.symbol}`} />
               {priceImpact != null && (
@@ -713,19 +732,64 @@ function Row({ label, value }: { label: React.ReactNode; value: React.ReactNode 
   );
 }
 
-/** Which router served this quote and by how much it beat the other one. */
-function RouterWinner({ q }: { q: SwapQuote }) {
-  const edge = quoteEdge(q);
-  const other = q.runnerUp ? ROUTER_LABEL[q.runnerUp.source] : null;
+/**
+ * Route picker: Auto takes the best price; or pin a router. Shows what each one pays out and
+ * how fresh the quote is (prices refresh every 15s and are never signed when older than 30s).
+ */
+function RoutePicker({ q, choice, onChoose, decimals, symbol, age, refreshing }: { q: SwapQuote; choice: RouteChoice; onChoose: (r: RouteChoice) => void; decimals: number; symbol: string; age: number; refreshing: boolean }) {
+  const best = q.all[0];
+  const bestOut = Number(best.returnAmountWithDecimal);
+  const left = Math.max(0, Math.ceil((QUOTE_TTL_MS - age) / 1000));
+  const pinnedMissing = choice !== "auto" && !q.all.some((r) => r.source === choice);
+  const options: { id: RouteChoice; label: string; out: string; sub: string }[] = [
+    { id: "auto", label: "Auto", out: formatAmount(toDecimal(best.returnAmountWithDecimal, decimals), 6), sub: `Best: ${ROUTER_LABEL[best.source]}` },
+    ...(["aftermath", "cetus"] as const).map((id) => {
+      const r = q.all.find((x) => x.source === id);
+      const diff = r && bestOut > 0 ? Number(r.returnAmountWithDecimal) / bestOut - 1 : null;
+      return {
+        id,
+        label: ROUTER_LABEL[id],
+        out: r ? formatAmount(toDecimal(r.returnAmountWithDecimal, decimals), 6) : "—",
+        sub: !r ? "No route" : diff != null && diff > -0.00005 ? "Best price" : `${(diff! * 100).toFixed(2)}%`,
+      };
+    }),
+  ];
   return (
-    <div className="-mx-1 mb-1 flex items-center justify-between gap-2 rounded-2xl bg-primary/10 px-3 py-2 ring-1 ring-primary/25">
-      <span className="flex items-center gap-1.5 font-semibold">
-        <Trophy className="h-4 w-4 text-primary" />
-        Best price via {ROUTER_LABEL[q.source]}
-      </span>
-      <span className="text-xs text-muted-foreground tabular-nums">
-        {edge == null ? `${q.source === "aftermath" ? "Cetus" : "Aftermath"} had no route` : edge < 0.0001 ? `Tied with ${other}` : `+${(edge * 100).toFixed(edge < 0.01 ? 2 : 1)}% vs ${other}`}
-      </span>
+    <div className="-mx-1 mb-1 space-y-2">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5 font-semibold text-foreground">
+          <Trophy className="h-3.5 w-3.5 text-primary" /> Route
+        </span>
+        <span className="flex items-center gap-1.5 tabular-nums" title="Quotes refresh automatically and are never signed when older than 30 seconds">
+          <span className="relative h-3.5 w-3.5">
+            <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 -rotate-90">
+              <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" />
+              <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray={37.7} strokeDashoffset={37.7 * (1 - left / 30)} className="text-primary transition-[stroke-dashoffset] duration-1000 ease-linear" />
+            </svg>
+          </span>
+          {refreshing ? "Refreshing…" : left > 0 ? `Price valid ${left}s` : "Refreshing…"}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {options.map((o) => {
+          const on = choice === o.id;
+          const disabled = o.out === "—";
+          return (
+            <button
+              key={o.id}
+              disabled={disabled}
+              onClick={() => onChoose(o.id)}
+              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary/15 ring-1 ring-primary/50" : "bg-white/[0.04] ring-1 ring-white/5 hover:bg-white/[0.07]"}`}
+            >
+              <span className={`block text-[11px] font-semibold ${on ? "text-primary" : "text-muted-foreground"}`}>{o.label}</span>
+              <span className="block truncate text-sm font-bold tabular-nums">{o.out}</span>
+              <span className={`block truncate text-[10px] ${o.sub.startsWith("-") ? "text-amber-300" : "text-muted-foreground"}`}>{o.id === "auto" ? o.sub : o.sub === "Best price" ? `✓ ${o.sub}` : o.sub}</span>
+            </button>
+          );
+        })}
+      </div>
+      {pinnedMissing && <p className="text-[11px] text-amber-300">{ROUTER_LABEL[choice as "aftermath"]} has no route right now, so Auto is used.</p>}
+      <p className="text-[10px] text-muted-foreground">You receive {symbol}. No Suish fee on any route.</p>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import { useWallet } from "../../wallet/WalletProvider";
 
 import { usePortfolio, SUI_TYPE } from "../../hooks/usePortfolio";
 import { USDC_TYPE } from "../../lib/tokens";
-import { buildSwapTx, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
+import { buildSwapTx, freshQuote, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
 import { formatAmount, toDecimal } from "../../lib/format";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 
@@ -79,8 +79,9 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
     if (!canBuy || !quote.data || !wallet.active) return;
     setStatus({ kind: "pending" });
     try {
-      const tx = await buildSwapTx(quote.data, wallet.active.address, SLIPPAGE);
-      const { digest } = await wallet.signAndExecute(tx, { note: { title: `Bought ${symbol}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: quote.data.dexes.length ? `Route: ${quote.data.dexes.join(" + ")}` : undefined } });
+      const fresh = await freshQuote(quote.data, () => quote.refetch().then((r) => r.data));
+      const tx = await buildSwapTx(fresh, wallet.active.address, SLIPPAGE);
+      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [pay.type] }, note: { title: `Bought ${symbol}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       qc.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {

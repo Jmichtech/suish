@@ -1,4 +1,5 @@
 import { saveTxNote, type TxNote } from "../lib/txNotes";
+import { canReview, requestReview, simulateForReview, type TxExpect } from "./txReview";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Transaction } from "@mysten/sui/transactions";
 import type { Keypair } from "@mysten/sui/cryptography";
@@ -69,7 +70,7 @@ interface WalletCtx {
   /** Signs and executes with the active account. Pass `{ events: true }` to get the tx events back. */
   signAndExecute: (
     tx: Transaction,
-    opts?: { events?: boolean; created?: boolean; note?: TxNote },
+    opts?: { events?: boolean; created?: boolean; note?: TxNote; expect?: TxExpect; review?: boolean },
   ) => Promise<{ digest: string; events?: { eventType: string; bcs: Uint8Array }[]; created?: { id: string; type: string }[] }>;
   /** The active account's keypair, for protocols that need to sign their own requests (e.g. perps). */
   getActiveKeypair: () => Keypair;
@@ -417,6 +418,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (!active) throw new Error("No account selected");
         const signer = keypairOf(active.id);
         tx.setSenderIfNotSet(signer.toSuiAddress());
+        // Preview first: simulate the exact transaction and let the user approve what it does.
+        if (opts?.review !== false && canReview()) {
+          const preview = await simulateForReview(client, tx, signer.toSuiAddress(), opts?.expect, opts?.note);
+          if (!(await requestReview(preview))) {
+            const err = new Error("You cancelled the transaction.");
+            err.name = "UserCancelled";
+            throw err;
+          }
+        }
         const result = await signer.signAndExecuteTransaction({ transaction: tx, client });
         if (result.$kind === "FailedTransaction") {
           const f = result.FailedTransaction;

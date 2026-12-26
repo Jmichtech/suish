@@ -1,15 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Gamepad2, MessageCircle, Snowflake, Target } from "lucide-react";
+import { Gamepad2, MessageCircle, Plug, Snowflake, Target } from "lucide-react";
 import { tokenInfoQuery } from "../hooks/useTokenInfo";
 import { LOFI_TYPE } from "../lib/tokens";
 
-export type YetiBadge = "chat" | "predict" | "game";
+export type YetiBadge = "chat" | "predict" | "game" | "connect";
 
 const BADGES: Record<YetiBadge, { icon: ReactNode; ring: string }> = {
   chat: { icon: <MessageCircle />, ring: "bg-sky-400 text-sky-950" },
   predict: { icon: <Target />, ring: "bg-emerald-400 text-emerald-950" },
   game: { icon: <Gamepad2 />, ring: "bg-indigo-400 text-indigo-950" },
+  connect: { icon: <Plug />, ring: "bg-amber-300 text-amber-950" },
 };
 
 const CACHE_KEY = "suish.yetiFace";

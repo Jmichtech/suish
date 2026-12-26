@@ -9,7 +9,7 @@ import { SUI_TYPE, type TokenHolding } from "../../hooks/usePortfolio";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 import { TokenIcon } from "../../components/TokenIcon";
 import { Sheet } from "../../components/Sheet";
-import { buildSwapTx, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
+import { buildSwapTx, freshQuote, friendlySwapError, getQuote, ROUTER_LABEL } from "../../lib/swapExec";
 import { formatAmount, toDecimal } from "../../lib/format";
 
 export const LSTS = [
@@ -196,8 +196,9 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
     if (!ready || !quote.data || !wallet.active) return;
     setStatus({ kind: "pending" });
     try {
-      const tx = await buildSwapTx(quote.data, wallet.active.address, SLIPPAGE);
-      const { digest } = await wallet.signAndExecute(tx, { note: { title: `${stake ? "Liquid staked" : "Unstaked"} ${lst?.symbol ?? ""}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: quote.data.dexes.length ? `Route: ${quote.data.dexes.join(" + ")}` : undefined } });
+      const fresh = await freshQuote(quote.data, () => quote.refetch().then((r) => r.data));
+      const tx = await buildSwapTx(fresh, wallet.active.address, SLIPPAGE);
+      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [inType] }, note: { title: `${stake ? "Liquid staked" : "Unstaked"} ${lst?.symbol ?? ""}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {

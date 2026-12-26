@@ -22,6 +22,30 @@ export interface SwapQuote {
   dexes: string[];
   /** The other router's quote, for "beat X by Y%". Null when it had no route or didn't answer. */
   runnerUp: { source: RouterName; returnAmountWithDecimal: string } | null;
+  /** Every router that answered, best first (for the route picker). */
+  all: RawQuote[];
+  /** When this quote was fetched (ms). Quotes older than QUOTE_TTL_MS are never signed. */
+  fetchedAt: number;
+}
+
+/** A quote is only good for this long; after that it's refreshed before anything is signed. */
+export const QUOTE_TTL_MS = 30_000;
+export const quoteAge = (q: Pick<SwapQuote, "fetchedAt">) => Date.now() - q.fetchedAt;
+export type RouteChoice = "auto" | RouterName;
+
+/** Use this quote if it's still fresh; otherwise fetch a new one first (never sign an old price). */
+export async function freshQuote(q: SwapQuote, refetch: () => Promise<SwapQuote | undefined>): Promise<SwapQuote> {
+  if (quoteAge(q) <= QUOTE_TTL_MS - 5_000) return q;
+  const next = await refetch();
+  if (!next) throw new Error("Couldn't refresh the price. Try again.");
+  return next;
+}
+
+/** The quote to use for a route choice: "auto" = best price; a router name = that router if it answered. */
+export function pickQuote(q: SwapQuote, choice: RouteChoice): SwapQuote {
+  const chosen = choice === "auto" ? q.all[0] : (q.all.find((r) => r.source === choice) ?? q.all[0]);
+  const other = q.all.find((r) => r !== chosen) ?? null;
+  return { ...q, ...chosen, runnerUp: other ? { source: other.source, returnAmountWithDecimal: other.returnAmountWithDecimal } : null };
 }
 
 const DEX_NAMES: Record<string, string> = {
@@ -46,7 +70,7 @@ const DEX_NAMES: Record<string, string> = {
   FullSail: "Full Sail",
 };
 
-type RawQuote = Omit<SwapQuote, "runnerUp">;
+export type RawQuote = Omit<SwapQuote, "runnerUp" | "all" | "fetchedAt">;
 
 const ROUTER_TIMEOUT_MS = 6_000;
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -114,7 +138,7 @@ export async function getQuote(inputs: { tokenIn: string; tokenOut: string; amou
     throw first?.reason instanceof Error ? first.reason : new Error("No route found for this pair");
   }
   const [best, second] = ok;
-  return { ...best, runnerUp: second ? { source: second.source, returnAmountWithDecimal: second.returnAmountWithDecimal } : null };
+  return { ...best, runnerUp: second ? { source: second.source, returnAmountWithDecimal: second.returnAmountWithDecimal } : null, all: ok, fetchedAt: Date.now() };
 }
 
 /** How much more the winner pays than the other router, as a fraction (0.004 = 0.4%). Null if only one answered. */
@@ -150,6 +174,7 @@ async function dryRun(tx: Transaction, quote: SwapQuote, account: string, slippa
  * Cetus routes are test-run for free first; if one fails, nothing is signed and Cetus is paused briefly.
  */
 export async function buildSwapTx(quote: SwapQuote, account: string, slippage: number): Promise<Transaction> {
+  if (quoteAge(quote) > QUOTE_TTL_MS) throw new Error("Quote expired. Get a new price and try again.");
   if (quote.source === "cetus" && quote.cetus) {
     const coinOut = quote.cetus.paths[quote.cetus.paths.length - 1].target;
     try {

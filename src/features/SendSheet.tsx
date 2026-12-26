@@ -86,7 +86,7 @@ export function SendSheet({
       const tx = new Transaction();
       const balance = parseToUnits(amount, token.decimals);
       tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
-      const { digest } = await wallet.signAndExecute(tx, { note: { title: `Sent ${token.symbol}`, via: "Direct transfer" } });
+      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [token.coinType] }, note: { title: `Sent ${token.symbol}`, via: "Direct transfer" } });
       setReviewing(false);
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
