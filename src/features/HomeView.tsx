@@ -306,7 +306,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
           holdingsError={portfolio.error ? (portfolio.error as Error).message : null}
           limit={isPage ? undefined : PREVIEW_ROWS}
           onOpenHolding={(h) => setTokenOpen({ coinType: h.coinType, symbol: h.symbol, name: h.name, iconUrl: h.iconUrl })}
-          onBuy={(r) => setTokenOpen({ coinType: r.coinType, symbol: r.symbol, iconUrl: r.iconUrl })}
+          onBuy={(r) => setTokenOpen({ coinType: r.coinType, symbol: r.symbol, iconUrl: r.iconUrl, priceUsd: r.priceUsd, change24h: r.change24h })}
           onSeeAll={() => goTo(`tokens?tab=${listTab}`)}
           onTab={pickTab}
         />

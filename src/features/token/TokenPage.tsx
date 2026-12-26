@@ -15,6 +15,9 @@ export interface TokenRef {
   symbol: string;
   name?: string | null;
   iconUrl?: string | null;
+  /** Price already known from the list it was opened from, shown until the page data loads. */
+  priceUsd?: number | null;
+  change24h?: number | null;
 }
 
 const TF_KEY = "suish.tokenTf";
@@ -50,9 +53,11 @@ export function TokenPage({
   const q = useQuery({
     queryKey: ["token-page", token.coinType, tf],
     queryFn: () => fetchTokenPage(token.coinType, tf),
-    refetchInterval: 60_000,
+    refetchInterval: (query) => (query.state.data?.partial ? 12_000 : 60_000),
     placeholderData: (prev) => (prev?.coinType === token.coinType ? prev : undefined),
-    retry: (n, e) => (e as Error).message !== "not_listed" && n < 2,
+    // The data source rate-limits; back off 1.5s, 3s, 6s before giving up.
+    retry: (n, e) => (e as Error).message !== "not_listed" && n < 3,
+    retryDelay: (n) => 1500 * 2 ** n,
   });
   const d = q.data;
 
@@ -69,8 +74,9 @@ export function TokenPage({
 
   const symbol = d?.symbol ?? token.symbol;
   const icon = token.iconUrl ?? holding?.iconUrl ?? d?.iconUrl ?? null;
-  const p = d?.priceUsd ?? holding?.priceUsd ?? null;
-  const ch = d?.change24h ?? holding?.change24h ?? null;
+  const p = d?.priceUsd ?? holding?.priceUsd ?? token.priceUsd ?? null;
+  const ch = d?.change24h ?? holding?.change24h ?? token.change24h ?? null;
+  const loading = q.isPending || (q.isFetching && !d);
   const up = (ch ?? 0) >= 0;
   const delta = p != null && ch != null ? p - p / (1 + ch) : null;
   const notListed = q.error && (q.error as Error).message === "not_listed";
@@ -103,7 +109,7 @@ export function TokenPage({
         {/* Price + stats */}
         <div className="flex items-start justify-between gap-3 px-4 pt-2">
           <div className="min-w-0">
-            <p className="text-4xl font-bold tracking-tight tabular-nums">{p != null ? price(p) : q.isPending ? "…" : "—"}</p>
+            <p className="text-4xl font-bold tracking-tight tabular-nums">{p != null ? price(p) : loading ? "…" : "—"}</p>
             {delta != null && (
               <p className={`mt-0.5 text-sm font-medium tabular-nums ${up ? "text-success" : "text-red-400"}`}>
                 {up ? "+" : "−"}
@@ -156,7 +162,18 @@ export function TokenPage({
             <TokenChart points={d.points} />
           ) : (
             <div className="flex h-[220px] items-center justify-center px-6 text-center text-sm text-muted-foreground">
-              {q.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : notListed ? "No chart yet: this token has no trading pool on Sui DEXs." : "Chart unavailable right now."}
+              {loading ? (
+                <Loader2 className="h-5 w-5 animate-spin" />
+              ) : notListed ? (
+                "No chart yet: this token has no trading pool on Sui DEXs."
+              ) : (
+                <span className="flex flex-col items-center gap-2">
+                  Couldn't load the chart.
+                  <button onClick={() => q.refetch()} className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-primary">
+                    Retry
+                  </button>
+                </span>
+              )}
             </div>
           )}
           <p className="px-3 text-right text-[10px] text-muted-foreground/70">Charts by TradingView · data from GeckoTerminal</p>
@@ -206,7 +223,7 @@ export function TokenPage({
               )}
             </p>
           ) : (
-            <p className="mt-1.5 text-sm text-muted-foreground">{q.isPending ? "Loading…" : "No description published for this token yet."}</p>
+            <p className="mt-1.5 text-sm text-muted-foreground">{loading ? "Loading…" : q.isError && !notListed ? "Couldn't load the details. Try again in a moment." : "No description published for this token yet."}</p>
           )}
           <div className="mt-3 flex flex-wrap gap-2 text-xs">
             {d?.websites.map((w) => (

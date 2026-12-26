@@ -20,6 +20,8 @@ export interface TokenPageData {
   twitter: string | null;
   tf: TokenTf;
   points: { t: number; c: number }[];
+  /** Some upstream pieces (chart or info) were missing; the page refetches soon. */
+  partial?: boolean;
 }
 
 export async function fetchTokenPage(type: string, tf: TokenTf): Promise<TokenPageData> {

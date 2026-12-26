@@ -21,10 +21,20 @@ const num = (v: unknown) => {
 };
 const COIN_TYPE = /^0x[0-9a-fA-F]{1,64}::[A-Za-z0-9_]+::[A-Za-z0-9_]+$/;
 
-async function gt(path: string) {
-  const r = await fetch(GT + path, { headers: HEAD });
-  if (!r.ok) throw new Error(`upstream ${r.status}`);
-  return r.json() as Promise<any>;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** GeckoTerminal's free API allows ~30 calls a minute; on "too many requests" wait once and retry. */
+async function gt(path: string, tries = 2): Promise<any> {
+  for (let i = 0; ; i++) {
+    const r = await fetch(GT + path, { headers: HEAD });
+    if (r.ok) return r.json();
+    if (r.status === 429 && i + 1 < tries) {
+      await sleep(1500);
+      continue;
+    }
+    console.warn(`geckoterminal ${r.status} ${path.split("?")[0]}`);
+    throw new Error(`upstream ${r.status}`);
+  }
 }
 
 const cors = (req: Request): Record<string, string> => {
@@ -41,18 +51,18 @@ export async function GET(req: Request): Promise<Response> {
 
   try {
     const id = encodeURIComponent(type);
-    const [tok, pools, info] = await Promise.all([
-      gt(`/tokens/${id}`),
-      gt(`/tokens/${id}/pools?page=1`),
-      gt(`/tokens/${id}/info`).catch(() => null),
-    ]);
+    // Token + its top pools in one call (was two), plus the info call; 3 calls per page with the chart.
+    const [tok, info] = await Promise.all([gt(`/tokens/${id}?include=top_pools`), gt(`/tokens/${id}/info`).catch(() => null)]);
     const t = tok?.data?.attributes ?? {};
-    const poolList: any[] = pools?.data ?? [];
+    let poolList: any[] = (tok?.included ?? []).filter((x: any) => x?.type === "pool" && x?.attributes?.address);
+    // Fallback if the combined call ever comes back without pools.
+    if (!poolList.length) poolList = (await gt(`/tokens/${id}/pools?page=1`).catch(() => null))?.data ?? [];
     // Deepest pool drives the chart and the 24h change.
     const top = [...poolList].sort((a, b) => (num(b.attributes?.reserve_in_usd) ?? 0) - (num(a.attributes?.reserve_in_usd) ?? 0))[0];
     const liquidity = poolList.slice(0, 10).reduce((s, p) => s + (num(p.attributes?.reserve_in_usd) ?? 0), 0);
 
     let points: { t: number; c: number }[] = [];
+    let partial = !info;
     let change24h: number | null = null;
     if (top) {
       const isBase = String(top.relationships?.base_token?.data?.id ?? "").toLowerCase().endsWith(type.toLowerCase());
@@ -60,6 +70,7 @@ export async function GET(req: Request): Promise<Response> {
       change24h = ch == null ? null : isBase ? ch / 100 : null;
       const f = TF[tf];
       const o = await gt(`/pools/${top.attributes.address}/ohlcv/${f.unit}?aggregate=${f.aggregate}&limit=${f.limit}&currency=usd&token=${isBase ? "base" : "quote"}`).catch(() => null);
+      if (!o) partial = true;
       points = ((o?.data?.attributes?.ohlcv_list ?? []) as number[][])
         .map((r) => ({ t: Number(r[0]), c: Number(r[4]) }))
         .filter((p) => p.t > 0 && p.c > 0)
@@ -86,13 +97,17 @@ export async function GET(req: Request): Promise<Response> {
       twitter: typeof i.twitter_handle === "string" && /^[A-Za-z0-9_]{1,15}$/.test(i.twitter_handle) ? i.twitter_handle : null,
       tf,
       points,
+      partial,
     };
-    return new Response(JSON.stringify(body), { headers: { ...headers, "cache-control": "public, s-maxage=60, stale-while-revalidate=300" } });
+    // Keep good answers a while (and serve them stale while refreshing); retry soon if a piece was missing.
+    const cache = partial ? "public, s-maxage=10" : "public, s-maxage=60, stale-while-revalidate=600";
+    return new Response(JSON.stringify(body), { headers: { ...headers, "cache-control": cache } });
   } catch (e) {
     const notFound = e instanceof Error && /404/.test(e.message);
     return new Response(JSON.stringify({ error: notFound ? "not_listed" : "unavailable" }), {
       status: notFound ? 404 : 502,
-      headers: { ...headers, "cache-control": "public, s-maxage=30" },
+      // Never cache a temporary failure, or every retry for the next while gets the same error.
+      headers: { ...headers, "cache-control": notFound ? "public, s-maxage=300" : "no-store" },
     });
   }
 }
