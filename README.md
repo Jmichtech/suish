@@ -68,17 +68,22 @@ Stablecoins on the gasless list (USDC, USDSUI, SUI_USDE, USDY, FDUSD, AUSD, USDB
   <tr>
     <td align="center"><img src="docs/screens/home.jpg" width="220" /><br/><sub><b>Home</b>: net worth, tokens, watchlist, trending</sub></td>
     <td align="center"><img src="docs/screens/token.jpg" width="220" /><br/><sub><b>Token page</b>: live chart, stats, buy in place</sub></td>
-    <td align="center"><img src="docs/screens/swap.jpg" width="220" /><br/><sub><b>Swap</b>: market, limit, recurring</sub></td>
+    <td align="center"><img src="docs/screens/swap.jpg" width="220" /><br/><sub><b>Swap</b>: Aftermath vs Cetus route picker</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screens/review.jpg" width="220" /><br/><sub><b>Transaction preview</b>: simulated before you sign</sub></td>
     <td align="center"><img src="docs/screens/perps.jpg" width="220" /><br/><sub><b>Perps</b>: live candles, long or short</sub></td>
-    <td align="center"><img src="docs/screens/predict.jpg" width="220" /><br/><sub><b>Yeti Predictions</b>: BTC up or down</sub></td>
-    <td align="center"><img src="docs/screens/earn.jpg" width="220" /><br/><sub><b>Earn</b>: APY, rewards calculator</sub></td>
+    <td align="center"><img src="docs/screens/predict.jpg" width="220" /><br/><sub><b>Yeti Predictions</b>: labelled BTC rounds</sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screens/yeti.jpg" width="220" /><br/><sub><b>Ask Yeti</b>: answers with a trade to review</sub></td>
+    <td align="center"><img src="docs/screens/connect.jpg" width="220" /><br/><sub><b>Yeti Connect</b>: agent requests and keys</sub></td>
+    <td align="center"><img src="docs/screens/game.jpg" width="220" /><br/><sub><b>Lofi Run</b>: a game inside the wallet</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screens/earn.jpg" width="220" /><br/><sub><b>Earn</b>: APY, rewards calculator</sub></td>
     <td align="center"><img src="docs/screens/receipt.jpg" width="220" /><br/><sub><b>Receipts</b>: every transaction explained</sub></td>
-    <td align="center"><img src="docs/screens/explore.jpg" width="220" /><br/><sub><b>Explore</b>: Ask Yeti, Predictions, Lofi Run</sub></td>
-    <td align="center"><img src="docs/screens/settings.jpg" width="220" /><br/><sub><b>Wallets</b>: balances, backup, switch</sub></td>
+    <td align="center"><img src="docs/screens/settings.jpg" width="220" /><br/><sub><b>Settings</b>: wallets, auto-lock, Walrus Sync</sub></td>
   </tr>
 </table>
 
