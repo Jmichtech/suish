@@ -37,7 +37,7 @@ export function ActivityList({ limit }: { limit?: number } = {}) {
   }
   if (activity.isError)
     return (
-      <div className="rounded-3xl bg-card/60 p-5 text-center text-sm">
+      <div className="rounded-3xl bg-card/60 p-5 text-center text-sm border border-white/10">
         <p className="text-muted-foreground">Couldn't load activity right now.</p>
         <button onClick={() => activity.refetch()} className="mt-3 rounded-full bg-accent px-4 py-1.5 text-xs text-primary hover:bg-accent/70">
           {activity.isFetching ? "Retrying…" : "Try again"}

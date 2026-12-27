@@ -70,7 +70,7 @@ export function LiquidStaking({ holdings, apy }: { holdings: TokenHolding[]; apy
     <div className="space-y-3">
       <div className="grid grid-cols-4 gap-1.5">
         {steps.map((st, i) => (
-          <div key={st.text} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-card/50 px-1 py-2.5 text-center">
+          <div key={st.text} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-card/50 px-1 py-2.5 text-center border border-white/10">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary [&_svg]:h-4 [&_svg]:w-4">{st.icon}</span>
             <span className="text-[10.5px] leading-tight text-muted-foreground">{st.text}</span>
             <span className="absolute top-1.5 left-2 text-[9px] font-bold text-muted-foreground/60">{i + 1}</span>
@@ -92,7 +92,7 @@ export function LiquidStaking({ holdings, apy }: { holdings: TokenHolding[]; apy
           const held = holdings.find((h) => h.coinType === l.coinType && h.amount > 0);
           const rate = rates[l.coinType];
           return (
-            <li key={l.coinType} className="rounded-3xl bg-card/60 p-3.5 ring-1 ring-white/5">
+            <li key={l.coinType} className="rounded-3xl bg-card/60 p-3.5 ring-1 ring-white/10">
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <TokenIcon src={info.iconUrl} symbol={info.symbol} coinType={info.coinType} size={44} />

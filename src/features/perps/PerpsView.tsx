@@ -49,7 +49,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
     return (
       <>
         <TradeTabs active="perps" goTo={goTo} />
-        <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Trading runs on Sui mainnet. Switch networks in Settings.</p>
+        <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground border border-white/10">Trading runs on Sui mainnet. Switch networks in Settings.</p>
       </>
     );
   }
@@ -58,7 +58,7 @@ export function PerpsView({ goTo }: { goTo: (t: string) => void }) {
     <div className="space-y-4">
       <TradeTabs active="perps" goTo={goTo} />
       <div className="!mt-0 flex items-center justify-between">
-        <div className="flex gap-1 rounded-full bg-card/80 p-1">
+        <div className="flex gap-1 rounded-full bg-card/80 p-1 border border-white/10">
           {(["perps", "margin"] as const).map((m) => (
             <button key={m} onClick={() => setMode(m)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${mode === m ? "bg-accent text-foreground" : "text-muted-foreground"}`}>
               {m === "perps" ? "Perps" : "Margin"}

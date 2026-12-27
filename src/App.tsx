@@ -57,7 +57,7 @@ function Sidebar({ tab, goTo }: { tab: Tab; goTo: (t: Tab) => void }) {
   const item = (on: boolean) =>
     `flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] font-semibold transition ${on ? "bg-white/[0.08] text-foreground ring-1 ring-white/10" : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground"}`;
   return (
-    <aside className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-white/5 bg-[oklch(0.16_0.03_258/0.92)] px-4 py-5 backdrop-blur-xl lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-50 hidden w-64 flex-col border-r border-white/10 bg-[oklch(0.16_0.03_258/0.92)] px-4 py-5 backdrop-blur-xl lg:flex">
       <button onClick={() => goTo("home")} className="mb-7 flex items-center gap-2.5 px-2">
         <img src="/brand/suish-coin.svg" width={38} height={38} alt="" className="drop-shadow-[0_6px_18px_rgba(56,189,248,0.35)]" />
         <span className="text-left">
@@ -114,7 +114,7 @@ function MoreView({ goTo }: { goTo: (t: Tab) => void }) {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Explore</h1>
-      <div className="overflow-hidden rounded-3xl bg-card/70">
+      <div className="overflow-hidden rounded-3xl bg-card/70 border border-white/10">
         {MORE.map((m) => (
           <button key={m.id} onClick={() => goTo(m.id)} className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-accent/40">
             <YetiMark size={52} badge={m.badge} />
@@ -136,7 +136,7 @@ function HeaderIcon({ label, onClick, active, children }: { label: string; onCli
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`flex h-10 w-10 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5 ${active ? "bg-primary/15 text-primary" : "bg-card/80 text-muted-foreground hover:text-foreground"}`}
+      className={`flex h-10 w-10 items-center justify-center rounded-full border border-white/10 [&_svg]:h-5 [&_svg]:w-5 ${active ? "bg-primary/15 text-primary" : "bg-card/80 text-muted-foreground hover:text-foreground"}`}
     >
       {children}
     </button>
@@ -193,7 +193,7 @@ function App() {
                 onClick={() => goTo("yeti")}
                 aria-label="Ask Yeti"
                 title="Ask Yeti"
-                className={`flex h-10 w-10 items-center justify-center rounded-full ${tab === "yeti" ? "bg-primary/15" : "bg-card/80"}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-full border border-white/10 ${tab === "yeti" ? "bg-primary/15" : "bg-card/80"}`}
               >
                 <YetiMark size={30} badge="chat" />
               </button>

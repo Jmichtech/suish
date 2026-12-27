@@ -57,7 +57,7 @@ export function AgentRequestsBell({ enabled, onOpen }: { enabled: boolean; onOpe
   if (!enabled) return null;
   return (
     <>
-      <button onClick={onOpen} aria-label={`Agent requests${pending.length ? ` (${pending.length} waiting)` : ""}`} title="Yeti Connect requests" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground">
+      <button onClick={onOpen} aria-label={`Agent requests${pending.length ? ` (${pending.length} waiting)` : ""}`} title="Yeti Connect requests" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground border border-white/10">
         <Bot className="h-5 w-5" />
         {pending.length > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{pending.length}</span>}
       </button>

@@ -6,7 +6,7 @@ export function TradeTabs({ active, goTo }: { active: "swap" | "perps" | "predic
     { id: "predict", label: "Predict", to: "predict" },
   ] as const;
   return (
-    <div className="-mx-4 mb-4 flex gap-5 border-b border-white/5 px-4">
+    <div className="-mx-4 mb-4 flex gap-5 border-b border-white/10 px-4">
       {tabs.map((t) => (
         <button
           key={t.id}

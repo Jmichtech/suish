@@ -156,7 +156,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
       <div className="min-w-0 space-y-6">
       {isPage && (
         <div className="flex items-center gap-2 pt-1">
-          <button onClick={() => goTo("home")} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80" aria-label="Back">
+          <button onClick={() => goTo("home")} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 border border-white/10" aria-label="Back">
             <ChevronLeft className="h-5 w-5" />
           </button>
           <h1 className="text-xl font-bold">Tokens</h1>
@@ -171,7 +171,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
           </button>
           <button
             onClick={() => navigator.clipboard?.writeText(account.address)}
-            className="flex items-center gap-1.5 rounded-full bg-card/80 px-2.5 py-1 font-mono text-[11px] text-muted-foreground ring-1 ring-white/5 hover:text-foreground"
+            className="flex items-center gap-1.5 rounded-full bg-card/80 px-2.5 py-1 font-mono text-[11px] text-muted-foreground ring-1 ring-white/10 hover:text-foreground"
             title="Copy address"
           >
             {suins.data ?? shortAddress(account.address)}
@@ -200,7 +200,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
             ]
               .filter(([, v]) => (v as number) > 0)
               .map(([k, v]) => (
-                <span key={k as string} className="rounded-full bg-card/80 px-2.5 py-1 text-muted-foreground ring-1 ring-white/5">
+                <span key={k as string} className="rounded-full bg-card/80 px-2.5 py-1 text-muted-foreground ring-1 ring-white/10">
                   {k} <b className="font-semibold text-foreground">{money(v as number)}</b>
                 </span>
               ))}
@@ -376,7 +376,7 @@ function ActionButton({ icon, label, onClick, disabled, primary }: { icon: React
       className={`group flex h-[4.75rem] flex-col items-center justify-center gap-1.5 rounded-3xl text-xs font-semibold transition active:scale-95 disabled:opacity-40 [&_svg]:h-[22px] [&_svg]:w-[22px] ${
         primary
           ? "bg-gradient-to-b from-sky-300 to-primary text-primary-foreground shadow-[0_10px_28px_-10px] shadow-primary/70"
-          : "bg-card/80 text-foreground ring-1 ring-white/5 hover:bg-card"
+          : "bg-card/80 text-foreground ring-1 ring-white/10 hover:bg-card"
       }`}
     >
       <span className={primary ? "" : "text-primary"}>{icon}</span>

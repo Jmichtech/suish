@@ -180,7 +180,7 @@ export function ListTabs({ tab, onTab }: { tab: ListTab; onTab: (t: ListTab) => 
         <button
           key={t}
           onClick={() => onTab(t)}
-          className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-semibold ${tab === t ? "bg-foreground text-background" : "bg-card/80 text-muted-foreground hover:text-foreground"}`}
+          className={`flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-[13px] font-semibold ${tab === t ? "bg-foreground text-background" : "border border-white/10 bg-card/80 text-muted-foreground hover:text-foreground"}`}
         >
           {t === "watchlist" && <Star className={`h-3.5 w-3.5 ${tab === t ? "fill-background" : ""}`} />}
           {t === "trending" && <Flame className="h-3.5 w-3.5" />}
@@ -229,7 +229,7 @@ export function TokenListBody({
         See all{total > limit ? ` (${total})` : ""} <ChevronRight className="h-4 w-4" />
       </button>
     ) : null;
-  const empty = (text: React.ReactNode) => <div className="mt-2 rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground">{text}</div>;
+  const empty = (text: React.ReactNode) => <div className="mt-2 rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground border border-white/10">{text}</div>;
 
   if (tab === "activity") {
     return (

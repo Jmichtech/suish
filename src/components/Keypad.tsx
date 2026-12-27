@@ -22,7 +22,7 @@ export function Keypad({ onKey, onPercent, percentEnabled = true }: { onKey: (k:
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="h-12 rounded-2xl bg-card/80 text-xs font-bold tracking-wide text-foreground/90 active:scale-95 active:bg-accent disabled:opacity-30"
+      className="h-12 rounded-2xl bg-card/80 text-xs font-bold tracking-wide text-foreground/90 active:scale-95 active:bg-accent disabled:opacity-30 border border-white/10"
     >
       {label}
     </button>

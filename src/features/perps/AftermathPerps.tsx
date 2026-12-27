@@ -99,7 +99,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
     acct.isPending ? (
       <div className="h-28 animate-pulse rounded-3xl bg-card/60" />
     ) : !account ? (
-      <div className="rounded-3xl bg-card/70 p-5 text-center">
+      <div className="rounded-3xl bg-card/70 p-5 text-center border border-white/10">
         <Zap className="mx-auto mb-2 h-7 w-7 text-primary" />
         <p className="font-semibold">Trade perpetuals with leverage</p>
         <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">Long or short BTC, ETH, SUI and more on Aftermath. Deposit USDC to create your perps account.</p>
@@ -109,7 +109,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
         </button>
       </div>
     ) : (
-      <div className="rounded-3xl bg-card/70 p-4">
+      <div className="rounded-3xl bg-card/70 p-4 border border-white/10">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-xs text-muted-foreground">Perps equity</p>
@@ -149,7 +149,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
                   <button
                     key={m.marketId}
                     onClick={() => pick(m.marketId)}
-                    className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-[15px] font-bold transition ${on ? "bg-white text-background shadow-lg shadow-white/10" : "bg-card/80 text-foreground ring-1 ring-white/5"}`}
+                    className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-[15px] font-bold transition ${on ? "bg-white text-background shadow-lg shadow-white/10" : "bg-card/80 text-foreground ring-1 ring-white/10"}`}
                   >
                     <MarketBadge market={m} size={26} />
                     {marketBase(m)}
@@ -158,7 +158,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
                 );
               })}
             </div>
-            <button onClick={() => setPicker(true)} aria-label="All markets" className="mr-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card/80 ring-1 ring-white/5">
+            <button onClick={() => setPicker(true)} aria-label="All markets" className="mr-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-card/80 ring-1 ring-white/10">
               <ChevronDown className="h-5 w-5" />
             </button>
           </div>
@@ -200,7 +200,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
 
       {/* Positions / Account, like Jupiter's tabs */}
       <section>
-        <div className="-mx-4 mb-3 flex gap-6 border-b border-white/5 px-4">
+        <div className="-mx-4 mb-3 flex gap-6 border-b border-white/10 px-4">
           {(["positions", "account"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`relative pb-2.5 text-[17px] font-bold ${tab === t ? "text-foreground" : "text-muted-foreground"}`}>
               {t === "positions" ? `Positions (${positions.length})` : "Account"}
@@ -230,7 +230,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
       {desk && (
         <aside className="sticky top-20 space-y-4">
           {selected ? (
-            <div className="rounded-3xl border border-white/5 bg-card/70 p-4">
+            <div className="rounded-3xl border border-white/10 bg-card/70 p-4">
               <p className="mb-3 flex items-center gap-2 text-base font-bold">
                 <MarketBadge market={selected} size={24} /> {marketSymbol(selected)}
               </p>
@@ -531,7 +531,7 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
   }
 
   return (
-    <div className="rounded-3xl bg-card/70 p-4">
+    <div className="rounded-3xl bg-card/70 p-4 border border-white/10">
       <div className="flex items-center justify-between">
         <p className="flex items-center gap-2 font-semibold">
           {market && <MarketBadge market={market} size={26} />}

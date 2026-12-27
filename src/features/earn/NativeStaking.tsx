@@ -79,7 +79,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
             ["Epoch", String(net.data.epoch), ""],
             ["Validators", String(net.data.validators.length), ""],
           ].map(([k, v, c]) => (
-            <div key={k} className="rounded-2xl bg-card/60 p-2.5 ring-1 ring-white/5">
+            <div key={k} className="rounded-2xl bg-card/60 p-2.5 ring-1 ring-white/10">
               <p className="text-[11px] text-muted-foreground">{k}</p>
               <p className={`font-bold tabular-nums ${c}`}>{v}</p>
             </div>
@@ -89,7 +89,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
       {net.isError && <p className="text-sm text-destructive-foreground">Couldn't load validators right now.</p>}
 
       {top.length > 0 && (
-        <section className="rounded-3xl bg-card/60 p-3 ring-1 ring-white/5">
+        <section className="rounded-3xl bg-card/60 p-3 ring-1 ring-white/10">
           <p className="px-1 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">Top validators</p>
           <ul>
             {top.map((v) => (
@@ -129,7 +129,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
             const pending = net.data ? p.activationEpoch > net.data.epoch : false;
             const rewards = v && net.data ? estimateRewards(p, v.apy, net.data.epoch, net.data.epochDurationMs) : 0;
             return (
-              <li key={p.objectId} className="rounded-3xl bg-card/60 p-4">
+              <li key={p.objectId} className="rounded-3xl bg-card/60 p-4 border border-white/10">
                 <div className="flex items-center gap-3">
                   <TokenIcon src={v?.imageUrl ?? null} symbol={v?.name ?? "V"} size={36} />
                   <div className="min-w-0 flex-1">
