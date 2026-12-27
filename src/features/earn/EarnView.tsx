@@ -39,8 +39,6 @@ export function EarnView() {
     <div className="space-y-5">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[oklch(0.34_0.09_215)] via-[oklch(0.25_0.06_235)] to-[oklch(0.2_0.04_255)] p-5 ring-1 ring-white/10">
-        <div className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-primary/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-20 -left-10 h-44 w-44 rounded-full bg-success/20 blur-3xl" />
         <Sprout className="pointer-events-none absolute top-4 right-4 h-20 w-20 text-white/[0.07]" strokeWidth={1.5} />
 
         <div className="relative">
@@ -102,7 +100,7 @@ export function EarnView() {
             <button
               key={t.id}
               onClick={() => pick(t.id)}
-              className={`rounded-3xl p-3.5 text-left transition ${on ? "bg-primary/15 ring-2 ring-primary" : "bg-card/60 ring-1 ring-white/5"}`}
+              className={`rounded-3xl p-3.5 text-left transition ${on ? "bg-accent ring-2 ring-primary" : "bg-card/60 ring-1 ring-white/5"}`}
             >
               <span className={`flex h-9 w-9 items-center justify-center rounded-2xl [&_svg]:h-5 [&_svg]:w-5 ${on ? "bg-primary text-primary-foreground" : "bg-accent text-primary"}`}>
                 {t.icon}
@@ -161,7 +159,7 @@ function Calculator({ apy, balance, price }: { apy: number; balance: number; pri
           ["Per month", year / 12],
           ["Per year", year],
         ].map(([k, v]) => (
-          <div key={k as string} className={`rounded-2xl p-2.5 ${k === "Per year" ? "bg-success/12 ring-1 ring-success/30" : "bg-background/40"}`}>
+          <div key={k as string} className={`rounded-2xl p-2.5 ${k === "Per year" ? "bg-accent" : "bg-background/40"}`}>
             <p className="text-[11px] text-muted-foreground">{k}</p>
             <p className={`font-bold tabular-nums ${k === "Per year" ? "text-success" : ""}`}>+{formatAmount(v as number, 4)}</p>
             {price != null && <p className="text-[10px] text-muted-foreground tabular-nums">{formatUsd((v as number) * price)}</p>}

@@ -332,7 +332,6 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
 
       {/* The swap card */}
       <div className="relative">
-        <div className="pointer-events-none absolute -top-10 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
         <div className="relative rounded-[2rem] bg-gradient-to-b from-card/95 to-card/70 p-2 shadow-[0_30px_80px_-30px] shadow-primary/30 ring-1 ring-white/10">
           {/* Mode + slippage */}
           <div className="flex items-center justify-between gap-2 p-1.5 pb-2.5">
@@ -361,7 +360,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
           </div>
 
           {/* Sell */}
-          <div className={`rounded-[1.6rem] bg-background/55 p-4 ring-1 transition ${field === "amount" && pad ? "ring-primary/50" : "ring-white/5"}`}>
+          <div className={`rounded-[1.6rem] bg-background/55 p-4 transition ${field === "amount" && pad ? "" : "ring-white/5"}`}>
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="font-semibold tracking-wide text-muted-foreground uppercase">{mode === "recurring" ? "Spend in total" : "You pay"}</span>
               <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -389,7 +388,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
                     key={p}
                     onClick={() => setPct(p)}
                     disabled={!(balance > 0)}
-                    className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-bold text-muted-foreground ring-1 ring-white/5 hover:bg-primary/15 hover:text-primary disabled:opacity-40"
+                    className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-bold text-muted-foreground ring-1 ring-white/5 hover:bg-accent hover:text-primary disabled:opacity-40"
                   >
                     {p === 1 ? "MAX" : `${p * 100}%`}
                   </button>
@@ -449,11 +448,11 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
       <div className="relative mt-1.5 space-y-1.5">
         {/* Limit price */}
         {mode === "limit" && fromInfo && toInfo && (
-          <div className={`rounded-3xl bg-card/70 p-4 ring-1 ${field === "price" && pad ? "ring-primary/40" : "ring-transparent"}`}>
+          <div className={`rounded-3xl bg-card/70 p-4 ${field === "price" && pad ? "" : "ring-transparent"}`}>
             <div className="mb-2 flex items-center justify-between text-sm">
               <span className="font-medium text-muted-foreground">Sell {fromInfo.symbol} at</span>
               {vsMarket != null && (
-                <span className={`text-xs font-semibold ${vsMarket >= 0 ? "text-success" : "text-red-300"}`}>
+                <span className={`text-xs font-semibold ${vsMarket >= 0 ? "text-success" : "text-destructive-foreground"}`}>
                   {vsMarket >= 0 ? "+" : ""}
                   {(vsMarket * 100).toFixed(2)}% vs market
                 </span>
@@ -489,7 +488,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
               <span className="text-muted-foreground">Expires</span>
               <div className="flex gap-1">
                 {EXPIRIES.map((e) => (
-                  <button key={e.label} onClick={() => setExpiry(e.ms)} className={`rounded-full px-2.5 py-1 font-medium ${expiry === e.ms ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}>
+                  <button key={e.label} onClick={() => setExpiry(e.ms)} className={`rounded-full px-2.5 py-1 font-medium ${expiry === e.ms ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
                     {e.label}
                   </button>
                 ))}
@@ -505,7 +504,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
               <span className="font-medium text-muted-foreground">Buy every</span>
               <div className="flex gap-1">
                 {FREQS.map((f) => (
-                  <button key={f.label} onClick={() => setFreq(f.ms)} className={`rounded-full px-3 py-1 text-xs font-semibold ${freq === f.ms ? "bg-primary/15 text-primary" : "bg-accent text-muted-foreground"}`}>
+                  <button key={f.label} onClick={() => setFreq(f.ms)} className={`rounded-full px-3 py-1 text-xs font-semibold ${freq === f.ms ? "bg-primary text-primary-foreground" : "bg-accent text-muted-foreground"}`}>
                     {f.label}
                   </button>
                 ))}
@@ -572,17 +571,17 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
       )}
 
       {mode === "market" && priceImpact != null && priceImpact > 0.05 && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-500/15 p-3 text-xs text-amber-200">
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-accent p-3 text-xs text-amber-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> High price impact — you'll get noticeably less than market value. Consider a smaller amount.
         </div>
       )}
       {mode === "market" && extremeImpact && (
-        <label className="mt-3 flex items-center gap-2 text-xs text-amber-200">
+        <label className="mt-3 flex items-center gap-2 text-xs text-amber-300">
           <input type="checkbox" checked={impactOk} onChange={(e) => setImpactOk(e.target.checked)} />I understand I'll lose about {(priceImpact! * 100).toFixed(0)}% of the value on this swap.
         </label>
       )}
       {status.kind === "error" && (
-        <div className="mt-3 flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {status.msg}
         </div>
       )}
@@ -627,7 +626,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
                 ]
             ).map(([icon, title, sub], i) => (
               <div key={i} className="rounded-2xl bg-card/50 px-2 py-2.5 ring-1 ring-white/5">
-                <span className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>
+                <span className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full bg-accent text-primary [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>
                 <p className="text-xs font-bold">{title}</p>
                 <p className="text-[10px] leading-tight text-muted-foreground">{sub}</p>
               </div>
@@ -779,7 +778,7 @@ function RoutePicker({ q, choice, onChoose, decimals, symbol, age, refreshing }:
               key={o.id}
               disabled={disabled}
               onClick={() => onChoose(o.id)}
-              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary/15 ring-1 ring-primary/50" : "bg-white/[0.04] ring-1 ring-white/5 hover:bg-white/[0.07]"}`}
+              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary" : "bg-white/[0.04] ring-white/5 hover:bg-white/[0.07]"}`}
             >
               <span className={`block text-[11px] font-semibold ${on ? "text-primary" : "text-muted-foreground"}`}>{o.label}</span>
               <span className="block truncate text-sm font-bold tabular-nums">{o.out}</span>

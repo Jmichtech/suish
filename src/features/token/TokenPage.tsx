@@ -131,7 +131,7 @@ export function TokenPage({
                   </p>
                 )}
                 {ch != null && (
-                  <span className={`mt-1 inline-block rounded-md px-2 py-0.5 text-sm font-semibold tabular-nums ${up ? "bg-success/15 text-success" : "bg-red-500/15 text-red-400"}`}>
+                  <span className={`mt-1 inline-block text-sm font-semibold tabular-nums ${up ? "text-success" : "text-red-400"}`}>
                     {up ? "+" : ""}
                     {(ch * 100).toFixed(2)}% (24h)
                   </span>

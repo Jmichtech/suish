@@ -126,7 +126,7 @@ export function Onboarding() {
         {back("create-password")}
         <h2 className="mb-1 text-2xl font-bold">Your recovery phrase</h2>
         <p className="mb-4 text-sm text-muted-foreground">Write these 12 words down in order and keep them somewhere safe. They're the only way to recover your wallet.</p>
-        <div className="mb-3 flex items-start gap-2 rounded-xl bg-amber-500/15 p-3 text-xs text-amber-200">
+        <div className="mb-3 flex items-start gap-2 rounded-xl bg-accent p-3 text-xs text-amber-300">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
           Never share this phrase. Anyone with it can take your funds.
         </div>

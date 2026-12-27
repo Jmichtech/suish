@@ -100,7 +100,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
                     <p className="truncate text-sm font-semibold">{v.name}</p>
                     <p className="text-[11px] text-muted-foreground">{pct(v.commission)} fee</p>
                   </div>
-                  <span className="rounded-full bg-success/12 px-2.5 py-1 text-xs font-bold text-success tabular-nums">{pct(v.apy)}</span>
+                  <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-success tabular-nums">{pct(v.apy)}</span>
                 </button>
               </li>
             ))}
@@ -156,7 +156,7 @@ export function NativeStaking({ holdings }: { holdings: TokenHolding[] }) {
       )}
 
       {result && (
-        <div className={`flex items-start gap-2 rounded-xl p-3 text-sm ${result.ok ? "bg-success/15 text-success" : "bg-destructive/30 text-destructive-foreground"}`}>
+        <div className={`flex items-start gap-2 rounded-xl p-3 text-sm ${result.ok ? "bg-accent text-success" : "bg-accent text-destructive-foreground"}`}>
           {result.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />}
           <span>
             {result.msg}{" "}
@@ -304,7 +304,7 @@ function StakeSheet({ open, initial, onClose, validators, holdings }: { open: bo
         </div>
 
         {status.kind === "error" && (
-          <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+          <div className="flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {status.msg}
           </div>
         )}

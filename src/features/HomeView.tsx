@@ -164,7 +164,6 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
       )}
       {!isPage && (
       <section className="relative pt-2">
-        <div className="pointer-events-none absolute -top-16 -left-10 h-56 w-72 rounded-full bg-primary/15 blur-3xl" />
         <div className="relative flex items-center justify-between">
           <button onClick={() => setHidden(!hidden)} className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground" aria-label="Hide balance">
             Net worth {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -182,9 +181,9 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
           {portfolio.isPending ? <span className="inline-block h-12 w-48 animate-pulse rounded-xl bg-card" /> : anyPriced ? hidden ? money(total) : <CountUp value={total} format={money} /> : "$0.00"}
         </p>
         {pnl != null && pnlPct != null && (
-          <p className={`relative mt-2 flex items-center gap-2 text-[15px] font-semibold tabular-nums ${pnl > 0.000001 ? "text-success" : pnl < -0.000001 ? "text-red-300" : "text-muted-foreground"}`}>
+          <p className={`relative mt-2 flex items-center gap-2 text-[15px] font-semibold tabular-nums ${pnl > 0.000001 ? "text-success" : pnl < -0.000001 ? "text-destructive-foreground" : "text-muted-foreground"}`}>
             {hidden ? "••••" : `${pnl >= 0 ? "+" : "−"}$${fmtDelta(Math.abs(pnl))}`}
-            <span className={`rounded-md px-1.5 py-0.5 text-xs ${pnl > 0.000001 ? "bg-success/15" : pnl < -0.000001 ? "bg-red-400/15" : "bg-card"}`}>
+            <span className="text-xs">
               {pnlPct >= 0 ? "+" : ""}
               {pnlPct.toFixed(2)}%
             </span>
@@ -233,7 +232,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
       {network === "mainnet" && (
         <button
           onClick={() => goTo(swapLink(SUI_TYPE, LOFI_TYPE))}
-          className="flex w-full items-center gap-3 rounded-3xl bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-indigo-500/10 p-3.5 pr-4 text-left ring-1 ring-sky-300/15"
+          className="flex w-full items-center gap-3 rounded-3xl bg-gradient-to-r from-sky-500/20 via-sky-500/10 to-indigo-500/10 p-3.5 pr-4 text-left"
         >
           <TokenIcon src={lofiInfo.data?.iconUrl ?? null} symbol="LOFI" coinType={LOFI_TYPE} size={40} />
           <div className="min-w-0 flex-1">
@@ -267,7 +266,7 @@ export function HomeView({ goTo, page }: { goTo: (tab: Tab | string) => void; pa
                   localStorage.setItem(HIDE_SMALL_KEY, hideSmall ? "0" : "1");
                   setHideSmall(!hideSmall);
                 }}
-                className={`rounded-full px-2.5 py-1 text-[11px] ${hideSmall ? "bg-primary/15 text-primary" : "text-muted-foreground"}`}
+                className={`rounded-full px-2.5 py-1 text-[11px] ${hideSmall ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
               >
                 Hide &lt;$1
               </button>

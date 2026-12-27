@@ -188,7 +188,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
   return (
     <Shell goTo={goTo}>
       {tradingOff && (
-        <div className="mb-3 rounded-2xl bg-amber-400/10 px-4 py-3 text-sm text-amber-200 ring-1 ring-amber-300/25">
+        <div className="mb-3 rounded-2xl bg-accent px-4 py-3 text-sm text-amber-300">
           {mode.data === "retired" ? "DeepBook upgraded Predict. Betting is paused in Suish until we update; prices below are still live." : "DeepBook Predict isn't taking bets right now. Prices below are still live."}
         </div>
       )}
@@ -202,7 +202,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           <p className="font-semibold tabular-nums">{formatUsd(walletUsdc)}</p>
         </div>
         {predictBal > 0.01 && !step && (
-          <button onClick={withdraw} className="rounded-full bg-primary/15 px-3 py-1.5 text-xs font-semibold text-primary">
+          <button onClick={withdraw} className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
             Withdraw
           </button>
         )}
@@ -266,14 +266,14 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           </div>
 
           <div className="mt-5">
-            <div className="flex items-center gap-2 rounded-2xl bg-background/60 px-4 py-3 ring-1 ring-white/10 focus-within:ring-primary/60">
+            <div className="flex items-center gap-2 rounded-2xl bg-background/60 px-4 py-3 ring-white/10 focus-within:">
               <span className="text-xl text-muted-foreground">$</span>
               <input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" aria-label="Bet amount" className="w-full bg-transparent text-2xl font-bold outline-none" />
               <span className="text-xs font-semibold text-muted-foreground">USDC</span>
             </div>
             <div className="mt-2 flex gap-2">
               {PRESETS.map((p) => (
-                <button key={p} onClick={() => setAmount(String(p))} className={`flex-1 rounded-full py-2 text-sm font-semibold ${Number(amount) === p ? "bg-primary/20 text-primary ring-1 ring-primary/40" : "bg-white/5 text-muted-foreground"}`}>
+                <button key={p} onClick={() => setAmount(String(p))} className={`flex-1 rounded-full py-2 text-sm font-semibold ${Number(amount) === p ? "bg-primary text-primary-foreground" : "bg-white/5 text-muted-foreground"}`}>
                   ${p}
                 </button>
               ))}
@@ -300,7 +300,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
             <button
               onClick={placeBet}
               disabled={tradingOff || !side || !b || !!step || timeLeft < 20_000}
-              className={`mt-4 w-full rounded-full py-4 text-base font-bold disabled:opacity-40 ${side === "down" ? "bg-[oklch(0.36_0.08_20)] text-[oklch(0.8_0.15_20)]" : "bg-[oklch(0.42_0.09_150)] text-[oklch(0.88_0.17_150)]"}`}
+              className={`mt-4 w-full rounded-full py-4 text-base font-bold disabled:opacity-40 ${side === "down" ? "bg-[oklch(0.62_0.2_25)] text-white" : "bg-success text-background"}`}
             >
               {step ? (
                 <span className="flex items-center justify-center gap-2">
@@ -317,12 +317,12 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           )}
 
           {error && (
-            <div className="mt-3 flex gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+            <div className="mt-3 flex gap-2 rounded-xl border border-border bg-accent p-3 text-sm text-destructive">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {error}
             </div>
           )}
           {placed && placed.status !== "refunded" && (
-            <div className="mt-3 flex gap-2 rounded-xl border border-success/40 bg-success/10 p-3 text-sm">
+            <div className="mt-3 flex gap-2 rounded-xl border border-border bg-accent p-3 text-sm">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
               <span>
                 You're in! {placed.quantity ? `${placed.quantity.toFixed(2)} contracts` : "Your bet"} pay {formatUsd(placed.quantity ?? placed.potentialPayout)} if {placed.underlying} ends{" "}
@@ -379,7 +379,7 @@ function RoundCard({ market, board, now, featured, onPick }: { market: { id: str
   const left = Number(market.expiryMs) - now;
   const upPct = board ? Math.round((board.up / (board.up + board.down)) * 100) : 50;
   return (
-    <section className={`rounded-3xl p-4 ring-1 ${featured ? "bg-gradient-to-b from-card to-card/70 ring-primary/25" : "bg-card/70 ring-white/5"}`}>
+    <section className={`rounded-3xl p-4 ${featured ? "bg-gradient-to-b from-card to-card/70" : "bg-card/70 ring-white/5"}`}>
       <div className="flex items-start gap-3">
         <TokenIcon src={logoForSymbol(market.underlying)} symbol={market.underlying ?? "?"} size={40} />
         <div className="min-w-0 flex-1">
@@ -388,24 +388,24 @@ function RoundCard({ market, board, now, featured, onPick }: { market: { id: str
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">Ends {endsAt(Number(market.expiryMs))}</p>
         </div>
-        <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${left < 60_000 ? "bg-amber-400/15 text-amber-300" : "bg-white/5 text-foreground"}`}>
+        <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${left < 60_000 ? "bg-accent text-amber-300" : "bg-white/5 text-foreground"}`}>
           <Timer className="h-3.5 w-3.5" /> {clock(left)}
         </span>
       </div>
 
       <div className="mt-4 flex items-center justify-between text-xs font-semibold">
         <span className="text-success">{upPct}% Up</span>
-        <span className="text-red-300">{100 - upPct}% Down</span>
+        <span className="text-destructive-foreground">{100 - upPct}% Down</span>
       </div>
-      <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-red-400/30">
+      <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-accent">
         <div className="rounded-full bg-success transition-all duration-500" style={{ width: `${upPct}%` }} />
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <button onClick={() => onPick("up")} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.42_0.09_150)] py-3 font-bold text-[oklch(0.88_0.17_150)] active:scale-[0.98]">
+        <button onClick={() => onPick("up")} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3 font-bold text-background active:scale-[0.98]">
           <ArrowUpRight className="h-4 w-4" /> Up {board ? cents(board.up) : ""}
         </button>
-        <button onClick={() => onPick("down")} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.36_0.08_20)] py-3 font-bold text-[oklch(0.8_0.15_20)] active:scale-[0.98]">
+        <button onClick={() => onPick("down")} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.62_0.2_25)] py-3 font-bold text-white active:scale-[0.98]">
           <ArrowDownRight className="h-4 w-4" /> Down {board ? cents(board.down) : ""}
         </button>
       </div>
@@ -419,7 +419,7 @@ function Notice({ text }: { text: string }) {
 
 function SideButton({ side, price, active, onClick }: { side: Side; price?: number; active: boolean; onClick: () => void }) {
   const up = side === "up";
-  const activeCls = up ? "border-success bg-success/15" : "border-destructive bg-destructive/15";
+  const activeCls = up ? "border-success bg-accent" : "border-destructive bg-accent";
   return (
     <button onClick={onClick} className={`rounded-2xl border-2 p-3 text-left transition ${active ? activeCls : "border-transparent bg-accent/60"}`}>
       <span className={`flex items-center gap-1 text-sm font-semibold ${up ? "text-success" : "text-destructive"}`}>
@@ -483,7 +483,7 @@ function MyBets({ bets, now, onClear, onShare }: { bets: Bet[]; now: number; net
                       e.preventDefault();
                       onShare(b);
                     }}
-                    className="rounded-full p-1.5 text-success hover:bg-success/15"
+                    className="rounded-full p-1.5 text-success hover:bg-accent"
                     aria-label="Share this win"
                   >
                     <Share2 className="h-4 w-4" />

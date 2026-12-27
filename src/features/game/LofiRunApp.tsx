@@ -329,7 +329,7 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
       <div className="absolute inset-x-0 portrait:top-[16%] portrait:aspect-square landscape:inset-y-0 portrait:[mask-image:linear-gradient(transparent,#000_7%,#000_93%,transparent)]">
         <canvas key={`${mode}-${mapId}`} ref={canvasRef} className={`block h-full w-full touch-none transition-[filter] duration-300 ${!onHome || paused ? "blur-[3px] brightness-75" : ""}`} />
       </div>
-      {loading3d && <div className="absolute inset-0 grid place-items-center bg-[#050b1c] text-sm text-sky-200">Loading 3D slopes…</div>}
+      {loading3d && <div className="absolute inset-0 grid place-items-center bg-[#050b1c] text-sm text-primary">Loading 3D slopes…</div>}
 
       {/* ── Home (title) screen ── */}
       {onHome && state === "ready" && (
@@ -340,8 +340,8 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
             </button>
             <div className="flex-1" />
             <Chip icon={<Trophy className="h-4 w-4 text-amber-300" />} text={stats.best.toLocaleString()} />
-            <Chip icon={<Crown className="h-4 w-4 text-amber-200" />} text={myRank ? `#${myRank}` : "—"} />
-            <Chip icon={<Snowflake className="h-4 w-4 text-sky-200" />} text={flakeBalance(stats).toLocaleString()} />
+            <Chip icon={<Crown className="h-4 w-4 text-amber-300" />} text={myRank ? `#${myRank}` : "—"} />
+            <Chip icon={<Snowflake className="h-4 w-4 text-primary" />} text={flakeBalance(stats).toLocaleString()} />
           </div>
 
           <div className="flex flex-1 flex-col justify-end p-5 pb-8 sm:p-10 landscape:items-end landscape:justify-center">
@@ -365,7 +365,7 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
                   </span>
                   <span className="block truncate text-[11px] text-white/60">{map.zones.map((z) => z.name).join(" › ")}</span>
                 </span>
-                <span className="text-xs font-semibold text-sky-200">Change</span>
+                <span className="text-xs font-semibold text-primary">Change</span>
               </button>
 
               <button
@@ -383,7 +383,7 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
               </div>
 
               {ghostAvailable && (
-                <button onClick={() => setScreen("settings")} className="flex items-center gap-2 text-xs text-sky-200">
+                <button onClick={() => setScreen("settings")} className="flex items-center gap-2 text-xs text-primary">
                   <Ghost className="h-4 w-4" /> {useGhost ? `Racing the ghost of this week's #1 (${(ghost.data?.score ?? 0).toLocaleString()})` : "Ghost race off"}
                 </button>
               )}
@@ -422,7 +422,7 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
                 <img src="/logos/SUI.svg" alt="" className="h-5 w-5 rounded-full" /> {flakes}
               </span>
               {ghostLive && (
-                <span className="flex items-center gap-1 rounded-full bg-sky-400/25 px-2 py-0.5 text-[11px] font-semibold text-sky-100 backdrop-blur">
+                <span className="flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-primary backdrop-blur">
                   <Ghost className="h-3.5 w-3.5" /> {ghostLive.dead ? "crashed" : ghostLive.score.toLocaleString()}
                 </span>
               )}
@@ -479,11 +479,11 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
             />
             <Result label="Zone" value={zoneName} />
           </div>
-          {ghostLive && <p className="mt-3 text-xs text-sky-200">{score > (ghostLive.score ?? 0) ? "You beat the ghost! 👻" : "The ghost wins this time 👻"}</p>}
-          <p className={`mt-2 min-h-4 text-xs ${rank?.ok === false ? "text-red-300" : "text-sky-200"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Verifying your run…" : ""}</p>
+          {ghostLive && <p className="mt-3 text-xs text-primary">{score > (ghostLive.score ?? 0) ? "You beat the ghost! 👻" : "The ghost wins this time 👻"}</p>}
+          <p className={`mt-2 min-h-4 text-xs ${rank?.ok === false ? "text-destructive-foreground" : "text-primary"}`}>{rank ? rank.text : wallet.active && score > 0 ? "Verifying your run…" : ""}</p>
           {isRecord && lastRun && wallet.active && (
-            <div className="mt-3 rounded-2xl border border-amber-300/40 bg-amber-300/10 p-3 text-left">
-              <p className="mb-1 text-sm font-semibold text-amber-200">👑 You're #1 this week</p>
+            <div className="mt-3 rounded-2xl border border-border bg-accent p-3 text-left">
+              <p className="mb-1 text-sm font-semibold text-amber-300">👑 You're #1 this week</p>
               <p className="mb-2 text-xs text-white/70">Store your record run on Walrus so anyone can replay it and race your ghost.</p>
               <WalrusWriter
                 label="record run"

@@ -89,7 +89,7 @@ function Sidebar({ tab, goTo }: { tab: Tab; goTo: (t: Tab) => void }) {
         <button onClick={() => goTo("settings")} className={item(tab === "settings")}>
           <Settings className="h-5 w-5" /> Settings
         </button>
-        <div className="mt-3 rounded-2xl bg-gradient-to-br from-sky-500/15 to-indigo-500/10 p-3 text-xs text-muted-foreground ring-1 ring-sky-300/10">
+        <div className="mt-3 rounded-2xl bg-gradient-to-br from-sky-500/15 to-indigo-500/10 p-3 text-xs text-muted-foreground">
           <p className="font-semibold text-foreground">Built for CLAY Hackathon III</p>
           <p className="mt-0.5">Self-custody · Sui mainnet</p>
         </div>
@@ -136,7 +136,7 @@ function HeaderIcon({ label, onClick, active, children }: { label: string; onCli
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`flex h-10 w-10 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5 ${active ? "bg-primary/15 text-primary" : "bg-card/80 text-muted-foreground hover:text-foreground"}`}
+      className={`flex h-10 w-10 items-center justify-center rounded-full [&_svg]:h-5 [&_svg]:w-5 ${active ? "bg-accent text-primary" : "bg-card/80 text-muted-foreground hover:text-foreground"}`}
     >
       {children}
     </button>
@@ -188,12 +188,12 @@ function App() {
           )}
           {unlocked && (
             <div className="flex items-center gap-1">
-              {network !== "mainnet" && <span className="mr-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-300 uppercase">{network}</span>}
+              {network !== "mainnet" && <span className="mr-1 rounded-full bg-accent px-2 py-0.5 text-[10px] text-amber-300 uppercase">{network}</span>}
               <button
                 onClick={() => goTo("yeti")}
                 aria-label="Ask Yeti"
                 title="Ask Yeti"
-                className={`flex h-10 w-10 items-center justify-center rounded-full ${tab === "yeti" ? "bg-primary/15" : "bg-card/80"}`}
+                className={`flex h-10 w-10 items-center justify-center rounded-full ${tab === "yeti" ? "bg-accent" : "bg-card/80"}`}
               >
                 <YetiMark size={30} badge="chat" />
               </button>

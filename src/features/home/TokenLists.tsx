@@ -51,7 +51,7 @@ function priceText(v: number | null) {
 
 function Change({ v }: { v: number | null }) {
   if (v == null) return <span className="text-muted-foreground">—</span>;
-  return <span className={v > 0 ? "text-success" : v < 0 ? "text-red-300" : "text-muted-foreground"}>{`${v >= 0 ? "+" : ""}${(v * 100).toFixed(2)}%`}</span>;
+  return <span className={v > 0 ? "text-success" : v < 0 ? "text-destructive-foreground" : "text-muted-foreground"}>{`${v >= 0 ? "+" : ""}${(v * 100).toFixed(2)}%`}</span>;
 }
 
 export function useTrending() {
@@ -284,7 +284,7 @@ export function TokenListBody({
         <SnowyEmpty
           title="Nothing on your watchlist yet"
           action={
-            <button onClick={() => onTab("trending")} className="w-full rounded-full bg-primary/15 py-2.5 text-sm font-semibold text-primary">
+            <button onClick={() => onTab("trending")} className="w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground">
               Browse trending tokens
             </button>
           }

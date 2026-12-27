@@ -66,7 +66,7 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
           <span className="block truncate font-semibold">{i?.symbol ?? shortType(c.coinType)}</span>
           {amt != null && px ? <span className="text-xs text-muted-foreground">{formatUsd(amt * px)}</span> : null}
         </span>
-        <span className={`font-bold tabular-nums ${sign === "-" ? "text-red-300" : "text-success"}`}>
+        <span className={`font-bold tabular-nums ${sign === "-" ? "text-destructive-foreground" : "text-success"}`}>
           {sign}
           {amt != null ? formatAmount(amt, 6) : abs.toString()}
         </span>
@@ -78,7 +78,7 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
     <div className="fixed inset-0 z-[130] flex items-end justify-center bg-black/60 backdrop-blur-[2px] sm:items-center" role="dialog" aria-label="Review transaction" onClick={() => onAnswer(false)}>
       <div className="suish-page w-full max-w-md rounded-t-3xl border border-white/10 bg-card p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-start gap-3">
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${blocked || strictBlock ? "bg-red-500/15 text-red-300" : flagged ? "bg-amber-400/15 text-amber-300" : "bg-primary/15 text-primary"}`}>
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${blocked || strictBlock ? "bg-accent text-destructive-foreground" : flagged ? "bg-accent text-amber-300" : "bg-accent text-primary"}`}>
             {blocked || strictBlock ? <ShieldAlert className="h-5 w-5" /> : flagged ? <AlertTriangle className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
           </span>
           <span className="min-w-0 flex-1">
@@ -133,10 +133,10 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
           </div>
         )}
 
-        {p.error && <p className={`mt-3 rounded-2xl p-3 text-sm ${p.unreachable ? "bg-amber-400/10 text-amber-200" : "bg-red-500/10 text-red-200"}`}>{p.error}</p>}
+        {p.error && <p className={`mt-3 rounded-2xl p-3 text-sm ${p.unreachable ? "bg-accent text-amber-300" : "bg-accent text-destructive-foreground"}`}>{p.error}</p>}
 
         {flagged && (
-          <div className="mt-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100">
+          <div className="mt-3 rounded-2xl border border-border bg-accent p-3 text-sm text-amber-300">
             <p className="font-semibold">{p.strict ? "Blocked: this doesn't match the request" : "Check this before signing"}</p>
             <ul className="mt-1 list-disc pl-5 text-xs">
               {p.unexpected.map((u) => (

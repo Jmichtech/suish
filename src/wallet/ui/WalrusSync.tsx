@@ -156,7 +156,7 @@ export function WalrusSync({ goTo }: { goTo?: (t: string) => void }) {
         )}
 
         {plan && (
-          <div className={`rounded-lg border p-3 text-xs ${plan.ok ? "border-success/40 bg-success/10" : "border-destructive/40 bg-destructive/10"}`}>
+          <div className={`rounded-lg border p-3 text-xs ${plan.ok ? "border-border bg-accent" : "border-border bg-accent"}`}>
             {plan.ok ? (
               <>
                 <p className="font-semibold text-success">Simulation OK — nothing was charged.</p>

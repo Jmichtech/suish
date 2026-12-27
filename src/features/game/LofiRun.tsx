@@ -98,13 +98,13 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
       {/* Your stats */}
       <section className="grid grid-cols-4 divide-x rounded-2xl border bg-card/60 py-3 text-center">
         <Fact label="Your best" value={stats.best.toLocaleString()} icon={<Trophy className="h-3.5 w-3.5 text-amber-300" />} />
-        <Fact label="This week" value={myRank ? `#${myRank}` : "—"} icon={<Crown className="h-3.5 w-3.5 text-amber-200" />} />
+        <Fact label="This week" value={myRank ? `#${myRank}` : "—"} icon={<Crown className="h-3.5 w-3.5 text-amber-300" />} />
         <Fact label="Runs" value={stats.games.toLocaleString()} icon={<Play className="h-3.5 w-3.5 text-emerald-300" />} />
         <Fact label="Flakes" value={flakeBalance(stats).toLocaleString()} icon={<Snowflake className="h-3.5 w-3.5 text-sky-300" />} />
       </section>
 
       {board.data?.prize && (
-        <p className="flex items-center gap-2 rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
+        <p className="flex items-center gap-2 rounded-2xl border border-border bg-accent px-4 py-3 text-sm text-amber-300">
           <Trophy className="h-4 w-4 shrink-0 text-amber-300" /> {board.data.prize}
         </p>
       )}
@@ -167,7 +167,7 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
               {top.map((r, i) => {
                 const me = r.address === wallet.active?.address;
                 return (
-                  <li key={r.address} className={`flex items-center gap-3 px-4 py-3 text-sm ${me ? "bg-primary/10" : ""}`}>
+                  <li key={r.address} className={`flex items-center gap-3 px-4 py-3 text-sm ${me ? "bg-accent" : ""}`}>
                     <span className={`w-6 text-center font-semibold ${i === 0 ? "text-amber-300" : i === 1 ? "text-slate-300" : i === 2 ? "text-orange-300" : "text-muted-foreground"}`}>
                       {i < 3 ? <Medal className="mx-auto h-4 w-4" /> : i + 1}
                     </span>
@@ -204,7 +204,7 @@ function Fact({ label, value, icon }: { label: string; value: string; icon: Reac
 function Feature({ icon, title, sub }: { icon: React.ReactNode; title: string; sub: string }) {
   return (
     <li className="flex items-start gap-2.5 rounded-2xl border bg-card/60 p-3">
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">{icon}</span>
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-accent text-primary">{icon}</span>
       <span className="min-w-0">
         <span className="block text-sm font-semibold">{title}</span>
         <span className="block text-[11px] text-muted-foreground">{sub}</span>

@@ -38,13 +38,13 @@ const every = (ms: number) => {
 };
 
 const STATUS_STYLE: Record<string, string> = {
-  Active: "bg-primary/15 text-primary",
-  Filled: "bg-success/15 text-success",
+  Active: "bg-primary text-primary-foreground",
+  Filled: "bg-accent text-success",
   Canceled: "bg-accent text-muted-foreground",
   Expired: "bg-accent text-muted-foreground",
-  Failed: "bg-destructive/30 text-destructive-foreground",
-  StopLossTriggered: "bg-amber-500/15 text-amber-300",
-  Done: "bg-success/15 text-success",
+  Failed: "bg-accent text-destructive-foreground",
+  StopLossTriggered: "bg-accent text-amber-300",
+  Done: "bg-accent text-success",
 };
 
 /** Open limit / recurring orders and their history (Jupiter's "Open orders · History"). */
@@ -168,7 +168,7 @@ export function OrdersPanel() {
           ))}
         </div>
       </div>
-      {err && <p className="mb-2 rounded-xl bg-destructive/30 p-2.5 text-sm text-destructive-foreground">{err}</p>}
+      {err && <p className="mb-2 rounded-xl bg-accent p-2.5 text-sm text-destructive-foreground">{err}</p>}
       {orders.isPending ? (
         <div className="space-y-2">
           <div className="h-24 animate-pulse rounded-2xl bg-card/60" />
@@ -177,7 +177,7 @@ export function OrdersPanel() {
         <p className="py-6 text-center text-sm text-muted-foreground">Couldn't load your orders.</p>
       ) : list.length === 0 ? (
         <div className="flex flex-col items-center gap-1.5 rounded-3xl border border-dashed border-white/10 px-6 py-8 text-center">
-          <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/25 to-primary/5 ring-1 ring-primary/20">
+          <span className="mb-1 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent">
             <Inbox className="h-7 w-7 text-primary" />
           </span>
           <p className="font-semibold">{tab === "open" ? "No open orders" : "No past orders"}</p>

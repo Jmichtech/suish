@@ -71,7 +71,7 @@ export function LiquidStaking({ holdings, apy }: { holdings: TokenHolding[]; apy
       <div className="grid grid-cols-4 gap-1.5">
         {steps.map((st, i) => (
           <div key={st.text} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-card/50 px-1 py-2.5 text-center">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-primary [&_svg]:h-4 [&_svg]:w-4">{st.icon}</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-accent text-primary [&_svg]:h-4 [&_svg]:w-4">{st.icon}</span>
             <span className="text-[10.5px] leading-tight text-muted-foreground">{st.text}</span>
             <span className="absolute top-1.5 left-2 text-[9px] font-bold text-muted-foreground/60">{i + 1}</span>
           </div>
@@ -115,7 +115,7 @@ export function LiquidStaking({ holdings, apy }: { holdings: TokenHolding[]; apy
                 </button>
               </div>
               {held && (
-                <div className="mt-3 flex items-center justify-between rounded-2xl bg-success/10 px-3 py-2 text-sm">
+                <div className="mt-3 flex items-center justify-between rounded-2xl bg-accent px-3 py-2 text-sm">
                   <span className="flex items-center gap-1.5 text-success">
                     <Sprout className="h-4 w-4" /> Earning
                   </span>
@@ -262,7 +262,7 @@ function LstActionSheet({ action, onClose, holdings }: { action: Action; onClose
         {quote.isError && <p className="text-sm text-destructive-foreground">Couldn't get a price. Try again.</p>}
         {error && <p className="text-sm text-destructive-foreground">{error}</p>}
         {status.kind === "error" && (
-          <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+          <div className="flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {status.msg}
           </div>
         )}

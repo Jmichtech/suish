@@ -101,12 +101,12 @@ export function LofiRunPreview({ onOpen }: { onOpen: () => void }) {
         {/* Stats, styled like the game's own home screen */}
         <button onClick={onOpen} className="flex w-full items-center gap-2 px-3 pt-2 pb-3 text-left text-white">
           <Chip icon={<Trophy className="h-3.5 w-3.5 text-amber-300" />} label="Best" value={best ? best.toLocaleString() : "—"} />
-          <Chip icon={<Crown className="h-3.5 w-3.5 text-amber-200" />} label="Rank" value={mine ? `#${mine.rank}` : "—"} />
+          <Chip icon={<Crown className="h-3.5 w-3.5 text-amber-300" />} label="Rank" value={mine ? `#${mine.rank}` : "—"} />
           <Chip icon={<Trophy className="h-3.5 w-3.5 text-sky-300" />} label="Top" value={top != null ? top.toLocaleString() : "—"} />
           <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
         {board.data?.prize && (
-          <p className="flex items-center gap-1.5 border-t border-white/5 bg-amber-300/10 px-3.5 py-2 text-xs text-amber-200">
+          <p className="flex items-center gap-1.5 border-t border-white/5 bg-accent px-3.5 py-2 text-xs text-amber-300">
             <Trophy className="h-3.5 w-3.5" /> {board.data.prize}
           </p>
         )}

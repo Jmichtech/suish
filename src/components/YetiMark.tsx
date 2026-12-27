@@ -54,7 +54,7 @@ export function YetiMark({ size = 48, badge, className = "" }: { size?: number; 
 
   return (
     <span className={`relative inline-flex shrink-0 ${className}`} style={{ width: size, height: size }}>
-      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white ring-2 ring-sky-200/60 shadow-[0_0_18px_-4px] shadow-sky-300/50">
+      <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white ring-2 shadow-[0_0_18px_-4px] shadow-sky-300/50">
         {face && !broken ? (
           <img src={face} alt="" draggable={false} className="h-full w-full scale-110 object-cover" onError={() => setBroken(true)} />
         ) : (

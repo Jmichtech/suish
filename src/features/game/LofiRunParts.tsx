@@ -138,13 +138,13 @@ export function Leaderboard({ me }: { me?: string }) {
           </span>
         )}
       </div>
-      {d.prize && <p className="rounded-xl border border-amber-300/30 bg-amber-300/10 p-3 text-xs text-amber-200">🏆 {d.prize}</p>}
+      {d.prize && <p className="rounded-xl border border-border bg-accent p-3 text-xs text-amber-300">🏆 {d.prize}</p>}
       {!d.top.length ? (
         <p className="rounded-xl border bg-card/60 p-4 text-center text-sm text-muted-foreground">No scores yet this week. Be the first!</p>
       ) : (
         <ol className="divide-y overflow-hidden rounded-xl border bg-card/60">
           {d.top.map((r, i) => (
-            <li key={r.address} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${me && r.address === me ? "bg-primary/10" : ""}`}>
+            <li key={r.address} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${me && r.address === me ? "bg-accent" : ""}`}>
               <span className={`w-6 text-center font-semibold ${i === 0 ? "text-amber-300" : i === 1 ? "text-slate-300" : i === 2 ? "text-orange-300" : "text-muted-foreground"}`}>
                 {i < 3 ? <Medal className="mx-auto h-4 w-4" /> : i + 1}
               </span>

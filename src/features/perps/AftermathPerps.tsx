@@ -169,10 +169,10 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
               <FlashPrice value={price} />
               {change != null && (
                 <>
-                  <p className={`mt-1.5 text-lg font-semibold tabular-nums ${change >= 0 ? "text-success" : "text-red-300"}`}>
+                  <p className={`mt-1.5 text-lg font-semibold tabular-nums ${change >= 0 ? "text-success" : "text-destructive-foreground"}`}>
                     {change >= 0 ? "+" : "−"}${fmtPrice(Math.abs(price - price / (1 + change)))}
                   </p>
-                  <span className={`mt-1 inline-block rounded-lg px-2.5 py-1 text-sm font-semibold tabular-nums ${change >= 0 ? "bg-success/15 text-success" : "bg-red-400/15 text-red-300"}`}>
+                  <span className={`mt-1 inline-block text-sm font-semibold tabular-nums ${change >= 0 ? "text-success" : "text-destructive-foreground"}`}>
                     {change >= 0 ? "+" : ""}
                     {(change * 100).toFixed(2)}% (24h)
                   </span>
@@ -188,7 +188,7 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
               ].map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="text-muted-foreground">{k}</dt>
-                  <dd className={`text-right font-semibold tabular-nums ${k === "Funding" ? (selected.estimatedFundingRate() >= 0 ? "text-success" : "text-red-300") : ""}`}>{v}</dd>
+                  <dd className={`text-right font-semibold tabular-nums ${k === "Funding" ? (selected.estimatedFundingRate() >= 0 ? "text-success" : "text-destructive-foreground") : ""}`}>{v}</dd>
                 </div>
               ))}
             </dl>
@@ -246,10 +246,10 @@ export function AftermathPerps({ screenRef, desk = false }: { screenRef?: { curr
       {selected && !desk && (
         <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 lg:bottom-0 lg:left-64 bg-gradient-to-t from-background via-background/95 to-transparent pt-3 pb-3">
           <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 px-4">
-            <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.42_0.09_150)] py-4 text-lg font-bold text-[oklch(0.86_0.17_150)] active:scale-[0.98]">
+            <button onClick={() => (account ? setOrder("long") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-4 text-lg font-bold text-background active:scale-[0.98]">
               <TrendingUp className="h-4 w-4" /> Long
             </button>
-            <button onClick={() => (account ? setOrder("short") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.36_0.08_20)] py-4 text-lg font-bold text-[oklch(0.75_0.17_20)] active:scale-[0.98]">
+            <button onClick={() => (account ? setOrder("short") : setFunding("deposit"))} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.62_0.2_25)] py-4 text-lg font-bold text-white active:scale-[0.98]">
               <TrendingDown className="h-4 w-4" /> Short
             </button>
           </div>
@@ -300,7 +300,7 @@ function MarketPicker({ markets, selectedId, onPick }: { markets: PerpetualsMark
       {cats.length > 2 && (
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1">
           {cats.map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${cat === c ? "bg-primary/15 text-primary" : "bg-accent/60 text-muted-foreground"}`}>
+            <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${cat === c ? "bg-primary text-primary-foreground" : "bg-accent/60 text-muted-foreground"}`}>
               {c}
             </button>
           ))}
@@ -340,7 +340,7 @@ function FlashPrice({ value }: { value: number }) {
     return () => clearTimeout(t);
   }, [value]);
   return (
-    <p className={`text-[2.1rem] leading-none font-bold tracking-tight tabular-nums transition-colors duration-300 ${dir === "up" ? "text-success" : dir === "down" ? "text-red-300" : ""}`}>${fmtPrice(value)}</p>
+    <p className={`text-[2.1rem] leading-none font-bold tracking-tight tabular-nums transition-colors duration-300 ${dir === "up" ? "text-success" : dir === "down" ? "text-destructive-foreground" : ""}`}>${fmtPrice(value)}</p>
   );
 }
 
@@ -495,13 +495,13 @@ export function LeveragePicker({ value, max, onChange }: { value: number; max: n
 export function StatusBox({ status }: { status: { kind: string; msg?: string } }) {
   if (status.kind === "error")
     return (
-      <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+      <div className="flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" /> {status.msg}
       </div>
     );
   if (status.kind === "done")
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-success/15 p-3 text-sm text-success">
+      <div className="flex items-center gap-2 rounded-xl bg-accent p-3 text-sm text-success">
         <CheckCircle2 className="h-4 w-4" /> {status.msg}
       </div>
     );
@@ -536,7 +536,7 @@ function PositionCard({ position, market, account, onDone }: { position: Perpetu
         <p className="flex items-center gap-2 font-semibold">
           {market && <MarketBadge market={market} size={26} />}
           {market ? marketBase(market) : "Market"}{" "}
-          <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${v.long ? "bg-success/20 text-success" : "bg-red-400/20 text-red-300"}`}>{v.long ? "Long" : "Short"}</span>
+          <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${v.long ? "bg-success text-background" : "bg-[oklch(0.62_0.2_25)] text-white"}`}>{v.long ? "Long" : "Short"}</span>
         </p>
         <p className={`text-right font-semibold ${v.pnlUsd >= 0 ? "text-success" : "text-destructive-foreground"}`}>
           {v.pnlUsd >= 0 ? "+" : ""}

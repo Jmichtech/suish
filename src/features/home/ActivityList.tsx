@@ -55,7 +55,7 @@ export function ActivityList({ limit }: { limit?: number } = {}) {
         return (
           <li key={a.digest}>
             <button onClick={() => openReceipt(a.digest, network)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left hover:bg-card/70">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] ${a.success ? "bg-card text-primary" : "bg-destructive/30 text-destructive-foreground"}`}>
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full [&_svg]:h-[18px] [&_svg]:w-[18px] ${a.success ? "bg-card text-primary" : "bg-accent text-destructive-foreground"}`}>
                 {a.success ? meta.icon : <XCircle />}
               </div>
               <div className="min-w-0 flex-1">

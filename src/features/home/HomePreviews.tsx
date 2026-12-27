@@ -103,7 +103,7 @@ function PredictionCard({ m, spot, spark, onOpen }: { m: ActiveMarket; spot: num
         <TokenIcon src={logoForSymbol(u)} symbol={u} size={36} />
         <div className="min-w-0">
           <p className="font-bold tabular-nums">{spot != null ? fmtPrice(spot) : target ? fmtPrice(target) : "…"}</p>
-          <p className={`text-xs ${diff == null ? "text-muted-foreground" : diff >= 0 ? "text-success" : "text-red-300"}`}>
+          <p className={`text-xs ${diff == null ? "text-muted-foreground" : diff >= 0 ? "text-success" : "text-destructive-foreground"}`}>
             {diff == null ? "Target loading…" : `${diff >= 0 ? "+" : ""}${(diff * 100).toFixed(2)}% ${diff >= 0 ? "above" : "below"} target`}
           </p>
         </div>
@@ -113,8 +113,8 @@ function PredictionCard({ m, spot, spark, onOpen }: { m: ActiveMarket; spot: num
         {target != null && <p className="-mt-1 text-right text-[10px] text-muted-foreground tabular-nums">Target {fmtPrice(target)}</p>}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2 text-sm font-semibold">
-        <span className="rounded-full bg-[oklch(0.42_0.09_150)] py-2.5 text-center font-bold text-[oklch(0.88_0.17_150)]">Up {board.data ? cents(board.data.up) : "…"}</span>
-        <span className="rounded-full bg-[oklch(0.36_0.08_20)] py-2.5 text-center font-bold text-[oklch(0.8_0.15_20)]">Down {board.data ? cents(board.data.down) : "…"}</span>
+        <span className="rounded-full bg-success py-2.5 text-center font-bold text-background">Up {board.data ? cents(board.data.up) : "…"}</span>
+        <span className="rounded-full bg-[oklch(0.62_0.2_25)] py-2.5 text-center font-bold text-white">Down {board.data ? cents(board.data.down) : "…"}</span>
       </div>
     </button>
   );
@@ -162,7 +162,7 @@ export function PredictionsPreview({ onOpen }: { onOpen: () => void }) {
                   <button
                     key={key}
                     onClick={() => setPick(key)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary/15 text-primary ring-1 ring-primary/50" : "bg-card/80 text-muted-foreground"}`}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${on ? "bg-primary text-primary-foreground" : "bg-card/80 text-muted-foreground"}`}
                   >
                     {mins < 60 ? `${mins} min` : `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`}
                   </button>
@@ -198,7 +198,7 @@ export function EarnPreview({ holdings, onOpen }: { holdings: TokenHolding[]; on
       <div className="rounded-3xl bg-card/80 p-4">
         <div className="flex items-start justify-between">
           <TokenIcon src={logoForSymbol("SUI")} symbol="SUI" coinType={SUI_TYPE} size={40} />
-          <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${earning ? "bg-success/15 text-success" : "bg-accent text-muted-foreground"}`}>
+          <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${earning ? "bg-accent text-success" : "bg-accent text-muted-foreground"}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${earning ? "bg-success" : "bg-muted-foreground"}`} />
             {earning ? `Earning on ${formatAmount(staked, 2)} SUI` : "Not earning"}
           </span>
@@ -229,7 +229,7 @@ function PerpCard({ m, onOpen }: { m: PerpetualsMarket; onOpen: () => void }) {
       </div>
       <p className="mt-3 truncate text-xs text-muted-foreground">{base}</p>
       <p className="font-bold tabular-nums">{fmtPrice(m.indexPrice)}</p>
-      <p className={`text-xs tabular-nums ${ch == null ? "text-muted-foreground" : ch >= 0 ? "text-success" : "text-red-300"}`}>{ch == null ? "—" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</p>
+      <p className={`text-xs tabular-nums ${ch == null ? "text-muted-foreground" : ch >= 0 ? "text-success" : "text-destructive-foreground"}`}>{ch == null ? "—" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</p>
     </button>
   );
 }

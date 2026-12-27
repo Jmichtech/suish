@@ -109,7 +109,7 @@ export function DeepBookMargin() {
       ) : (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {pools.data?.map((k) => (
-            <button key={k} onClick={() => setPoolKey(k)} className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold ${selected === k ? "bg-accent ring-1 ring-primary/60" : "bg-card/70"}`}>
+            <button key={k} onClick={() => setPoolKey(k)} className={`flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold ${selected === k ? "bg-accent" : "bg-card/70"}`}>
               <PairIcons base={poolBase(k)} size={20} />
               {poolBase(k)}/USDC
             </button>
@@ -214,7 +214,7 @@ function MarginCard({ p, owner, managers, lotSize, onDone }: { p: MarginPosition
       <div className="flex items-center justify-between">
         <p className="font-semibold">
           {poolBase(p.poolKey)}/USDC{" "}
-          {hasDebt && <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${longPos ? "bg-success/20 text-success" : "bg-red-400/20 text-red-300"}`}>{longPos ? "Long" : "Short"}</span>}
+          {hasDebt && <span className={`ml-1 rounded px-1.5 py-0.5 text-xs ${longPos ? "bg-success text-background" : "bg-[oklch(0.62_0.2_25)] text-white"}`}>{longPos ? "Long" : "Short"}</span>}
         </p>
         <p className="font-semibold">{formatUsd(p.equityQuote)}</p>
       </div>

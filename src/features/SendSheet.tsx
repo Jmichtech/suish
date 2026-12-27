@@ -141,13 +141,13 @@ export function SendSheet({
             <p className="mt-2 text-xs text-muted-foreground">Check the first and last characters match where you mean to send. Transfers can't be undone.</p>
           </div>
           {toSelf && (
-            <div className="flex gap-2 rounded-xl border border-amber-300/40 bg-amber-300/10 p-3 text-sm text-amber-200">
+            <div className="flex gap-2 rounded-xl border border-border bg-accent p-3 text-sm text-amber-300">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> This is your own address.
             </div>
           )}
           <p className="text-center text-xs text-muted-foreground">Network: {network} · Gas is paid in SUI from this account</p>
           {status.kind === "error" && (
-            <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+            <div className="flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               {status.msg}
             </div>
@@ -238,7 +238,7 @@ export function SendSheet({
         </label>
 
         {status.kind === "error" && (
-          <div className="flex items-start gap-2 rounded-xl bg-destructive/30 p-3 text-sm text-destructive-foreground">
+          <div className="flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             {status.msg}
           </div>

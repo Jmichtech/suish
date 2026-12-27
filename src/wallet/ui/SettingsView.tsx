@@ -51,7 +51,7 @@ function RevealSheet({ reveal, onClose }: { reveal: Reveal; onClose: () => void 
   const title = reveal?.what === "phrase" ? "Recovery phrase" : "Private key";
   return (
     <Sheet open={!!reveal} title={title} onClose={close}>
-      <div className="mb-4 flex items-start gap-2 rounded-xl bg-amber-500/15 p-3 text-xs text-amber-200">
+      <div className="mb-4 flex items-start gap-2 rounded-xl bg-accent p-3 text-xs text-amber-300">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
         Anyone with your {title.toLowerCase()} has full control of {reveal?.what === "phrase" ? "every account made from it" : "this account"}. Never share it or paste it into websites.
       </div>
@@ -202,7 +202,7 @@ function WalletRow({ account, active, value, failed, onOpen, onMenu }: { account
       aria-label={`Switch to ${account.name}`}
       onClick={onOpen}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onOpen()}
-      className={`flex cursor-pointer items-center gap-3 px-4 py-3.5 hover:bg-accent/30 ${active ? "bg-primary/[0.06]" : ""}`}
+      className={`flex cursor-pointer items-center gap-3 px-4 py-3.5 hover:bg-accent/30 ${active ? "bg-accent" : ""}`}
     >
       <span className="relative shrink-0">
         <AccountAvatar address={account.address} size={46} />
@@ -310,7 +310,7 @@ function WalletMenu({ account, onClose, onReveal }: { account: AccountInfo | nul
         </button>
       </div>
 
-      <div className="mt-3 overflow-hidden rounded-2xl bg-destructive/10 ring-1 ring-destructive/30">
+      <div className="mt-3 overflow-hidden rounded-2xl bg-accent">
         {!removing ? (
           <button className={`${item} text-destructive-foreground [&>svg]:!text-destructive-foreground`} onClick={() => setRemoving(true)}>
             <Trash2 /> Remove from this device
@@ -376,7 +376,7 @@ function AddWalletSheet({ open, onClose, onImport }: { open: boolean; onClose: (
             }
           }}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}</span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}</span>
           <span>
             <span className="block font-semibold">Create new wallet</span>
             <span className="block text-xs text-muted-foreground">Next address from your recovery phrase. No new backup needed.</span>
@@ -389,7 +389,7 @@ function AddWalletSheet({ open, onClose, onImport }: { open: boolean; onClose: (
             onImport();
           }}
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/15 text-primary">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-primary">
             <Download className="h-5 w-5" />
           </span>
           <span>
@@ -440,7 +440,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
               }}
               aria-label={sort === "value" ? "Sort by order added" : "Sort by value"}
               title={sort === "value" ? "Sorted by value" : "Sorted by order added"}
-              className={`flex h-11 w-11 items-center justify-center rounded-full ring-1 ring-white/10 hover:bg-accent ${sort === "value" ? "bg-primary/15 text-primary" : "bg-card"}`}
+              className={`flex h-11 w-11 items-center justify-center rounded-full ring-1 ring-white/10 hover:bg-accent ${sort === "value" ? "bg-accent text-primary" : "bg-card"}`}
             >
               <ListFilter className="h-5 w-5" />
             </button>
@@ -503,7 +503,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Danger zone</h2>
-        <div className="rounded-3xl bg-destructive/10 p-4 text-sm ring-1 ring-destructive/30">
+        <div className="rounded-3xl bg-accent p-4 text-sm">
           {!confirmReset ? (
             <button onClick={() => setConfirmReset(true)} className="flex w-full items-center gap-3 font-medium text-destructive-foreground">
               <Trash2 className="h-5 w-5" /> Reset wallet

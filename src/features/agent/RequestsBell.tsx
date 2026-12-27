@@ -62,7 +62,7 @@ export function AgentRequestsBell({ enabled, onOpen }: { enabled: boolean; onOpe
         {pending.length > 0 && <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{pending.length}</span>}
       </button>
       {toast && (
-        <div className="suish-page fixed right-4 bottom-24 z-[70] w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-primary/30 bg-card/95 p-3 shadow-2xl backdrop-blur lg:bottom-6">
+        <div className="suish-page fixed right-4 bottom-24 z-[70] w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-border bg-card/95 p-3 shadow-2xl backdrop-blur lg:bottom-6">
           <div className="flex items-start gap-2">
             <Bot className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div className="min-w-0 flex-1">

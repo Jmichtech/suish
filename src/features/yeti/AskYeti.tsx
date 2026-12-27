@@ -197,7 +197,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
                   <button
                     key={j}
                     onClick={() => runAction(a)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/10 px-3.5 py-2.5 text-sm font-medium text-primary hover:bg-primary/20"
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-primary px-3.5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-accent"
                   >
                     <span className="flex items-center gap-2">
                       {a.type === "swap" ? <ArrowLeftRight className="h-4 w-4" /> : a.type === "send" ? <ArrowUpRight className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
@@ -216,7 +216,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
             <Loader2 className="h-4 w-4 animate-spin" /> Yeti is thinking…
           </div>
         )}
-        {error && <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2 text-sm text-destructive">{error}</div>}
+        {error && <div className="rounded-xl border border-border bg-accent px-3.5 py-2 text-sm text-destructive">{error}</div>}
         <div ref={endRef} />
       </div>
 
@@ -266,7 +266,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
                     </span>
                   </span>
                 </button>
-                <button onClick={() => history.deleteChat(c.id)} className="rounded-full p-2 text-muted-foreground hover:bg-destructive/15 hover:text-destructive" aria-label={`Delete ${c.title}`}>
+                <button onClick={() => history.deleteChat(c.id)} className="rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-destructive" aria-label={`Delete ${c.title}`}>
                   <Trash2 className="h-4 w-4" />
                 </button>
               </li>

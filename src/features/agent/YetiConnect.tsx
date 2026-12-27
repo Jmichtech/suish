@@ -63,7 +63,7 @@ export function YetiConnect() {
           {reqs.isFetching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
         </div>
         {reqs.isError ? (
-          <p className="rounded-2xl bg-red-500/10 p-4 text-sm text-red-200">{(reqs.error as Error).message}</p>
+          <p className="rounded-2xl bg-accent p-4 text-sm text-destructive-foreground">{(reqs.error as Error).message}</p>
         ) : pending.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-white/10 px-6 py-8 text-center">
             <Bot className="mx-auto mb-2 h-7 w-7 text-primary" />
@@ -116,7 +116,7 @@ export function YetiConnect() {
         {keys.isPending ? (
           <div className="h-24 animate-pulse rounded-3xl bg-card/60" />
         ) : keys.isError ? (
-          <p className="rounded-2xl bg-red-500/10 p-4 text-sm text-red-200">{(keys.error as Error).message}</p>
+          <p className="rounded-2xl bg-accent p-4 text-sm text-destructive-foreground">{(keys.error as Error).message}</p>
         ) : !keys.data?.keys.length ? (
           <p className="rounded-2xl bg-card/50 p-4 text-sm text-muted-foreground">No agent keys yet.</p>
         ) : (
@@ -136,7 +136,7 @@ export function YetiConnect() {
           ["3", "Approve here", "Each request shows a simulated preview. You sign, or reject."],
         ].map(([n, t, s]) => (
           <div key={n} className="rounded-2xl bg-card/50 p-3">
-            <span className="grid h-6 w-6 place-items-center rounded-full bg-primary/20 text-xs font-bold text-primary">{n}</span>
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-accent text-xs font-bold text-primary">{n}</span>
             <p className="mt-2 text-sm font-semibold">{t}</p>
             <p className="text-xs text-muted-foreground">{s}</p>
           </div>
@@ -228,7 +228,7 @@ function RequestCard({ r, symbols, onDone }: { r: AgentRequest; symbols: Record<
 
   const i = r.intent;
   return (
-    <div className="rounded-3xl border border-primary/25 bg-card/70 p-4 shadow-lg shadow-primary/5">
+    <div className="rounded-3xl border border-border bg-card/70 p-4 shadow-lg shadow-primary/5">
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Bot className="h-4 w-4 text-primary" />
         <span className="font-semibold text-foreground">{r.agent.label}</span> asks
@@ -251,7 +251,7 @@ function RequestCard({ r, symbols, onDone }: { r: AgentRequest; symbols: Record<
         </div>
       </div>
       {i.reason && <p className="mt-3 rounded-2xl bg-white/[0.04] px-3 py-2 text-sm italic text-muted-foreground">“{i.reason}”</p>}
-      {state.kind === "error" && <p className="mt-3 rounded-2xl bg-red-500/10 px-3 py-2 text-sm text-red-200">{state.msg}</p>}
+      {state.kind === "error" && <p className="mt-3 rounded-2xl bg-accent px-3 py-2 text-sm text-destructive-foreground">{state.msg}</p>}
       <div className="mt-4 grid grid-cols-[1fr_2fr] gap-2">
         <button onClick={reject} disabled={state.kind === "working"} className="rounded-full bg-accent py-3 font-semibold disabled:opacity-50">
           Reject
@@ -281,13 +281,13 @@ function KeyCard({ k, onChange }: { k: AgentKey; onChange: () => void }) {
   return (
     <div className={`rounded-2xl bg-card/60 p-4 ${k.status !== "active" ? "opacity-60" : ""}`}>
       <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-accent text-primary">
           <KeyRound className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
             {k.label}
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${k.status === "active" ? "bg-success/15 text-success" : "bg-white/10 text-muted-foreground"}`}>{k.status}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${k.status === "active" ? "bg-accent text-success" : "bg-white/10 text-muted-foreground"}`}>{k.status}</span>
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {syms} · {formatUsd(k.policy.maxUsdPerRequest)}/request · {formatUsd(k.policy.maxUsdPerDay)}/day · slippage ≤ {(k.policy.maxSlippageBps / 100).toFixed(1)}%
@@ -299,7 +299,7 @@ function KeyCard({ k, onChange }: { k: AgentKey; onChange: () => void }) {
           </p>
         </div>
         {k.status === "active" && (
-          <button onClick={revoke} disabled={busy} className="flex items-center gap-1 rounded-full bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-300 disabled:opacity-50">
+          <button onClick={revoke} disabled={busy} className="flex items-center gap-1 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-destructive-foreground disabled:opacity-50">
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} Revoke
           </button>
         )}
@@ -368,7 +368,7 @@ function NewKeyForm({ onCreated }: { onCreated: (c: { credential: string; label:
               <button
                 key={t}
                 onClick={() => setTokens((xs) => (on ? xs.filter((x) => x !== t) : [...xs, t]))}
-                className={`flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm ${on ? "bg-primary/20 text-foreground ring-1 ring-primary/50" : "bg-white/5 text-muted-foreground"}`}
+                className={`flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm ${on ? "bg-primary text-foreground" : "bg-white/5 text-muted-foreground"}`}
               >
                 <TokenIcon src={i?.iconUrl ?? null} symbol={i?.symbol ?? "?"} coinType={t} size={22} />
                 {i?.symbol ?? t.split("::").pop()}
@@ -423,7 +423,7 @@ function NewKeyForm({ onCreated }: { onCreated: (c: { credential: string; label:
       <p className="flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> The agent can only read balances and file requests. You approve and sign every action. Revoke the key any time.
       </p>
-      {state.kind === "error" && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-200">{state.msg}</p>}
+      {state.kind === "error" && <p className="rounded-xl bg-accent px-3 py-2 text-sm text-destructive-foreground">{state.msg}</p>}
       <button onClick={create} disabled={state.kind === "working" || !tokens.length} className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 font-bold text-primary-foreground disabled:opacity-50">
         {state.kind === "working" && <Loader2 className="h-4 w-4 animate-spin" />} Create key
       </button>
@@ -435,7 +435,7 @@ function CreatedKey({ credential, label, onDone }: { credential: string; label: 
   const config = JSON.stringify({ mcpServers: { suish: { type: "http", url: MCP_URL, headers: { Authorization: `Bearer ${credential}` } } } }, null, 2);
   return (
     <div className="space-y-4">
-      <p className="rounded-2xl border border-amber-300/30 bg-amber-300/10 p-3 text-sm text-amber-100">Copy this key now. Suish only stores a fingerprint of it and can't show it again.</p>
+      <p className="rounded-2xl border border-border bg-accent p-3 text-sm text-amber-300">Copy this key now. Suish only stores a fingerprint of it and can't show it again.</p>
       <CopyBox label={`Key for “${label}”`} value={credential} mono />
       <CopyBox label="MCP server URL" value={MCP_URL} mono />
       <CopyBox label="MCP config (Claude Desktop, Cursor and others)" value={config} mono multiline />

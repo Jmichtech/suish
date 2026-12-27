@@ -117,7 +117,7 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
                   setPayType(p.type);
                   setAmount("");
                 }}
-                className={`flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm font-semibold ${p.type === pay.type ? "bg-primary/15 text-primary ring-1 ring-primary/50" : "bg-accent text-muted-foreground"}`}
+                className={`flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm font-semibold ${p.type === pay.type ? "bg-primary text-primary-foreground" : "bg-accent text-muted-foreground"}`}
               >
                 <TokenIcon src={null} symbol={p.symbol} coinType={p.type} size={22} />
                 {p.symbol}
@@ -152,7 +152,7 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
             ))}
           </div>
           {(error || status.kind === "error") && (
-            <p className="flex items-center justify-center gap-1.5 text-sm text-red-300">
+            <p className="flex items-center justify-center gap-1.5 text-sm text-destructive-foreground">
               <AlertCircle className="h-4 w-4" /> {error ?? status.msg}
             </p>
           )}
