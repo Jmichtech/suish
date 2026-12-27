@@ -219,6 +219,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           New round every few minutes
         </span>
       </div>
+      {list.length > 1 && <p className="-mt-1 px-1 text-xs text-muted-foreground">Rounds can share a target price. What differs is when each one settles: pick the end time you want.</p>}
       {markets.isPending && [0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-card/60" />)}
       {markets.isError && <Notice text="Couldn't load rounds. Try again in a moment." />}
       {!markets.isPending && !list.length && !markets.isError && <Notice text="No open rounds right now. New ones start every few minutes." />}
@@ -230,6 +231,9 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
             board={boards[i]?.data}
             now={now}
             featured={i === 0}
+            index={i}
+            total={Math.min(list.length, 5)}
+            gapMin={i ? Math.round((Number(m.expiryMs) - Number(list[0].expiryMs)) / 60_000) : 0}
             onPick={(sd) => {
               setSelectedId(m.id);
               setSide(sd);
@@ -375,18 +379,25 @@ function Shell({ children, goTo }: { children: React.ReactNode; goTo: (t: string
 }
 
 /** One round, Jupiter-style: question, target, odds bar and Up/Down buttons. */
-function RoundCard({ market, board, now, featured, onPick }: { market: { id: string; underlying?: string | null; expiryMs: bigint | number | string }; board?: { strikeUsd: number; up: number; down: number }; now: number; featured?: boolean; onPick: (s: Side) => void }) {
+function RoundCard({ market, board, now, featured, index, total, gapMin, onPick }: { market: { id: string; underlying?: string | null; expiryMs: bigint | number | string }; board?: { strikeUsd: number; up: number; down: number }; now: number; featured?: boolean; index: number; total: number; gapMin: number; onPick: (s: Side) => void }) {
   const left = Number(market.expiryMs) - now;
   const upPct = board ? Math.round((board.up / (board.up + board.down)) * 100) : 50;
   return (
     <section className={`rounded-3xl p-4 ${featured ? "bg-gradient-to-b from-card to-card/70" : "bg-card/70 ring-white/5"}`}>
+      <div className="mb-3 flex items-center gap-2 text-[11px] font-bold tracking-wide uppercase">
+        <span className="rounded-md bg-foreground px-2 py-0.5 text-background">
+          Round {index + 1}
+          {total > 1 ? ` of ${total}` : ""}
+        </span>
+        <span className="text-muted-foreground">{index === 0 ? "Closes first" : `Closes ${gapMin} min after round 1`}</span>
+      </div>
       <div className="flex items-start gap-3">
         <TokenIcon src={logoForSymbol(market.underlying)} symbol={market.underlying ?? "?"} size={40} />
         <div className="min-w-0 flex-1">
           <p className="font-bold leading-tight">
-            {market.underlying} above {board ? usdStrike(board.strikeUsd) : "…"}?
+            {market.underlying} above {board ? usdStrike(board.strikeUsd) : "…"} at {endsAt(Number(market.expiryMs))}?
           </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">Ends {endsAt(Number(market.expiryMs))}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">{market.underlying} price is checked at that time. Right call pays $1 a share.</p>
         </div>
         <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${left < 60_000 ? "bg-accent text-amber-300" : "bg-white/5 text-foreground"}`}>
           <Timer className="h-3.5 w-3.5" /> {clock(left)}
