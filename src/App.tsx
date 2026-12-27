@@ -3,7 +3,7 @@ import { AgentRequestsBell } from "./features/agent/RequestsBell";
 import { usesConnect } from "./features/agent/api";
 import { ReceiptHost } from "./features/receipt/Receipt";
 import { TxReviewHost } from "./features/review/TxReview";
-import { YetiMark, type YetiBadge } from "./components/YetiMark";
+import { YetiFeatureIcon, YetiMark, type YetiBadge } from "./components/YetiMark";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Home, Lock, Settings, Sprout } from "lucide-react";
 import { Logo } from "./components/Logo";
@@ -81,7 +81,7 @@ function Sidebar({ tab, goTo }: { tab: Tab; goTo: (t: Tab) => void }) {
       <nav className="space-y-1">
         {SIDE_EXTRA.map((t) => (
           <button key={t.id} onClick={() => goTo(t.id)} className={item(tab === t.id)}>
-            <YetiMark size={24} badge={t.badge} />
+            {t.badge === "chat" ? <YetiMark size={24} badge="chat" /> : <YetiFeatureIcon badge={t.badge} />}
             {t.label}
           </button>
         ))}
@@ -118,7 +118,13 @@ function MoreView({ goTo }: { goTo: (t: Tab) => void }) {
       <div className="overflow-hidden rounded-3xl bg-card/70">
         {MORE.map((m) => (
           <button key={m.id} onClick={() => goTo(m.id)} className="flex w-full items-center gap-4 px-4 py-4 text-left hover:bg-accent/40">
-            <YetiMark size={52} badge={m.badge} />
+            {m.badge === "chat" ? (
+              <YetiMark size={52} badge="chat" />
+            ) : (
+              <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-accent">
+                <YetiFeatureIcon badge={m.badge} className="h-6 w-6" />
+              </span>
+            )}
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">{m.title}</span>
               <span className="block text-sm text-muted-foreground">{m.text}</span>

@@ -13,6 +13,12 @@ const BADGES: Record<YetiBadge, { icon: ReactNode; ring: string }> = {
   connect: { icon: <Plug />, ring: "bg-amber-300 text-amber-950" },
 };
 
+/** The plain feature icon, without the yeti face (for nav menus). */
+export function YetiFeatureIcon({ badge, className = "h-5 w-5" }: { badge: YetiBadge; className?: string }) {
+  const Icon = { chat: MessageCircle, predict: Target, game: Gamepad2, connect: Plug }[badge];
+  return <Icon className={className} />;
+}
+
 const CACHE_KEY = "suish.yetiFace";
 
 /** Lofi the Yeti's face (the LOFI coin's own logo), loaded from its on-chain metadata and remembered on this device. */
