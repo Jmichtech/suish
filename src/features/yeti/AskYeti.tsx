@@ -1,8 +1,8 @@
 import { YetiMark } from "../../components/YetiMark";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeftRight, ArrowUpRight, History, Loader2, Lock, MessageCircle, SendHorizontal, Sparkles, SquarePen, Trash2, X } from "lucide-react";
-import { Sheet } from "../../components/Sheet";
+import { ArrowLeftRight, ArrowUpRight, History, Loader2, SendHorizontal, Sparkles, SquarePen, X } from "lucide-react";
+import { HistoryDrawer, HistorySidebar, type HistoryApi } from "./ChatHistory";
 import { useYetiHistory, type ChatMsg } from "./history";
 import { useWallet } from "../../wallet/WalletProvider";
 import { useNetwork } from "../../wallet/network";
@@ -40,10 +40,6 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
   const history = useYetiHistory(address);
   const { messages, setMessages } = history;
   const [showHistory, setShowHistory] = useState(false);
-  const [confirmClear, setConfirmClear] = useState(false);
-  useEffect(() => {
-    if (!showHistory) setConfirmClear(false);
-  }, [showHistory]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +119,22 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
     goTo(`home?${q.toString()}`);
   };
 
+  const historyApi: HistoryApi = {
+    chats: history.chats,
+    activeId: history.active?.id ?? null,
+    open: (id) => {
+      history.openChat(id);
+      setError(null);
+    },
+    remove: (id) => history.deleteChat(id),
+    clearAll: () => history.clearAll(),
+    newChat: () => {
+      history.newChat();
+      setError(null);
+    },
+  };
+  const closeHistory = useCallback(() => setShowHistory(false), []);
+
   const actionLabel = (a: YetiAction) =>
     a.type === "swap"
       ? `Swap ${a.amount ? `${formatAmount(Number(a.amount))} ` : ""}${a.from} → ${a.to}`
@@ -131,7 +143,9 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
         : `Open ${a.tab[0].toUpperCase()}${a.tab.slice(1)}`;
 
   return (
-    <div className={panel ? "flex h-full min-h-0 flex-col" : "flex min-h-[calc(100vh-11rem)] flex-col"}>
+    <div className={panel ? "flex h-full min-h-0 flex-col" : "lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-5"}>
+      {!panel && <HistorySidebar api={historyApi} />}
+      <div className={panel ? "contents" : "flex min-h-[calc(100vh-11rem)] flex-col lg:sticky lg:top-20 lg:h-[calc(100dvh-6.5rem)] lg:min-h-0"}>
       <div className={`flex items-center justify-between ${panel ? "mb-3 shrink-0" : "mb-4"}`}>
         <div className="flex items-center gap-3">
           <YetiMark size={panel ? 38 : 46} badge="chat" />
@@ -141,16 +155,13 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => setShowHistory(true)} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground" aria-label="Chat history" title="History">
+          <button onClick={() => setShowHistory(true)} className={`flex h-9 w-9 items-center justify-center rounded-full bg-card text-muted-foreground hover:text-foreground ${panel ? "" : "lg:hidden"}`} aria-label="Chat history" title="History">
             <History className="h-4 w-4" />
           </button>
           <button
-            onClick={() => {
-              history.newChat();
-              setError(null);
-            }}
+            onClick={historyApi.newChat}
             disabled={messages.length === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground disabled:opacity-40"
+            className={`flex h-9 w-9 items-center justify-center rounded-full bg-card text-muted-foreground hover:text-foreground disabled:opacity-40 ${panel ? "" : "lg:hidden"}`}
             aria-label="New chat"
             title="New chat"
           >
@@ -164,7 +175,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
         </div>
       </div>
 
-      <div className={panel ? "min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1" : "flex-1 space-y-3"}>
+      <div className={panel ? "min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1" : "flex-1 space-y-3 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1"}>
         {messages.length === 0 && (
           <div className="rounded-3xl bg-card/60 p-4">
             <p className="text-sm">
@@ -225,7 +236,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
           e.preventDefault();
           send(input);
         }}
-        className={`${panel ? "mt-3 shrink-0" : "sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] mt-4"} flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur`}
+        className={`${panel ? "mt-3 shrink-0" : "sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] mt-4 lg:static lg:shrink-0"} flex items-center gap-2 rounded-2xl border bg-background/90 p-1.5 backdrop-blur`}
       >
         <input
           value={input}
@@ -238,65 +249,10 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
           <SendHorizontal className="h-4 w-4" />
         </button>
       </form>
-      <p className={`mt-2 text-center text-[10px] text-muted-foreground ${panel ? "shrink-0" : ""}`}>Yeti can be wrong. Not financial advice. Never share your recovery phrase.</p>
+      <p className={`mt-2 shrink-0 text-center text-[10px] text-muted-foreground`}>Yeti can be wrong. Not financial advice. Never share your recovery phrase.</p>
 
-      <Sheet open={showHistory} title="Chat history" onClose={() => setShowHistory(false)}>
-        <p className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="h-3.5 w-3.5" /> Encrypted on this device, for this account only.
-        </p>
-        {history.chats.length === 0 ? (
-          <p className="rounded-2xl bg-background/40 p-5 text-center text-sm text-muted-foreground">No chats yet.</p>
-        ) : (
-          <ul className="-mx-2">
-            {history.chats.map((c) => (
-              <li key={c.id} className={`flex items-center gap-1 rounded-2xl pr-1 ${c.id === history.active?.id ? "bg-accent/50" : "hover:bg-accent/30"}`}>
-                <button
-                  onClick={() => {
-                    history.openChat(c.id);
-                    setError(null);
-                    setShowHistory(false);
-                  }}
-                  className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5 text-left"
-                >
-                  <MessageCircle className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{c.title}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {timeAgo(c.updatedAt)} · {c.messages.length} message{c.messages.length === 1 ? "" : "s"}
-                    </span>
-                  </span>
-                </button>
-                <button onClick={() => history.deleteChat(c.id)} className="rounded-full p-2 text-muted-foreground hover:bg-accent hover:text-destructive" aria-label={`Delete ${c.title}`}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {history.chats.length > 0 && (
-          <button
-            onClick={() => {
-              if (confirmClear) {
-                history.clearAll();
-                setConfirmClear(false);
-                setShowHistory(false);
-              } else setConfirmClear(true);
-            }}
-            className={`mt-4 w-full rounded-full py-2.5 text-sm font-medium ${confirmClear ? "bg-destructive text-destructive-foreground" : "bg-accent text-muted-foreground"}`}
-          >
-            {confirmClear ? "Tap again to delete all chats" : "Clear history"}
-          </button>
-        )}
-      </Sheet>
+      </div>
+      <HistoryDrawer api={historyApi} open={showHistory} onClose={closeHistory} />
     </div>
   );
-}
-
-function timeAgo(t: number) {
-  const s = Math.max(0, (Date.now() - t) / 1000);
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(t).toLocaleDateString();
 }
