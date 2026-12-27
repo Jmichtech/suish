@@ -10,6 +10,8 @@ import { Sheet } from "../components/Sheet";
 import { TokenIcon } from "../components/TokenIcon";
 import { formatAmount, shortAddress } from "../lib/format";
 import { SUI_TYPE, type TokenHolding } from "../hooks/usePortfolio";
+import { FEE_BPS, FEE_ON, FEE_VAULT, feeFor, feeLabel, type FeeLine } from "../lib/fees";
+import { GASLESS_MIN, addGaslessPayments, isGaslessType } from "../lib/gasless";
 
 function looksLikeName(input: string) {
   const v = input.trim().toLowerCase();
@@ -61,21 +63,35 @@ export function SendSheet({
   const token = holdings.find((h) => h.coinType === coinType) ?? holdings[0];
   const recipient = useRecipient(to);
 
+  const units = useMemo(() => {
+    if (!token || !amount) return 0n;
+    try {
+      return parseToUnits(amount, token.decimals);
+    } catch {
+      return 0n;
+    }
+  }, [amount, token]);
+  const gasless = !!token && isGaslessType(token.coinType, network) && units >= GASLESS_MIN;
+  // Suish fee (off until configured). Gasless sends can't carry a payment under 0.01, so smaller fees are skipped.
+  const fee = token ? feeFor(units, gasless ? GASLESS_MIN : 0n) : 0n;
+  const feeAmt = token && fee > 0n ? Number(fee) / 10 ** token.decimals : 0;
+
   const amountError = useMemo(() => {
     if (!amount || !token) return null;
     const n = Number(amount);
     if (!Number.isFinite(n) || n <= 0) return "Enter a valid amount";
-    if (n > token.amount) return "Not enough balance";
+    if (n + feeAmt > token.amount) return feeAmt ? "Not enough balance for the amount plus the Suish fee" : "Not enough balance";
     // Keep a little SUI back for gas.
     if (token.coinType === SUI_TYPE && n > token.amount - 0.01) return "Leave ~0.01 SUI for gas";
     return null;
-  }, [amount, token]);
+  }, [amount, token, feeAmt]);
 
   const canSend = !!token && !!recipient.data?.address && !!amount && !amountError && status.kind !== "pending";
 
   function setMax() {
     if (!token) return;
-    const max = token.coinType === SUI_TYPE ? Math.max(0, token.amount - 0.02) : token.amount;
+    const base = token.coinType === SUI_TYPE ? Math.max(0, token.amount - 0.02) : token.amount;
+    const max = FEE_ON ? (base * 10_000) / (10_000 + FEE_BPS) : base;
     setAmount(String(Number(max.toFixed(Math.min(token.decimals, 9)))));
   }
 
@@ -84,9 +100,20 @@ export function SendSheet({
     setStatus({ kind: "pending" });
     try {
       const tx = new Transaction();
-      const balance = parseToUnits(amount, token.decimals);
-      tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
-      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [token.coinType] }, note: { title: `Sent ${token.symbol}`, via: "Direct transfer" } });
+      const balance = units;
+      const feeLine: FeeLine | undefined = fee > 0n && FEE_VAULT ? { coinType: token.coinType, amount: fee, to: FEE_VAULT, label: `Suish fee (${feeLabel()})` } : undefined;
+      if (gasless) {
+        // Gasless stablecoin send: only balance::send_funds calls, so no SUI is needed for gas.
+        addGaslessPayments(tx, token.coinType, [{ to: recipient.data.address, amount: balance }, ...(feeLine ? [{ to: feeLine.to, amount: feeLine.amount }] : [])]);
+      } else {
+        tx.transferObjects([coinWithBalance({ type: token.coinType, balance })], recipient.data.address);
+        if (feeLine) tx.transferObjects([coinWithBalance({ type: token.coinType, balance: feeLine.amount })], feeLine.to);
+      }
+      const { digest } = await wallet.signAndExecute(tx, {
+        expect: { out: [token.coinType] },
+        fee: feeLine,
+        note: { title: `Sent ${token.symbol}`, via: gasless ? "Gasless transfer" : "Direct transfer" },
+      });
       setReviewing(false);
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
@@ -145,7 +172,15 @@ export function SendSheet({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> This is your own address.
             </div>
           )}
-          <p className="text-center text-xs text-muted-foreground">Network: {network} · Gas is paid in SUI from this account</p>
+          {fee > 0n && (
+            <div className="flex items-center justify-between rounded-xl border bg-background/50 px-4 py-3 text-sm">
+              <span className="text-muted-foreground">Suish fee ({feeLabel()})</span>
+              <span className="font-semibold tabular-nums">
+                {formatAmount(feeAmt, 6)} {token.symbol}
+              </span>
+            </div>
+          )}
+          <p className="text-center text-xs text-muted-foreground">{gasless ? `Network: ${network} · Free transfer, no SUI needed for gas` : `Network: ${network} · Gas is paid in SUI from this account`}</p>
           {status.kind === "error" && (
             <div className="flex items-start gap-2 rounded-xl bg-accent p-3 text-sm text-destructive-foreground">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -235,6 +270,7 @@ export function SendSheet({
             </p>
           )}
           {amountError && <p className="mt-1.5 text-xs text-destructive-foreground">{amountError}</p>}
+          {!amountError && gasless && <p className="mt-1.5 text-xs font-medium text-success">Free to send · no SUI needed for gas</p>}
         </label>
 
         {status.kind === "error" && (

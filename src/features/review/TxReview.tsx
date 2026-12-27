@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Fuel, Package, ShieldAlert, ShieldCheck, X } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, BadgePercent, Fuel, Package, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { TokenIcon } from "../../components/TokenIcon";
 import { useTokenInfos } from "../../hooks/useTokenInfo";
 import { getPrices } from "../../lib/prices";
@@ -37,7 +37,7 @@ export function TxReviewHost() {
 function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) => void }) {
   const [ack, setAck] = useState(false);
   const types = p.changes.map((c) => c.coinType);
-  const infos = useTokenInfos(types);
+  const infos = useTokenInfos(p.fee ? [...types, p.fee.coinType] : types);
   const prices = useQuery({ queryKey: ["review-prices", ...types], queryFn: () => getPrices(types), staleTime: 30_000, enabled: types.length > 0 });
 
   useEffect(() => {
@@ -47,6 +47,7 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
   }, [onAnswer]);
 
   const info = (t: string) => infos.map[t] ?? infos.map[safeNorm(t)];
+  const meta = info;
   const outs = p.changes.filter((c) => c.amount < 0n);
   const ins = p.changes.filter((c) => c.amount > 0n);
   const flagged = p.unexpected.length > 0;
@@ -124,11 +125,25 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
               </section>
             )}
             {!outs.length && !ins.length && !p.objectsOut.length && <p className="rounded-2xl bg-white/[0.04] p-3 text-sm text-muted-foreground">No coins move except the network fee.</p>}
-            <p className="flex items-center justify-between rounded-2xl bg-white/[0.04] px-3 py-2.5 text-sm">
+            {p.fee && p.fee.amount > 0n && (
+              <p className="flex items-center justify-between rounded-2xl bg-background px-3 py-2.5 text-sm">
+                <span className="flex items-center gap-1.5 text-muted-foreground">
+                  <BadgePercent className="h-4 w-4" /> {p.fee.label}
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {formatAmount(toDecimal(p.fee.amount, meta(p.fee.coinType)?.decimals ?? 6), 6)} {meta(p.fee.coinType)?.symbol ?? shortType(p.fee.coinType)}
+                </span>
+              </p>
+            )}
+            <p className="flex items-center justify-between rounded-2xl bg-background px-3 py-2.5 text-sm">
               <span className="flex items-center gap-1.5 text-muted-foreground">
                 <Fuel className="h-4 w-4" /> Network fee
               </span>
-              <span className="font-semibold tabular-nums">{p.feeSui < 0.000001 ? "< 0.000001" : formatAmount(p.feeSui, 6)} SUI</span>
+              {p.ok && p.feeSui === 0 ? (
+                <span className="font-semibold text-success">Free · no SUI needed</span>
+              ) : (
+                <span className="font-semibold tabular-nums">{p.feeSui < 0.000001 ? "< 0.000001" : formatAmount(p.feeSui, 6)} SUI</span>
+              )}
             </p>
           </div>
         )}

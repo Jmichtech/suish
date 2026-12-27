@@ -8,6 +8,7 @@
 import type { Transaction } from "@mysten/sui/transactions";
 import { normalizeStructTag, normalizeSuiAddress } from "@mysten/sui/utils";
 import type { TxNote } from "../lib/txNotes";
+import type { FeeLine } from "../lib/fees";
 
 export const SUI_COIN = "0x0000000000000000000000000000000000000000000000000000000000000002::sui::SUI";
 
@@ -37,6 +38,8 @@ export interface TxPreview {
   unexpected: string[];
   strict: boolean;
   note?: TxNote;
+  /** Suish fee the screen added, shown as its own line. */
+  fee?: FeeLine;
 }
 
 const norm = (t: string) => {
@@ -51,9 +54,9 @@ const isCoinObject = (type: string) => /^0x0*2::coin::Coin</.test(type);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = { core: { simulateTransaction: (o: any) => Promise<any> } };
 
-export async function simulateForReview(client: Client, tx: Transaction, address: string, expect?: TxExpect, note?: TxNote): Promise<TxPreview> {
+export async function simulateForReview(client: Client, tx: Transaction, address: string, expect?: TxExpect, note?: TxNote, fee?: FeeLine): Promise<TxPreview> {
   const me = normalizeSuiAddress(address);
-  const base: TxPreview = { ok: false, changes: [], feeSui: 0, objectsOut: [], unexpected: [], strict: !!expect?.strict, note };
+  const base: TxPreview = { ok: false, changes: [], feeSui: 0, objectsOut: [], unexpected: [], strict: !!expect?.strict, note, fee };
   let sim;
   try {
     sim = await client.core.simulateTransaction({ transaction: tx, include: { effects: true, balanceChanges: true, objectTypes: true } });
@@ -62,19 +65,21 @@ export async function simulateForReview(client: Client, tx: Transaction, address
   }
   const t = sim.$kind === "Transaction" ? sim.Transaction : sim.FailedTransaction;
   const gas = t?.effects?.gasUsed;
-  const fee = gas ? (Number(gas.computationCost) + Number(gas.storageCost) - Number(gas.storageRebate)) / 1e9 : 0;
+  const gasFee = gas ? (Number(gas.computationCost) + Number(gas.storageCost) - Number(gas.storageRebate)) / 1e9 : 0;
   if (sim.$kind !== "Transaction" || !t.status?.success) {
-    return { ...base, feeSui: Math.max(0, fee), error: friendlyAbort(t?.status?.error?.message ?? "The transaction would fail") };
+    return { ...base, feeSui: Math.max(0, gasFee), error: friendlyAbort(t?.status?.error?.message ?? "The transaction would fail") };
   }
 
   // Net change per coin for this wallet; add the fee back to SUI so the fee is shown on its own line.
   const byType = new Map<string, bigint>();
+  let feeReceived = 0n;
   for (const c of (t.balanceChanges ?? []) as { coinType: string; address: string; amount: string }[]) {
+    if (fee && normalizeSuiAddress(c.address) === normalizeSuiAddress(fee.to) && norm(c.coinType) === norm(fee.coinType)) feeReceived += BigInt(c.amount);
     if (normalizeSuiAddress(c.address) !== me) continue;
     const k = norm(c.coinType);
     byType.set(k, (byType.get(k) ?? 0n) + BigInt(c.amount));
   }
-  const feeRaw = BigInt(Math.round(fee * 1e9));
+  const feeRaw = BigInt(Math.round(gasFee * 1e9));
   if (byType.has(SUI_COIN)) byType.set(SUI_COIN, byType.get(SUI_COIN)! + feeRaw);
   const changes = [...byType.entries()].filter(([, a]) => a !== 0n).map(([coinType, amount]) => ({ coinType, amount }));
 
@@ -89,9 +94,10 @@ export async function simulateForReview(client: Client, tx: Transaction, address
     const allowed = new Set([SUI_COIN, ...expect.out.map(norm)]);
     for (const c of changes) if (c.amount < 0n && !allowed.has(c.coinType)) unexpected.push(`${shortType(c.coinType)} would leave your wallet`);
   }
+  if (fee && fee.amount > 0n && feeReceived < fee.amount) unexpected.push("The Suish fee shown doesn't match what the transaction pays");
   if (objectsOut.length && !expect?.objects) unexpected.push(`${objectsOut.length} item${objectsOut.length > 1 ? "s" : ""} would be handed to another address`);
 
-  return { ok: true, changes, feeSui: Math.max(0, fee), objectsOut, unexpected, strict: !!expect?.strict, note };
+  return { ok: true, changes, feeSui: Math.max(0, gasFee), objectsOut, unexpected, strict: !!expect?.strict, note, fee };
 }
 
 export const shortType = (t: string) => t.split("::").pop() ?? t;
