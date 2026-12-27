@@ -112,7 +112,7 @@ function ReceiptScreen({ digest, network: forced, onClose }: { digest: string; n
           <>
             <Hero r={r} sym={sym} amt={amt} />
 
-            <dl className="mt-5 overflow-hidden rounded-3xl bg-card/70 ring-1 ring-white/10">
+            <dl className="mt-5 overflow-hidden rounded-3xl bg-card/70 ring-1 ring-white/5">
               <Row label="Date">{r.timestampMs ? fullDate(r.timestampMs) : <span className="text-amber-300">Finalizing…</span>}</Row>
               <Row label="Type">{r.note?.title ?? TITLE[r.kind]}</Row>
 
@@ -196,7 +196,7 @@ function ReceiptScreen({ digest, network: forced, onClose }: { digest: string; n
               </Row>
             </dl>
 
-            <details className="mt-3 rounded-3xl bg-card/40 px-4 py-3 text-sm border border-white/10">
+            <details className="mt-3 rounded-3xl bg-card/40 px-4 py-3 text-sm">
               <summary className="cursor-pointer font-medium text-muted-foreground">Fee breakdown & contracts</summary>
               <div className="mt-2 space-y-1.5 text-xs">
                 <Line k="Computation" v={`${formatAmount(toDecimal(r.fee.computation, 9), 6)} SUI`} />
@@ -288,7 +288,7 @@ function SwapRate({ r, sym, amt }: { r: Receipt } & Fmt) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-white/10 px-4 py-3.5 text-sm last:border-0">
+    <div className="flex items-start justify-between gap-4 border-b border-white/5 px-4 py-3.5 text-sm last:border-0">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right font-medium">{children}</dd>
     </div>

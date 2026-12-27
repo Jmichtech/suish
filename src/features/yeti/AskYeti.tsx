@@ -141,7 +141,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <button onClick={() => setShowHistory(true)} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground border border-white/10" aria-label="Chat history" title="History">
+          <button onClick={() => setShowHistory(true)} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground" aria-label="Chat history" title="History">
             <History className="h-4 w-4" />
           </button>
           <button
@@ -150,14 +150,14 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
               setError(null);
             }}
             disabled={messages.length === 0}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground disabled:opacity-40 border border-white/10"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground disabled:opacity-40"
             aria-label="New chat"
             title="New chat"
           >
             <SquarePen className="h-4 w-4" />
           </button>
           {onClose && (
-            <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground border border-white/10" aria-label="Close Yeti" title="Close">
+            <button onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 text-muted-foreground hover:text-foreground" aria-label="Close Yeti" title="Close">
               <X className="h-4 w-4" />
             </button>
           )}
@@ -166,7 +166,7 @@ export function AskYeti({ goTo, variant = "page", extraContext, onClose }: { goT
 
       <div className={panel ? "min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-1" : "flex-1 space-y-3"}>
         {messages.length === 0 && (
-          <div className="rounded-3xl bg-card/60 p-4 border border-white/10">
+          <div className="rounded-3xl bg-card/60 p-4">
             <p className="text-sm">
               Hey, I'm Yeti ❄️ Ask me about your balances, prices on DeepBook, staking or trading — or tell me what to do and I'll set it up for you to review.
             </p>

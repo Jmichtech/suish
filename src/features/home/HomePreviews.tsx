@@ -89,7 +89,7 @@ function PredictionCard({ m, spot, spark, onOpen }: { m: ActiveMarket; spot: num
   const diff = spot != null && target ? (spot - target) / target : null;
   const u = m.underlying ?? "BTC";
   return (
-    <button onClick={onOpen} className="w-full rounded-3xl bg-card/80 p-4 text-left hover:bg-card border border-white/10">
+    <button onClick={onOpen} className="w-full rounded-3xl bg-card/80 p-4 text-left hover:bg-card">
       <div className="flex items-center justify-between text-sm">
         <span className="font-semibold">
           {u} Up or Down <span className="font-normal text-muted-foreground">· ends {new Date(Number(m.expiryMs)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
@@ -147,7 +147,7 @@ export function PredictionsPreview({ onOpen }: { onOpen: () => void }) {
       {markets.isPending ? (
         <div className="h-56 animate-pulse rounded-3xl bg-card/60" />
       ) : !m ? (
-        <button onClick={onOpen} className="w-full rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground border border-white/10">
+        <button onClick={onOpen} className="w-full rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground">
           No rounds open right now. The next BTC round starts soon.
         </button>
       ) : (
@@ -195,7 +195,7 @@ export function EarnPreview({ holdings, onOpen }: { holdings: TokenHolding[]; on
   return (
     <section>
       <SectionHead title="Earn" onOpen={onOpen} />
-      <div className="rounded-3xl bg-card/80 p-4 border border-white/10">
+      <div className="rounded-3xl bg-card/80 p-4">
         <div className="flex items-start justify-between">
           <TokenIcon src={logoForSymbol("SUI")} symbol="SUI" coinType={SUI_TYPE} size={40} />
           <span className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${earning ? "bg-success/15 text-success" : "bg-accent text-muted-foreground"}`}>
@@ -222,7 +222,7 @@ function PerpCard({ m, onOpen }: { m: PerpetualsMarket; onOpen: () => void }) {
   const day = useQuery({ queryKey: ["af-24h", m.marketId], staleTime: 5 * 60_000, queryFn: () => fetch24h(m.marketId, m.indexPrice) });
   const ch = day.data?.change ?? null;
   return (
-    <button onClick={onOpen} className="w-[8.5rem] shrink-0 snap-start rounded-3xl bg-card/80 p-3.5 text-left hover:bg-card border border-white/10">
+    <button onClick={onOpen} className="w-[8.5rem] shrink-0 snap-start rounded-3xl bg-card/80 p-3.5 text-left hover:bg-card">
       <div className="flex items-start justify-between">
         <TokenIcon src={marketImage(m)} fallbackSrc={logoForSymbol(base)} symbol={base} size={36} />
         <span className="rounded-md bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">{Math.floor(m.maxLeverage())}x</span>
@@ -254,7 +254,7 @@ export function PerpsPreview({ onOpen }: { onOpen: (marketId?: string) => void }
           ))}
         </div>
       ) : !list.length ? (
-        <p className="rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground border border-white/10">Perps markets are unavailable right now.</p>
+        <p className="rounded-3xl bg-card/60 p-5 text-center text-sm text-muted-foreground">Perps markets are unavailable right now.</p>
       ) : (
         <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {list.map((m) => (

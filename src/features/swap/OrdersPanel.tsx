@@ -89,7 +89,7 @@ export function OrdersPanel() {
   }
 
   const limitRow = (o: LimitOrderObject, open: boolean) => (
-    <li key={o.objectId} className="rounded-2xl bg-card/70 p-3.5 border border-white/10">
+    <li key={o.objectId} className="rounded-2xl bg-card/70 p-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <Target className="h-4 w-4 text-primary" /> Limit
@@ -121,7 +121,7 @@ export function OrdersPanel() {
     const v = o.overview;
     const done = v.totalTrades - v.tradesRemaining;
     return (
-      <li key={o.objectId} className="rounded-2xl bg-card/70 p-3.5 border border-white/10">
+      <li key={o.objectId} className="rounded-2xl bg-card/70 p-3.5">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <CalendarClock className="h-4 w-4 text-primary" /> Recurring
@@ -156,7 +156,7 @@ export function OrdersPanel() {
     <section className="mt-6">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-lg font-bold">Your orders</h3>
-        <div className="flex rounded-full bg-card/70 p-1 ring-1 ring-white/10">
+        <div className="flex rounded-full bg-card/70 p-1 ring-1 ring-white/5">
           {(["open", "history"] as const).map((t) => (
             <button
               key={t}

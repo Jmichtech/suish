@@ -44,7 +44,7 @@ export function YetiConnect() {
   const history = reqs.data?.requests.filter((r) => r.status !== "pending").slice(0, 12) ?? [];
   const symbols = reqs.data?.symbols ?? {};
 
-  if (network !== "mainnet") return <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground border border-white/10">Yeti Connect runs on Sui mainnet. Switch networks in Settings.</p>;
+  if (network !== "mainnet") return <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Yeti Connect runs on Sui mainnet. Switch networks in Settings.</p>;
 
   return (
     <div className="space-y-6">
@@ -78,7 +78,7 @@ export function YetiConnect() {
           </div>
         )}
         {history.length > 0 && (
-          <details className="rounded-2xl bg-card/50 px-4 py-3 text-sm border border-white/10">
+          <details className="rounded-2xl bg-card/50 px-4 py-3 text-sm">
             <summary className="cursor-pointer font-semibold">History</summary>
             <ul className="mt-2 divide-y divide-white/5">
               {history.map((r) => (
@@ -118,7 +118,7 @@ export function YetiConnect() {
         ) : keys.isError ? (
           <p className="rounded-2xl bg-red-500/10 p-4 text-sm text-red-200">{(keys.error as Error).message}</p>
         ) : !keys.data?.keys.length ? (
-          <p className="rounded-2xl bg-card/50 p-4 text-sm text-muted-foreground border border-white/10">No agent keys yet.</p>
+          <p className="rounded-2xl bg-card/50 p-4 text-sm text-muted-foreground">No agent keys yet.</p>
         ) : (
           <div className="space-y-2">
             {keys.data.keys.map((k) => (
@@ -135,7 +135,7 @@ export function YetiConnect() {
           ["2", "Connect your agent", "Any MCP client (Claude, Cursor, your own bot) uses the key."],
           ["3", "Approve here", "Each request shows a simulated preview. You sign, or reject."],
         ].map(([n, t, s]) => (
-          <div key={n} className="rounded-2xl bg-card/50 p-3 border border-white/10">
+          <div key={n} className="rounded-2xl bg-card/50 p-3">
             <span className="grid h-6 w-6 place-items-center rounded-full bg-primary/20 text-xs font-bold text-primary">{n}</span>
             <p className="mt-2 text-sm font-semibold">{t}</p>
             <p className="text-xs text-muted-foreground">{s}</p>
@@ -279,7 +279,7 @@ function KeyCard({ k, onChange }: { k: AgentKey; onChange: () => void }) {
     }
   }
   return (
-    <div className={`rounded-2xl border border-white/10 bg-card/60 p-4 ${k.status !== "active" ? "opacity-60" : ""}`}>
+    <div className={`rounded-2xl bg-card/60 p-4 ${k.status !== "active" ? "opacity-60" : ""}`}>
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/15 text-primary">
           <KeyRound className="h-4 w-4" />

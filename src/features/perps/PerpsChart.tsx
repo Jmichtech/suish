@@ -144,7 +144,7 @@ export function PerpsChart({ marketId, decimals, onLivePrice }: { marketId: stri
 
   return (
     <div id="perps-chart">
-      <div className="mb-2 flex items-center gap-1 border-b border-white/10 pb-2">
+      <div className="mb-2 flex items-center gap-1 border-b border-white/5 pb-2">
         <span className="mr-1 text-sm font-semibold">Time</span>
         {(Object.keys(RANGES) as Range[]).map((r) => (
           <button key={r} onClick={() => setRange(r)} className={`rounded-lg px-2.5 py-1 text-sm font-semibold transition ${range === r ? "bg-white/10 text-foreground" : "text-muted-foreground hover:text-foreground"}`}>

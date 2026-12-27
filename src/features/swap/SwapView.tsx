@@ -321,7 +321,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     return (
       <>
         <TradeTabs active="swap" goTo={goTo} />
-        <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground border border-white/10">Swaps run on Sui mainnet. Switch to mainnet in Settings to swap.</div>
+        <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Swaps run on Sui mainnet. Switch to mainnet in Settings to swap.</div>
       </>
     );
   }
@@ -336,7 +336,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
         <div className="relative rounded-[2rem] bg-gradient-to-b from-card/95 to-card/70 p-2 shadow-[0_30px_80px_-30px] shadow-primary/30 ring-1 ring-white/10">
           {/* Mode + slippage */}
           <div className="flex items-center justify-between gap-2 p-1.5 pb-2.5">
-            <div className="relative grid grid-cols-3 rounded-full bg-background/60 p-1 ring-1 ring-white/10">
+            <div className="relative grid grid-cols-3 rounded-full bg-background/60 p-1 ring-1 ring-white/5">
               <span
                 className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-gradient-to-b from-white/15 to-white/5 shadow-sm ring-1 ring-white/10 transition-transform duration-300 ease-out"
                 style={{ transform: `translateX(${["market", "limit", "recurring"].indexOf(mode) * 100}%)` }}
@@ -355,13 +355,13 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
                 </button>
               ))}
             </div>
-            <button onClick={() => setShowSettings(true)} className="flex items-center gap-1.5 rounded-full bg-background/60 px-3 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-white/10 hover:text-foreground" aria-label="Slippage settings">
+            <button onClick={() => setShowSettings(true)} className="flex items-center gap-1.5 rounded-full bg-background/60 px-3 py-2 text-xs font-semibold text-muted-foreground ring-1 ring-white/5 hover:text-foreground" aria-label="Slippage settings">
               <Settings2 className="h-3.5 w-3.5" /> {(slippage * 100).toFixed(1)}%
             </button>
           </div>
 
           {/* Sell */}
-          <div className={`rounded-[1.6rem] bg-background/55 p-4 ring-1 transition ${field === "amount" && pad ? "ring-primary/50" : "ring-white/10"}`}>
+          <div className={`rounded-[1.6rem] bg-background/55 p-4 ring-1 transition ${field === "amount" && pad ? "ring-primary/50" : "ring-white/5"}`}>
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="font-semibold tracking-wide text-muted-foreground uppercase">{mode === "recurring" ? "Spend in total" : "You pay"}</span>
               <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -389,7 +389,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
                     key={p}
                     onClick={() => setPct(p)}
                     disabled={!(balance > 0)}
-                    className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-bold text-muted-foreground ring-1 ring-white/10 hover:bg-primary/15 hover:text-primary disabled:opacity-40"
+                    className="rounded-full bg-white/5 px-2.5 py-1 text-[11px] font-bold text-muted-foreground ring-1 ring-white/5 hover:bg-primary/15 hover:text-primary disabled:opacity-40"
                   >
                     {p === 1 ? "MAX" : `${p * 100}%`}
                   </button>
@@ -415,7 +415,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
           </div>
 
           {/* Buy */}
-          <div className="rounded-[1.6rem] bg-background/35 p-4 ring-1 ring-white/10">
+          <div className="rounded-[1.6rem] bg-background/35 p-4 ring-1 ring-white/5">
             <div className="mb-3 flex items-center justify-between text-xs">
               <span className="font-semibold tracking-wide text-muted-foreground uppercase">{mode === "limit" ? "You receive · at your price" : mode === "recurring" ? "You buy" : "You receive"}</span>
               <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -500,7 +500,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
 
         {/* Recurring schedule */}
         {mode === "recurring" && (
-          <div className="space-y-3 rounded-3xl bg-card/70 p-4 text-sm border border-white/10">
+          <div className="space-y-3 rounded-3xl bg-card/70 p-4 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-muted-foreground">Buy every</span>
               <div className="flex gap-1">
@@ -534,7 +534,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
 
       {/* Quote details (market) */}
       {mode === "market" && rawIn > 0n && (
-        <div className="mt-3 space-y-2.5 rounded-3xl bg-card/60 p-4 text-sm ring-1 ring-white/10">
+        <div className="mt-3 space-y-2.5 rounded-3xl bg-card/60 p-4 text-sm ring-1 ring-white/5">
           {quote.isError ? (
             <p className="flex items-center gap-2 text-destructive-foreground">
               <AlertCircle className="h-4 w-4" /> Couldn't get a quote. Check your connection and try again.
@@ -595,14 +595,14 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
           className={`relative flex min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-full py-4 text-base font-bold transition ${
             ctaEnabled
               ? "bg-gradient-to-r from-sky-300 via-primary to-cyan-300 text-primary-foreground shadow-[0_12px_32px_-10px] shadow-primary/70 active:scale-[0.99]"
-              : "bg-card/80 text-muted-foreground ring-1 ring-white/10"
+              : "bg-card/80 text-muted-foreground ring-1 ring-white/5"
           }`}
         >
           {ctaEnabled && <span className="suish-shine pointer-events-none absolute inset-0" />}
           {status.kind === "pending" && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}
           <span className="truncate">{ctaLabel}</span>
         </button>
-        <button onClick={() => setPad(!pad)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-card/80 ring-1 ring-white/10" aria-label={pad ? "Hide keypad" : "Show keypad"}>
+        <button onClick={() => setPad(!pad)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-card/80 ring-1 ring-white/5" aria-label={pad ? "Hide keypad" : "Show keypad"}>
           {pad ? <ChevronDown className="h-5 w-5" /> : <ChevronUp className="h-5 w-5" />}
         </button>
       </div>
@@ -626,7 +626,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
                   [<Undo2 key="u" />, "Cancel anytime", "Get the rest back"],
                 ]
             ).map(([icon, title, sub], i) => (
-              <div key={i} className="rounded-2xl bg-card/50 px-2 py-2.5 ring-1 ring-white/10">
+              <div key={i} className="rounded-2xl bg-card/50 px-2 py-2.5 ring-1 ring-white/5">
                 <span className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-primary [&_svg]:h-3.5 [&_svg]:w-3.5">{icon}</span>
                 <p className="text-xs font-bold">{title}</p>
                 <p className="text-[10px] leading-tight text-muted-foreground">{sub}</p>
@@ -779,7 +779,7 @@ function RoutePicker({ q, choice, onChoose, decimals, symbol, age, refreshing }:
               key={o.id}
               disabled={disabled}
               onClick={() => onChoose(o.id)}
-              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary/15 ring-1 ring-primary/50" : "bg-white/[0.04] ring-1 ring-white/10 hover:bg-white/[0.07]"}`}
+              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary/15 ring-1 ring-primary/50" : "bg-white/[0.04] ring-1 ring-white/5 hover:bg-white/[0.07]"}`}
             >
               <span className={`block text-[11px] font-semibold ${on ? "text-primary" : "text-muted-foreground"}`}>{o.label}</span>
               <span className="block truncate text-sm font-bold tabular-nums">{o.out}</span>

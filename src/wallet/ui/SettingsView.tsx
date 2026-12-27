@@ -446,7 +446,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
             </button>
           </div>
         </div>
-        <ul className="divide-y divide-dashed divide-white/10 overflow-hidden rounded-3xl bg-card/70 ring-1 ring-white/10">
+        <ul className="divide-y divide-dashed divide-white/10 overflow-hidden rounded-3xl bg-card/70 ring-1 ring-white/5">
           {list.map((a) => (
             <WalletRow
               key={a.id}
@@ -464,7 +464,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Security</h2>
-        <div className="divide-y divide-white/5 overflow-hidden rounded-3xl bg-card/70 ring-1 ring-white/10">
+        <div className="divide-y divide-white/5 overflow-hidden rounded-3xl bg-card/70 ring-1 ring-white/5">
           <label className="flex items-center gap-3 px-4 py-3.5 text-sm">
             <Timer className="h-5 w-5 text-primary" />
             <span className="flex-1 font-medium">Auto-lock</span>
@@ -490,7 +490,7 @@ export function SettingsView({ goTo }: { goTo?: (t: string) => void }) {
 
       <section>
         <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">Network</h2>
-        <div className="grid grid-cols-2 gap-1 rounded-full bg-card/70 p-1 ring-1 ring-white/10">
+        <div className="grid grid-cols-2 gap-1 rounded-full bg-card/70 p-1 ring-1 ring-white/5">
           {(["mainnet", "testnet"] as Network[]).map((n) => (
             <button key={n} onClick={() => setNetwork(n)} className={`rounded-full py-2.5 text-sm capitalize ${network === n ? "bg-primary font-semibold text-primary-foreground" : "text-muted-foreground"}`}>
               {n}

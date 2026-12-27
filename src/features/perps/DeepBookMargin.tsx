@@ -89,7 +89,7 @@ export function DeepBookMargin() {
 
   return (
     <div className="space-y-4">
-      <details className="group rounded-2xl bg-card/50 px-3.5 py-2.5 text-sm border border-white/10">
+      <details className="group rounded-2xl bg-card/50 px-3.5 py-2.5 text-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between text-muted-foreground">
           <span>
             Trade the real coin with up to <b className="text-foreground">{MAX_LEVERAGE}x</b> on DeepBook
@@ -105,7 +105,7 @@ export function DeepBookMargin() {
       {pools.isPending ? (
         <div className="h-14 animate-pulse rounded-2xl bg-card/60" />
       ) : pools.data?.length === 0 ? (
-        <p className="rounded-3xl bg-card/60 p-4 text-center text-sm text-muted-foreground border border-white/10">No DeepBook pools have margin enabled right now.</p>
+        <p className="rounded-3xl bg-card/60 p-4 text-center text-sm text-muted-foreground">No DeepBook pools have margin enabled right now.</p>
       ) : (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {pools.data?.map((k) => (
@@ -118,7 +118,7 @@ export function DeepBookMargin() {
       )}
 
       {selected && (
-        <div className="space-y-4 rounded-3xl bg-card/70 p-4 border border-white/10">
+        <div className="space-y-4 rounded-3xl bg-card/70 p-4">
           <div className="flex items-center justify-between">
             <p className="flex min-w-0 items-center gap-2.5 font-bold">
               <PairIcons base={poolBase(selected)} size={26} />
@@ -177,7 +177,7 @@ export function DeepBookMargin() {
         {positions.isPending && managers.isPending ? (
           <div className="h-20 animate-pulse rounded-2xl bg-card/60" />
         ) : (positions.data ?? []).length === 0 ? (
-          <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground border border-white/10">No margin positions.</p>
+          <p className="rounded-3xl bg-card/50 p-4 text-center text-sm text-muted-foreground">No margin positions.</p>
         ) : (
           positions.data!.map((p) => <MarginCard key={p.managerId} p={p} owner={owner} managers={managers.data ?? {}} lotSize={info.data?.lotSize ?? 0.01} onDone={refresh} />)
         )}
@@ -210,7 +210,7 @@ function MarginCard({ p, owner, managers, lotSize, onDone }: { p: MarginPosition
   }
 
   return (
-    <div className="rounded-3xl bg-card/60 p-4 border border-white/10">
+    <div className="rounded-3xl bg-card/60 p-4">
       <div className="flex items-center justify-between">
         <p className="font-semibold">
           {poolBase(p.poolKey)}/USDC{" "}

@@ -100,7 +100,7 @@ export function TokenPage({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-background lg:left-64 lg:border-l lg:border-white/10" role="dialog" aria-label={`${symbol} details`}>
+    <div className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-background lg:left-64 lg:border-l lg:border-white/5" role="dialog" aria-label={`${symbol} details`}>
       <div className="mx-auto max-w-md pb-28 lg:max-w-6xl lg:px-4 lg:pb-12">
         {/* Header */}
         <div className="sticky top-0 z-10 flex items-center gap-3 bg-background/90 px-4 py-3 backdrop-blur lg:py-5">
@@ -196,7 +196,7 @@ export function TokenPage({
 
           {/* Side column: Buy panel (desktop) and your balance */}
           <div className="lg:sticky lg:top-20 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:space-y-4 lg:self-start lg:pt-2">
-            <section className="hidden rounded-3xl border border-white/10 bg-card/70 p-4 lg:block">
+            <section className="hidden rounded-3xl border border-white/5 bg-card/70 p-4 lg:block">
               <p className="text-sm font-semibold">Trade {symbol}</p>
               <p className="mt-0.5 text-xs text-muted-foreground">Buy right here with USDC or SUI. You review every trade before signing.</p>
               <div className="mt-4 grid gap-2">
@@ -212,7 +212,7 @@ export function TokenPage({
             </section>
             {/* Your position */}
             {holding && holding.amount > 0 && (
-              <section className="mx-4 mt-4 rounded-3xl bg-card/70 p-4 lg:mx-0 lg:mt-0 border border-white/10">
+              <section className="mx-4 mt-4 rounded-3xl bg-card/70 p-4 lg:mx-0 lg:mt-0">
                 <p className="text-xs text-muted-foreground">Your balance</p>
                 <div className="mt-1 flex items-baseline justify-between">
                   <p className="text-xl font-bold tabular-nums">

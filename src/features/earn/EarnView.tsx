@@ -102,7 +102,7 @@ export function EarnView() {
             <button
               key={t.id}
               onClick={() => pick(t.id)}
-              className={`rounded-3xl p-3.5 text-left transition ${on ? "bg-primary/15 ring-2 ring-primary" : "bg-card/60 ring-1 ring-white/10"}`}
+              className={`rounded-3xl p-3.5 text-left transition ${on ? "bg-primary/15 ring-2 ring-primary" : "bg-card/60 ring-1 ring-white/5"}`}
             >
               <span className={`flex h-9 w-9 items-center justify-center rounded-2xl [&_svg]:h-5 [&_svg]:w-5 ${on ? "bg-primary text-primary-foreground" : "bg-accent text-primary"}`}>
                 {t.icon}
@@ -121,7 +121,7 @@ export function EarnView() {
         network === "mainnet" ? (
           <LiquidStaking holdings={holdings} apy={net.data?.baseApy ?? null} />
         ) : (
-          <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground border border-white/10">Liquid staking runs on mainnet. Switch networks in Settings.</p>
+          <p className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">Liquid staking runs on mainnet. Switch networks in Settings.</p>
         )
       ) : (
         <NativeStaking holdings={holdings} />
@@ -139,7 +139,7 @@ function Calculator({ apy, balance, price }: { apy: number; balance: number; pri
   const year = amt * apy;
   const chips = [...(mine ? [mine] : []), ...PRESETS.filter((p) => p !== mine)].slice(0, 4);
   return (
-    <section className="rounded-3xl bg-card/60 p-4 ring-1 ring-white/10">
+    <section className="rounded-3xl bg-card/60 p-4 ring-1 ring-white/5">
       <div className="flex items-center justify-between">
         <p className="font-semibold">Rewards calculator</p>
         <p className="text-xs text-muted-foreground">at {pct(apy)}</p>

@@ -31,7 +31,7 @@ export function YetiLoader({ label, compact }: { label?: string; compact?: boole
 /** Empty state with a little snowy scene instead of a grey box. */
 export function SnowyEmpty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="relative mt-2 overflow-hidden rounded-3xl bg-gradient-to-b from-card/80 to-card/40 px-5 pt-7 pb-5 text-center ring-1 ring-white/10">
+    <div className="relative mt-2 overflow-hidden rounded-3xl bg-gradient-to-b from-card/80 to-card/40 px-5 pt-7 pb-5 text-center ring-1 ring-white/5">
       <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-10 w-full text-white/[0.06]" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden>
         <path d="M0 26 C60 12 120 30 200 20 C280 10 340 28 400 18 V40 H0Z" fill="currentColor" />
       </svg>

@@ -192,7 +192,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           {mode.data === "retired" ? "DeepBook upgraded Predict. Betting is paused in Suish until we update; prices below are still live." : "DeepBook Predict isn't taking bets right now. Prices below are still live."}
         </div>
       )}
-      <div className="flex items-center justify-between rounded-2xl bg-card/60 px-4 py-3 ring-1 ring-white/10">
+      <div className="flex items-center justify-between rounded-2xl bg-card/60 px-4 py-3 ring-1 ring-white/5">
         <div>
           <p className="text-[11px] text-muted-foreground">Predict balance</p>
           <p className="text-lg font-bold tabular-nums">{formatUsd(predictBal)}</p>
@@ -379,7 +379,7 @@ function RoundCard({ market, board, now, featured, onPick }: { market: { id: str
   const left = Number(market.expiryMs) - now;
   const upPct = board ? Math.round((board.up / (board.up + board.down)) * 100) : 50;
   return (
-    <section className={`rounded-3xl p-4 ring-1 ${featured ? "bg-gradient-to-b from-card to-card/70 ring-primary/25" : "bg-card/70 ring-white/10"}`}>
+    <section className={`rounded-3xl p-4 ring-1 ${featured ? "bg-gradient-to-b from-card to-card/70 ring-primary/25" : "bg-card/70 ring-white/5"}`}>
       <div className="flex items-start gap-3">
         <TokenIcon src={logoForSymbol(market.underlying)} symbol={market.underlying ?? "?"} size={40} />
         <div className="min-w-0 flex-1">
@@ -414,7 +414,7 @@ function RoundCard({ market, board, now, featured, onPick }: { market: { id: str
 }
 
 function Notice({ text }: { text: string }) {
-  return <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground border border-white/10">{text}</div>;
+  return <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">{text}</div>;
 }
 
 function SideButton({ side, price, active, onClick }: { side: Side; price?: number; active: boolean; onClick: () => void }) {

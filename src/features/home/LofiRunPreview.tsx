@@ -106,7 +106,7 @@ export function LofiRunPreview({ onOpen }: { onOpen: () => void }) {
           <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
         </button>
         {board.data?.prize && (
-          <p className="flex items-center gap-1.5 border-t border-white/10 bg-amber-300/10 px-3.5 py-2 text-xs text-amber-200">
+          <p className="flex items-center gap-1.5 border-t border-white/5 bg-amber-300/10 px-3.5 py-2 text-xs text-amber-200">
             <Trophy className="h-3.5 w-3.5" /> {board.data.prize}
           </p>
         )}
@@ -117,7 +117,7 @@ export function LofiRunPreview({ onOpen }: { onOpen: () => void }) {
 
 function Chip({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-sm ring-1 ring-white/10">
+    <span className="flex min-w-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-sm ring-1 ring-white/5">
       {icon}
       <span className="text-[11px] text-white/55">{label}</span>
       <span className="truncate font-bold tabular-nums">{value}</span>
