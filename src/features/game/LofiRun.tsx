@@ -60,35 +60,37 @@ export function LofiRun({ goTo }: { goTo: (t: string) => void }) {
     open("home");
   };
 
+  const heroWorld = (() => {
+    try {
+      const id = localStorage.getItem("suish.gameMap");
+      return MAPS.some((m) => m.id === id) ? id! : MAPS[0].id;
+    } catch {
+      return MAPS[0].id;
+    }
+  })();
   const top = board.data?.top.slice(0, 5) ?? [];
   const myRank = board.data?.mine?.rank;
 
   return (
     <div className="space-y-5">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border shadow-xl">
-        <div className="flex h-56 sm:h-72">
-          {MAPS.map((m) => (
-            <div key={m.id} className="relative h-full min-w-0 flex-1 overflow-hidden">
-              <div className="absolute inset-0 [&>svg]:h-full [&>svg]:w-full [&>svg]:object-cover">
-                <WorldArt m={m} />
-              </div>
-            </div>
-          ))}
+      {/* Hero: a real frame from the selected world */}
+      <section className="overflow-hidden rounded-3xl border bg-card shadow-xl">
+        <div className="relative aspect-[5/2] overflow-hidden">
+          <img src={`/game/worlds/${heroWorld}.webp`} alt="" draggable={false} className="lofi-kenburns h-full w-full object-cover" />
+          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-card to-transparent" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
-        <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end gap-4 p-4 text-white sm:p-6">
-          <div className="rounded-[22px] bg-black/30 p-1 shadow-2xl ring-1 ring-white/20 backdrop-blur">
-            <YetiMark size={76} badge="game" />
+        <div className="relative z-10 flex flex-wrap items-end gap-4 p-4 pt-0 sm:p-6 sm:pt-0">
+          <div className="relative -mt-9 rounded-[22px] bg-card p-1 shadow-2xl">
+            <YetiMark size={68} badge="game" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-white/70">Game · in Suish</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-muted-foreground">Game · in Suish</p>
             <h1 className="text-3xl font-black italic leading-none tracking-tight sm:text-4xl">LOFI RUN</h1>
-            <p className="mt-1 text-sm text-white/80">Sled through 7 worlds. Same course for everyone each week.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Sled through 7 worlds. Same course for everyone each week.</p>
           </div>
           <button
             onClick={() => open()}
-            className="suish-shine flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-8 py-3.5 text-lg font-black text-primary-foreground shadow-lg shadow-primary/30 transition hover:scale-[1.02] active:scale-[0.98] sm:w-auto"
+            className="suish-shine flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-8 py-3.5 text-lg font-black text-primary-foreground shadow-lg transition hover:scale-[1.02] active:scale-[0.98] sm:w-auto"
           >
             <Play className="h-5 w-5 fill-current" /> PLAY
           </button>
