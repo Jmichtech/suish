@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Lock, MessageCircle, Search, SquarePen, Trash2, X } from "lucide-react";
 import type { Chat } from "./history";
@@ -40,7 +40,7 @@ const stamp = (t: number) =>
     : new Date(t).toLocaleDateString([], { month: "short", day: "numeric" });
 
 /** The list itself: shared by the desktop sidebar and the mobile slide-in page. */
-function HistoryList({ api, onPicked, onClose }: { api: HistoryApi; onPicked?: () => void; onClose?: () => void }) {
+export function HistoryList({ api, onPicked, onClose, header, flat }: { api: HistoryApi; onPicked?: () => void; onClose?: () => void; header?: ReactNode; flat?: boolean }) {
   const [q, setQ] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
@@ -57,6 +57,7 @@ function HistoryList({ api, onPicked, onClose }: { api: HistoryApi; onPicked?: (
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {header ?? (
       <div className="flex shrink-0 items-center justify-between px-1 pb-3">
         <h2 className="text-base font-semibold">Chats</h2>
         {onClose && (
@@ -65,13 +66,18 @@ function HistoryList({ api, onPicked, onClose }: { api: HistoryApi; onPicked?: (
           </button>
         )}
       </div>
+      )}
 
       <button
         onClick={() => {
           api.newChat();
           onPicked?.();
         }}
-        className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground active:scale-[0.98]"
+        className={
+          flat
+            ? "flex shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold hover:bg-accent"
+            : "flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground active:scale-[0.98]"
+        }
       >
         <SquarePen className="h-4 w-4" /> New chat
       </button>
@@ -157,15 +163,6 @@ function HistoryList({ api, onPicked, onClose }: { api: HistoryApi; onPicked?: (
         )}
       </div>
     </div>
-  );
-}
-
-/** Desktop: a fixed column beside the chat. */
-export function HistorySidebar({ api }: { api: HistoryApi }) {
-  return (
-    <aside className="hidden h-[calc(100dvh-6.5rem)] rounded-3xl bg-card p-3 lg:sticky lg:top-20 lg:block" aria-label="Chat history">
-      <HistoryList api={api} />
-    </aside>
   );
 }
 
