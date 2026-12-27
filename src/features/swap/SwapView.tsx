@@ -778,11 +778,11 @@ function RoutePicker({ q, choice, onChoose, decimals, symbol, age, refreshing }:
               key={o.id}
               disabled={disabled}
               onClick={() => onChoose(o.id)}
-              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary" : "bg-white/[0.04] ring-white/5 hover:bg-white/[0.07]"}`}
+              className={`rounded-2xl px-2.5 py-2 text-left transition disabled:opacity-40 ${on ? "bg-primary text-primary-foreground" : "bg-background hover:bg-accent"}`}
             >
-              <span className={`block text-[11px] font-semibold ${on ? "text-primary" : "text-muted-foreground"}`}>{o.label}</span>
+              <span className={`block text-[11px] font-semibold ${on ? "" : "text-muted-foreground"}`}>{o.label}</span>
               <span className="block truncate text-sm font-bold tabular-nums">{o.out}</span>
-              <span className={`block truncate text-[10px] ${o.sub.startsWith("-") ? "text-amber-300" : "text-muted-foreground"}`}>{o.id === "auto" ? o.sub : o.sub === "Best price" ? `✓ ${o.sub}` : o.sub}</span>
+              <span className={`block truncate text-[10px] ${on ? "font-medium" : o.sub.startsWith("-") ? "text-amber-300" : "text-muted-foreground"}`}>{o.id === "auto" ? o.sub : o.sub === "Best price" ? `✓ ${o.sub}` : o.sub}</span>
             </button>
           );
         })}
