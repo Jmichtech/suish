@@ -323,7 +323,9 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           New round every few minutes
         </span>
       </div>
-      {list.length > 1 && <p className="-mt-1 px-1 text-xs text-muted-foreground">Each round has one fixed target. Rounds can share a target; what differs is when each one settles.</p>}
+      {list.length > 1 && <p className="-mt-1 px-1 text-xs text-muted-foreground">
+        Each round has one fixed target. Rounds can share a target; what differs is when each one settles.<span className="hidden lg:inline"> Click a round to bet on it on the right.</span>
+      </p>}
       {markets.isPending && [0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-card/60" />)}
       {markets.isError && <Notice text="Couldn't load rounds. Try again in a moment." />}
       {!markets.isPending && !list.length && !markets.isError && <Notice text="No open rounds right now. New ones start every few minutes." />}
@@ -338,6 +340,11 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
             index={i}
             total={Math.min(list.length, 5)}
             gapMin={i ? Math.round((Number(m.expiryMs) - Number(list[0].expiryMs)) / 60_000) : 0}
+            onSelect={() => {
+              setSelectedId(m.id);
+              setPlaced(null);
+              setError(null);
+            }}
             onPick={(sd) => {
               setSelectedId(m.id);
               setSide(sd);
@@ -421,17 +428,22 @@ function Shell({ children, goTo }: { children: React.ReactNode; goTo: (t: string
 }
 
 /** One round, Jupiter-style: question, target, odds bar and Up/Down buttons. */
-function RoundCard({ market, board, now, featured, index, total, gapMin, onPick }: { market: { id: string; underlying?: string | null; expiryMs: bigint | number | string }; board?: { strikeUsd: number; up: number; down: number; upOpen: boolean; downOpen: boolean }; now: number; featured?: boolean; index: number; total: number; gapMin: number; onPick: (s: Side) => void }) {
+function RoundCard({ market, board, now, featured, index, total, gapMin, onPick, onSelect }: { market: { id: string; underlying?: string | null; expiryMs: bigint | number | string }; board?: { strikeUsd: number; up: number; down: number; upOpen: boolean; downOpen: boolean }; now: number; featured?: boolean; index: number; total: number; gapMin: number; onPick: (s: Side) => void; onSelect: () => void }) {
   const left = Number(market.expiryMs) - now;
   const upPct = board ? Math.round((board.up / (board.up + board.down)) * 100) : 50;
   return (
-    <section className={`rounded-3xl p-4 ${featured ? "bg-gradient-to-b from-card to-card/70" : "bg-card/70 ring-white/5"}`}>
+    // On desktop the whole card picks the round for the bet slip on the right; on phones the Up/Down buttons open the bet sheet.
+    <section
+      onClick={onSelect}
+      className={`rounded-3xl border-2 bg-card p-4 lg:cursor-pointer ${featured ? "lg:border-primary" : "border-transparent lg:hover:border-border"} ${featured ? "border-transparent" : ""}`}
+    >
       <div className="mb-3 flex items-center gap-2 text-[11px] font-bold tracking-wide uppercase">
         <span className="rounded-md bg-foreground px-2 py-0.5 text-background">
           Round {index + 1}
           {total > 1 ? ` of ${total}` : ""}
         </span>
         <span className="text-muted-foreground">{index === 0 ? "Closes first" : `Closes ${gapMin} min after round 1`}</span>
+        {featured && <span className="ml-auto hidden rounded-md bg-primary px-2 py-0.5 text-primary-foreground lg:inline">In your bet slip</span>}
       </div>
       <div className="flex items-start gap-3">
         <TokenIcon src={logoForSymbol(market.underlying)} symbol={market.underlying ?? "?"} size={40} />
@@ -454,11 +466,11 @@ function RoundCard({ market, board, now, featured, index, total, gapMin, onPick 
         <div className="rounded-full bg-success transition-all duration-500" style={{ width: `${upPct}%` }} />
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <button onClick={() => onPick("up")} disabled={board ? !board.upOpen : false} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3 font-bold text-background active:scale-[0.98] disabled:opacity-40">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 lg:hidden">
+        <button onClick={(e) => (e.stopPropagation(), onPick("up"))} disabled={board ? !board.upOpen : false} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3 font-bold text-background active:scale-[0.98] disabled:opacity-40">
           <ArrowUpRight className="h-4 w-4" /> {board && !board.upOpen ? "Up closed" : `Up ${board ? cents(board.up) : ""}`}
         </button>
-        <button onClick={() => onPick("down")} disabled={board ? !board.downOpen : false} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.62_0.2_25)] py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
+        <button onClick={(e) => (e.stopPropagation(), onPick("down"))} disabled={board ? !board.downOpen : false} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.62_0.2_25)] py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
           <ArrowDownRight className="h-4 w-4" /> {board && !board.downOpen ? "Down closed" : `Down ${board ? cents(board.down) : ""}`}
         </button>
       </div>
