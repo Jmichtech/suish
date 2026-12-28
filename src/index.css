@@ -124,3 +124,18 @@ input[type="number"] {
 @keyframes suish-pulse-k { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-primary) 55%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }
 .suish-pulse { animation: suish-pulse-k 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .suish-pulse { animation: none; } }
+
+/* Live price ticks: flash green on an uptick, red on a downtick, then settle. */
+@keyframes price-flash-up {
+  0%, 40% { color: oklch(0.8 0.18 160); }
+  100% { color: inherit; }
+}
+@keyframes price-flash-down {
+  0%, 40% { color: oklch(0.7 0.21 25); }
+  100% { color: inherit; }
+}
+.price-flash-up { animation: price-flash-up 900ms ease-out; }
+.price-flash-down { animation: price-flash-down 900ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .price-flash-up, .price-flash-down { animation-duration: 1ms; }
+}

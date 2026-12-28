@@ -16,7 +16,7 @@ const clock = (ms: number) => {
  * ticks, with the round's fixed target drawn across it, so you can judge Up or Down while you bet.
  */
 export function PredictChart({ underlying, target, expiryMs, label, compact }: { underlying: string; target: number | null; expiryMs: number | null; label?: string; compact?: boolean }) {
-  const markets = useQuery({ queryKey: ["af-markets"], queryFn: fetchMarkets, refetchInterval: 5_000, staleTime: 3_000 });
+  const markets = useQuery({ queryKey: ["af-markets"], queryFn: fetchMarkets, refetchInterval: 3_000, staleTime: 2_000 });
   const perp = markets.data?.find((p) => marketBase(p) === underlying);
   const candles = useQuery({
     queryKey: ["predict-chart", perp?.marketId],
@@ -54,6 +54,15 @@ export function PredictChart({ underlying, target, expiryMs, label, compact }: {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  // Flash the price green or red on every tick, like a trading screen.
+  const prev = useRef<number | null>(null);
+  const [flash, setFlash] = useState<{ dir: "up" | "down"; n: number } | null>(null);
+  useEffect(() => {
+    if (live == null) return;
+    if (prev.current != null && live !== prev.current) setFlash((f) => ({ dir: live > prev.current! ? "up" : "down", n: (f?.n ?? 0) + 1 }));
+    prev.current = live;
+  }, [live]);
 
   const H = compact ? 120 : 200;
   const price = live ?? points[points.length - 1]?.v ?? null;
@@ -111,7 +120,12 @@ export function PredictChart({ underlying, target, expiryMs, label, compact }: {
           <TokenIcon src={logoForSymbol(underlying)} symbol={underlying} size={compact ? 30 : 36} />
           <div>
             <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{underlying} live{label ? ` · ${label}` : ""}</p>
-            <p className={`${compact ? "text-lg" : "text-2xl"} font-bold tabular-nums`}>{price != null ? fmt(price) : "…"}</p>
+            <p
+              key={flash?.n ?? 0}
+              className={`${compact ? "text-lg" : "text-2xl"} font-bold tabular-nums ${flash ? (flash.dir === "up" ? "price-flash-up" : "price-flash-down") : ""}`}
+            >
+              {price != null ? fmt(price) : "…"}
+            </p>
           </div>
         </div>
         <div className="text-right">
