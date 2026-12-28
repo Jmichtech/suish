@@ -182,7 +182,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
       // Never sign an old price: refresh first if the quote is close to expiring.
       const fresh = pickQuote(await freshQuote(quote.data!, () => quote.refetch().then((r) => r.data)), route);
       const tx = await buildSwapTx(fresh, wallet.active.address, slippage);
-      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [fromType] }, note: { title: "Swap", via: `${ROUTER_LABEL[fresh.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
+      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [fromType] }, demo: { changes: [{ coinType: fromType, amount: -rawIn }, { coinType: toType, amount: BigInt(fresh.returnAmountWithDecimal || "0") }] }, note: { title: "Swap", via: `${ROUTER_LABEL[fresh.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       queryClient.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {

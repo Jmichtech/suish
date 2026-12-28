@@ -81,7 +81,7 @@ export function QuickBuySheet({ open, onClose, buyType, symbol, iconUrl }: { ope
     try {
       const fresh = await freshQuote(quote.data, () => quote.refetch().then((r) => r.data));
       const tx = await buildSwapTx(fresh, wallet.active.address, SLIPPAGE);
-      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [pay.type] }, note: { title: `Bought ${symbol}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
+      const { digest } = await wallet.signAndExecute(tx, { expect: { out: [pay.type] }, demo: { changes: [{ coinType: pay.type, amount: -raw }, { coinType: buyType, amount: BigInt(fresh.returnAmountWithDecimal || "0") }] }, note: { title: `Bought ${symbol}`, via: `${ROUTER_LABEL[quote.data.source]} router`, detail: fresh.dexes.length ? `Route: ${fresh.dexes.join(" + ")}` : undefined } });
       setStatus({ kind: "done", digest });
       qc.invalidateQueries({ queryKey: ["portfolio"] });
     } catch (e) {

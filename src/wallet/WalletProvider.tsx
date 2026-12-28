@@ -1,4 +1,5 @@
 import { saveTxNote, type TxNote } from "../lib/txNotes";
+import { DEMO_ACCOUNT_ID, demoKeypair, demoNotice, demoPreview, exitDemo, isDemo, type DemoFlow } from "../demo/demo";
 import type { FeeLine } from "../lib/fees";
 import { canReview, requestReview, simulateForReview, type TxExpect } from "./txReview";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -71,7 +72,7 @@ interface WalletCtx {
   /** Signs and executes with the active account. Pass `{ events: true }` to get the tx events back. */
   signAndExecute: (
     tx: Transaction,
-    opts?: { events?: boolean; created?: boolean; note?: TxNote; expect?: TxExpect; review?: boolean; fee?: FeeLine },
+    opts?: { events?: boolean; created?: boolean; note?: TxNote; expect?: TxExpect; review?: boolean; fee?: FeeLine; demo?: DemoFlow },
   ) => Promise<{ digest: string; events?: { eventType: string; bcs: Uint8Array }[]; created?: { id: string; type: string }[] }>;
   /** The active account's keypair, for protocols that need to sign their own requests (e.g. perps). */
   getActiveKeypair: () => Keypair;
@@ -454,7 +455,49 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meta, status, persist, lock, saveMeta, client]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  // Demo mode: a sample wallet with a throwaway key. Nothing is ever signed or sent.
+  const demoValue = useMemo<WalletCtx | null>(() => {
+    if (!isDemo()) return null;
+    const kp = demoKeypair();
+    const acct: AccountInfo = { id: DEMO_ACCOUNT_ID, name: "Demo wallet", address: kp.toSuiAddress(), kind: "privateKey" };
+    const notInDemo = async () => {
+      throw new Error("Not available in demo mode. Create a wallet to use this.");
+    };
+    return {
+      ...value,
+      status: "unlocked",
+      accounts: [acct],
+      active: acct,
+      autoLockMinutes: 0,
+      lock: exitDemo,
+      resetWallet: exitDemo,
+      setActive: () => undefined,
+      addAccount: notInDemo,
+      importAccount: notInDemo,
+      removeAccount: notInDemo,
+      renameAccount: notInDemo,
+      revealMnemonic: notInDemo,
+      exportPrivateKey: notInDemo,
+      accountLayout: () => null,
+      // Sample chats stay readable in this tab only.
+      sealPrivate: async (v) => JSON.stringify(v),
+      openPrivate: async <T,>(sealed: string) => JSON.parse(sealed) as T,
+      getActiveKeypair: () => kp,
+      async signAndExecute(_tx, opts) {
+        if (opts?.review !== false && canReview() && !(await requestReview(demoPreview(opts)))) {
+          const err = new Error("You cancelled the transaction.");
+          err.name = "UserCancelled";
+          throw err;
+        }
+        demoNotice();
+        const err = new Error("Demo: nothing was signed or sent.");
+        err.name = "UserCancelled";
+        throw err;
+      },
+    };
+  }, [value]);
+
+  return <Ctx.Provider value={demoValue ?? value}>{children}</Ctx.Provider>;
 }
 
 export function useWallet() {

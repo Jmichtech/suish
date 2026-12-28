@@ -2,6 +2,7 @@
  * Yeti Connect, wallet side: owner calls to /api/agent, each signed by the active Sui key
  * (signing a personal message is local and free; nothing goes on-chain).
  */
+import { demoOwnerCall, isDemo } from "../../demo/demo";
 import type { Keypair } from "@mysten/sui/cryptography";
 import { api } from "../../lib/api";
 
@@ -48,6 +49,7 @@ const sha256 = async (s: string) => Array.from(new Uint8Array(await crypto.subtl
 const ownerMessage = (action: string, address: string, time: number, payloadHash: string) => `Suish · Yeti Connect\naction: ${action}\naddress: ${address}\ntime: ${time}\npayload: ${payloadHash}`;
 
 export async function ownerCall<T>(keypair: Keypair, action: string, payload: Record<string, unknown> = {}): Promise<T> {
+  if (isDemo()) return (await demoOwnerCall(action)) as T;
   const address = keypair.toSuiAddress();
   const time = Date.now();
   const body = JSON.stringify(payload);
@@ -65,6 +67,7 @@ export async function ownerCall<T>(keypair: Keypair, action: string, payload: Re
 /** Remember locally whether this account uses Yeti Connect, so the inbox only polls when needed. */
 const FLAG = (addr: string) => `suish.agentKeys.${addr}`;
 export const usesConnect = (addr: string) => {
+  if (isDemo()) return true;
   try {
     return localStorage.getItem(FLAG(addr)) === "1";
   } catch {

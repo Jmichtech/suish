@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, KeyRound, Loader2, Plus, ShieldAlert } from "lucide-react";
+import { enterDemo } from "../../demo/demo";
+import { ArrowLeft, Check, Copy, Download, Eye, EyeOff, KeyRound, Loader2, Plus, ShieldAlert, Play } from "lucide-react";
 import { useWallet } from "../WalletProvider";
 import { isValidMnemonic, isValidPrivateKey, newMnemonic } from "../keys";
 import { copySecret } from "../../lib/clipboard";
@@ -98,6 +99,9 @@ export function Onboarding() {
           </button>
           <button onClick={() => setStep("import-secret")} className="flex w-full items-center justify-center gap-2 rounded-xl border bg-card py-3 font-semibold">
             <Download className="h-5 w-5" /> I already have a wallet
+          </button>
+          <button onClick={enterDemo} className="flex w-full items-center justify-center gap-2 py-2 text-sm font-semibold text-primary">
+            <Play className="h-4 w-4" /> Try the demo, no money needed
           </button>
         </div>
         <p className="mt-8 max-w-xs text-xs text-muted-foreground">Self-custody: your keys are encrypted and stored only on this device. Suish never sees them.</p>

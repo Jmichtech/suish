@@ -112,6 +112,7 @@ export function SendSheet({
       const { digest } = await wallet.signAndExecute(tx, {
         expect: { out: [token.coinType] },
         fee: feeLine,
+        demo: { changes: [{ coinType: token.coinType, amount: -(balance + (feeLine?.amount ?? 0n)) }] },
         note: { title: `Sent ${token.symbol}`, via: gasless ? "Gasless transfer" : "Direct transfer" },
       });
       setReviewing(false);

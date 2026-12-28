@@ -1,4 +1,5 @@
 import { bcs } from "@mysten/sui/bcs";
+import { isDemo } from "../demo/demo";
 import { normalizeSuiAddress } from "@mysten/sui/utils";
 import { Transaction, coinWithBalance } from "@mysten/sui/transactions";
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
@@ -96,6 +97,7 @@ export interface StakePosition {
 }
 
 export async function fetchStakes(client: SuiGrpcClient, owner: string): Promise<StakePosition[]> {
+  if (isDemo()) return [];
   const out: StakePosition[] = [];
   let cursor: string | null = null;
   do {

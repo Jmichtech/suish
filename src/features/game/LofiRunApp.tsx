@@ -2,6 +2,7 @@
  * Lofi Run as a full-screen app inside the wallet: its own home screen, worlds, leaderboard,
  * shop and settings, then the run itself with pause and a results screen. Exit returns to the wallet.
  */
+import { isDemo } from "../../demo/demo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Box, Crown, Ghost, Globe2, Home, Palette, Pause, Play, RotateCcw, Settings2, Share2, Snowflake, Square, Trophy, X } from "lucide-react";
@@ -138,7 +139,7 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
   const myRank = board.data?.mine?.rank;
 
   const startSession = useCallback(() => {
-    if (!wallet.active) return;
+    if (!wallet.active || isDemo()) return;
     session.current = fetch(api("/api/game"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "start", address: wallet.active.address }) })
       .then((r) => r.json())
       .then((d) => d.token ?? null)
@@ -147,6 +148,7 @@ export function LofiRunApp({ goTo, onExit, initialScreen = "home" }: { goTo: (t:
 
   const submitScore = useCallback(
     async (s: number, f: number, run: Replay) => {
+      if (isDemo()) return setRank({ text: "Demo run: not ranked. Create a wallet to join the weekly race.", ok: true });
       const token = await session.current;
       session.current = null;
       if (!token || s <= 0 || !wallet.active) return;

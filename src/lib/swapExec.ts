@@ -1,4 +1,5 @@
 import { Transaction } from "@mysten/sui/transactions";
+import { isDemo } from "../demo/demo";
 import type { RouterCompleteTradeRoute } from "aftermath-ts-sdk";
 import type { RouterDataV3 } from "@cetusprotocol/aggregator-sdk";
 import { getAftermath } from "./aftermath";
@@ -174,6 +175,7 @@ async function dryRun(tx: Transaction, quote: SwapQuote, account: string, slippa
  * Cetus routes are test-run for free first; if one fails, nothing is signed and Cetus is paused briefly.
  */
 export async function buildSwapTx(quote: SwapQuote, account: string, slippage: number): Promise<Transaction> {
+  if (isDemo()) return new Transaction(); // demo wallet holds no coins; nothing is signed
   if (quoteAge(quote) > QUOTE_TTL_MS) throw new Error("Quote expired. Get a new price and try again.");
   if (quote.source === "cetus" && quote.cetus) {
     const coinOut = quote.cetus.paths[quote.cetus.paths.length - 1].target;

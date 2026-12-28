@@ -1,4 +1,5 @@
 import { normalizeStructTag, normalizeSuiAddress } from "@mysten/sui/utils";
+import { demoReceipt, isDemoDigest } from "../demo/demo";
 import { getClient, getGraphQLClient, type Network } from "../wallet/network";
 import { getTxNote, type TxNote } from "./txNotes";
 
@@ -40,6 +41,7 @@ const big = (v: string | number | null | undefined) => {
 
 /** Full receipt for one transaction, seen from `me`. Tries the fullnode first, then the indexer. */
 export async function fetchReceipt(digest: string, network: Network, me: string): Promise<Receipt> {
+  if (isDemoDigest(digest)) return demoReceipt(digest, network, me);
   const include = { balanceChanges: true, effects: true, events: true, transaction: true } as const;
   let res;
   try {

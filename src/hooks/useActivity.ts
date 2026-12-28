@@ -3,6 +3,7 @@ import { normalizeStructTag, normalizeSuiAddress } from "@mysten/sui/utils";
 import { useWallet } from "../wallet/WalletProvider";
 import { getGraphQLClient, useNetwork } from "../wallet/network";
 import { SUI_TYPE } from "./usePortfolio";
+import { demoActivity, isDemo } from "../demo/demo";
 
 export interface ActivityItem {
   digest: string;
@@ -26,6 +27,7 @@ export function useActivity(limit = 25) {
     refetchInterval: 30_000,
     retry: 1,
     queryFn: async (): Promise<ActivityItem[]> => {
+      if (isDemo()) return demoActivity();
       const me = normalizeSuiAddress(active!.address);
       const opts = { filter: { affectedAddress: me }, order: "descending" as const, limit, include: { balanceChanges: true, events: true } as const };
       // Indexer (GraphQL) first; the fullnode's streaming history scan is the fallback.

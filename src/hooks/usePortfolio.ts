@@ -4,6 +4,7 @@ import { useNetwork } from "../wallet/network";
 import { useQuery } from "@tanstack/react-query";
 import { normalizeStructTag } from "@mysten/sui/utils";
 import { getPriceInfo } from "../lib/prices";
+import { DEMO_BALANCES, KNOWN_DECIMALS, isDemo } from "../demo/demo";
 import { toDecimal } from "../lib/format";
 
 export const SUI_TYPE = normalizeStructTag("0x2::sui::SUI");
@@ -36,7 +37,8 @@ export function usePortfolio() {
 
       const balances: { coinType: string; balance: string }[] = [];
       let cursor: string | null = null;
-      do {
+      if (isDemo()) balances.push(...DEMO_BALANCES);
+      else do {
         const page = await client.core.listBalances({ owner: account.address, cursor });
         balances.push(...page.balances);
         cursor = page.hasNextPage ? page.cursor : null;
@@ -63,7 +65,7 @@ export function usePortfolio() {
 
       const holdings = nonZero.map((b, i) => {
         const meta = metas[i];
-        const decimals = meta?.decimals ?? (b.coinType === SUI_TYPE ? 9 : 0);
+        const decimals = meta?.decimals ?? KNOWN_DECIMALS[b.coinType] ?? (b.coinType === SUI_TYPE ? 9 : 0);
         const amount = toDecimal(b.balance, decimals);
         const priceUsd = prices[b.coinType]?.price ?? null;
         return {

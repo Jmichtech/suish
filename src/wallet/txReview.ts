@@ -23,6 +23,8 @@ export interface TxExpect {
 }
 
 export interface TxPreview {
+  /** Demo mode: a sample preview, nothing will be signed. */
+  demo?: boolean;
   /** Simulation ran and the transaction would succeed. */
   ok: boolean;
   /** Simulation itself couldn't run (network), as opposed to the transaction failing. */

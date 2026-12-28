@@ -1,4 +1,5 @@
 import { PerpetualsOrderSide, type PerpetualsAccount, type PerpetualsAccountCap, type PerpetualsMarket, type PerpetualsPosition } from "aftermath-ts-sdk";
+import { demoPerpsAccount, isDemo } from "../demo/demo";
 import type { Transaction } from "@mysten/sui/transactions";
 import { USDC_TYPE } from "./tokens";
 import { getAftermath } from "./aftermath";
@@ -48,6 +49,8 @@ export async function fetchMarkets(): Promise<PerpetualsMarket[]> {
 }
 
 export async function fetchAccount(walletAddress: string): Promise<{ cap: PerpetualsAccountCap | null; account: PerpetualsAccount | null }> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  if (isDemo()) return demoPerpsAccount() as any;
   const p = await perps();
   const { accountCaps } = await p.getOwnedAccountCaps({ walletAddress, collateralCoinTypes: [COLLATERAL] });
   const cap = accountCaps.find((c) => !c.isAgent) ?? accountCaps[0];

@@ -3,6 +3,8 @@ import { AgentRequestsBell } from "./features/agent/RequestsBell";
 import { usesConnect } from "./features/agent/api";
 import { ReceiptHost } from "./features/receipt/Receipt";
 import { TxReviewHost } from "./features/review/TxReview";
+import { DemoBadge, DemoNoticeHost } from "./demo/DemoUI";
+import { isDemo } from "./demo/demo";
 import { YetiFeatureIcon, YetiMark, type YetiBadge } from "./components/YetiMark";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { ArrowLeftRight, CandlestickChart, ChevronRight, Compass, Home, Lock, Settings, Sprout } from "lucide-react";
@@ -195,6 +197,7 @@ function App() {
           )}
           {unlocked && (
             <div className="flex items-center gap-1">
+              {isDemo() && <DemoBadge />}
               {network !== "mainnet" && <span className="mr-1 rounded-full bg-accent px-2 py-0.5 text-[10px] text-amber-300 uppercase">{network}</span>}
               <button
                 onClick={() => goTo("yeti")}
@@ -282,6 +285,7 @@ function App() {
       )}
       {unlocked && <ReceiptHost />}
       {unlocked && <TxReviewHost />}
+      {isDemo() && <DemoNoticeHost />}
     </div>
   );
 }

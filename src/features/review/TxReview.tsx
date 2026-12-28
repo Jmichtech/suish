@@ -84,7 +84,7 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-lg font-bold leading-tight">{p.note?.title ?? "Review transaction"}</span>
-            <span className="block text-xs text-muted-foreground">{p.ok ? `Simulated on Sui${p.note?.via ? ` · ${p.note.via}` : ""}. This is what will happen.` : p.unreachable ? "Couldn't simulate this transaction." : "This transaction would fail."}</span>
+            <span className="block text-xs text-muted-foreground">{p.demo ? "Demo preview with sample amounts. Nothing will be signed." : p.ok ? `Simulated on Sui${p.note?.via ? ` · ${p.note.via}` : ""}. This is what will happen.` : p.unreachable ? "Couldn't simulate this transaction." : "This transaction would fail."}</span>
           </span>
           <button onClick={() => onAnswer(false)} aria-label="Cancel" className="rounded-full p-1.5 text-muted-foreground hover:bg-accent">
             <X className="h-5 w-5" />
@@ -173,7 +173,7 @@ function TxReviewSheet({ p, onAnswer }: { p: TxPreview; onAnswer: (ok: boolean) 
             Cancel
           </button>
           <button onClick={() => onAnswer(true)} disabled={!canSign} className="rounded-full bg-primary py-3 font-bold text-primary-foreground disabled:opacity-40">
-            {blocked || strictBlock ? "Can't sign" : "Sign"}
+            {blocked || strictBlock ? "Can't sign" : p.demo ? "Sign (demo)" : "Sign"}
           </button>
         </div>
       </div>
