@@ -45,6 +45,7 @@ function widthFor(tab: Tab, unlocked: boolean) {
   if (tab === "trade") return "max-w-xl xl:max-w-6xl";
   if (tab === "yeti") return "max-w-xl lg:max-w-none";
   if (tab === "game") return "max-w-xl lg:max-w-5xl xl:max-w-6xl";
+  if (tab === "predict") return "max-w-xl lg:max-w-5xl";
   return "max-w-xl lg:max-w-2xl";
 }
 

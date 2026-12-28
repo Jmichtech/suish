@@ -4,7 +4,6 @@ import {
   cost,
   describePredictError,
   predict,
-  snapStrike,
   type ActiveMarket,
 } from "@mysten/deepbook-v3/predict";
 import { getClient } from "../wallet/network";
@@ -31,26 +30,39 @@ export async function tradeableMarkets(): Promise<ActiveMarket[]> {
 }
 
 export interface Board {
-  /** What the descriptor carries: the window's reference price, or a strike near even odds. */
-  strike: number | "reference";
+  /** Every round keeps one fixed target for its whole life: the window's reference price. */
+  strike: "reference";
   strikeUsd: number;
   up: number;
   down: number;
+  /** False once the odds for that side leave the market's entry band (too late to bet that side). */
+  upOpen: boolean;
+  downOpen: boolean;
+}
+
+/** Each market's entry band (the odds DeepBook still accepts bets at), cached per market. */
+const bands = new Map<string, Promise<{ min: number; max: number }>>();
+function entryBand(base: { underlying: string; expiryMs: bigint | number | string; marketId: string }) {
+  let b = bands.get(base.marketId);
+  if (!b) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    b = P().read.feePolicy(base as any)
+      .then((f) => ({ min: Number(f.minEntryProbability) / 1e9, max: Number(f.maxEntryProbability) / 1e9 }))
+      .catch(() => ({ min: 0.01, max: 0.99 }));
+    bands.set(base.marketId, b);
+  }
+  return b;
 }
 
 /**
- * Prices for one market. Uses the window's reference price ("BTC above $X?") while its odds are
- * inside the entry band; once the price runs away from it, switches to a strike near 50/50.
+ * Prices for one round at its fixed target ("BTC above $X at 4:55?"). The target never moves:
+ * the odds do. When the odds for a side leave the entry band, that side closes for new bets.
  */
 export async function boardFor(m: ActiveMarket): Promise<Board> {
   const base = { underlying: m.underlying!, expiryMs: m.expiryMs, marketId: m.id };
-  const ref = await P().read.price({ ...base, strike: "reference" });
-  if (ref.up >= 0.28 && ref.up <= 0.72) return { strike: "reference", strikeUsd: m.referencePrice!, ...ref };
-  const pricer = await P().read.pricer(base);
-  const atm = pricer.strikeAtProbability(0.5);
-  if (atm == null) return { strike: "reference", strikeUsd: m.referencePrice!, ...ref };
-  const strike = snapStrike(atm, m.admissionTickSize);
-  return { strike, strikeUsd: strike, up: pricer.up(strike), down: pricer.down(strike) };
+  const [ref, band] = await Promise.all([P().read.price({ ...base, strike: "reference" }), entryBand(base)]);
+  const inBand = (p: number) => p >= band.min && p <= band.max;
+  return { strike: "reference", strikeUsd: m.referencePrice!, up: ref.up, down: ref.down, upOpen: inBand(ref.up), downOpen: inBand(ref.down) };
 }
 
 // ── Saved bets ────────────────────────────────────────────────────────────

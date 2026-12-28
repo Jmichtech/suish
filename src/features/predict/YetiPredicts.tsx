@@ -4,9 +4,10 @@ import { TradeTabs } from "../../components/TradeTabs";
 import { TokenIcon } from "../../components/TokenIcon";
 import { logoForSymbol } from "../../lib/logos";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sheet } from "../../components/Sheet";
-import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Loader2, Share2, Timer, Trophy, Wallet, XCircle } from "lucide-react";
+import { PredictChart } from "./PredictChart";
+import { AlertCircle, ArrowDownRight, ArrowUpRight, CheckCircle2, Loader2, Share2, Timer, Trophy, Wallet, X, XCircle } from "lucide-react";
 import { ShareSheet } from "../../components/ShareSheet";
 import { useWallet } from "../../wallet/WalletProvider";
 import { useNetwork } from "../../wallet/network";
@@ -184,77 +185,16 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
 
   const timeLeft = market ? Number(market.expiryMs) - now : 0;
   const b = board.data;
-
-  return (
-    <Shell goTo={goTo}>
-      {tradingOff && (
-        <div className="mb-3 rounded-2xl bg-accent px-4 py-3 text-sm text-amber-300">
-          {mode.data === "retired" ? "DeepBook upgraded Predict. Betting is paused in Suish until we update; prices below are still live." : "DeepBook Predict isn't taking bets right now. Prices below are still live."}
-        </div>
-      )}
-      <div className="flex items-center justify-between rounded-2xl bg-card/60 px-4 py-3 ring-1 ring-white/5">
-        <div>
-          <p className="text-[11px] text-muted-foreground">Predict balance</p>
-          <p className="text-lg font-bold tabular-nums">{formatUsd(predictBal)}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[11px] text-muted-foreground">Wallet USDC</p>
-          <p className="font-semibold tabular-nums">{formatUsd(walletUsdc)}</p>
-        </div>
-        {predictBal > 0.01 && !step && (
-          <button onClick={withdraw} className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
-            Withdraw
-          </button>
-        )}
-      </div>
-
-      {/* Rounds, one card each like Jupiter's prediction markets */}
-      <div className="flex items-center justify-between px-1">
-        <h2 className="text-lg font-bold">Open rounds</h2>
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-          </span>
-          New round every few minutes
-        </span>
-      </div>
-      {list.length > 1 && <p className="-mt-1 px-1 text-xs text-muted-foreground">Rounds can share a target price. What differs is when each one settles: pick the end time you want.</p>}
-      {markets.isPending && [0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-card/60" />)}
-      {markets.isError && <Notice text="Couldn't load rounds. Try again in a moment." />}
-      {!markets.isPending && !list.length && !markets.isError && <Notice text="No open rounds right now. New ones start every few minutes." />}
-      <div className="space-y-3">
-        {list.slice(0, 5).map((m, i) => (
-          <RoundCard
-            key={m.id}
-            market={m}
-            board={boards[i]?.data}
-            now={now}
-            featured={i === 0}
-            index={i}
-            total={Math.min(list.length, 5)}
-            gapMin={i ? Math.round((Number(m.expiryMs) - Number(list[0].expiryMs)) / 60_000) : 0}
-            onPick={(sd) => {
-              setSelectedId(m.id);
-              setSide(sd);
-              setPlaced(null);
-              setError(null);
-              setBetOpen(true);
-            }}
-          />
-        ))}
-      </div>
-
-      <Sheet
-        open={betOpen && !!market}
-        title={market ? `${market.underlying} Up or Down · ends ${endsAt(Number(market.expiryMs))}` : "Place a bet"}
-        onClose={() => {
-          if (step) return;
-          setBetOpen(false);
-          setPlaced(null);
-          setError(null);
-        }}
-      >
+  const sideOpen = !b || !side ? true : side === "up" ? b.upOpen : b.downOpen;
+  const closeBet = () => {
+    if (step) return;
+    setBetOpen(false);
+    setPlaced(null);
+    setError(null);
+  };
+  const betTitle = market ? `${market.underlying} Up or Down · ends ${endsAt(Number(market.expiryMs))}` : "Place a bet";
+  const betBody = (
+    <>
         {market && (
           <div>
           <p className="text-center text-sm text-muted-foreground">Will {market.underlying} be above</p>
@@ -265,8 +205,8 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           </p>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
-            <SideButton side="up" price={b?.up} active={side === "up"} onClick={() => setSide("up")} />
-            <SideButton side="down" price={b?.down} active={side === "down"} onClick={() => setSide("down")} />
+            <SideButton side="up" price={b?.up} active={side === "up"} closed={b ? !b.upOpen : false} onClick={() => setSide("up")} />
+            <SideButton side="down" price={b?.down} active={side === "down"} closed={b ? !b.downOpen : false} onClick={() => setSide("down")} />
           </div>
 
           <div className="mt-5">
@@ -303,7 +243,7 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           ) : (
             <button
               onClick={placeBet}
-              disabled={tradingOff || !side || !b || !!step || timeLeft < 20_000}
+              disabled={tradingOff || !side || !b || !sideOpen || !!step || timeLeft < 20_000}
               className={`mt-4 w-full rounded-full py-4 text-base font-bold disabled:opacity-40 ${side === "down" ? "bg-[oklch(0.62_0.2_25)] text-white" : "bg-success text-background"}`}
             >
               {step ? (
@@ -314,6 +254,8 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
                 "Pick Up or Down"
               ) : timeLeft < 20_000 ? (
                 "Round closing — pick the next"
+              ) : !sideOpen ? (
+                "Too late for this side — pick another round"
               ) : (
                 `Bet ${formatUsd(amt || 0)} on ${side === "up" ? "UP" : "DOWN"}`
               )}
@@ -336,7 +278,107 @@ export function YetiPredicts({ goTo }: { goTo: (t: string) => void }) {
           )}
           </div>
         )}
-      </Sheet>
+    </>
+  );
+
+  return (
+    <Shell goTo={goTo}>
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-6">
+      <div className="space-y-4">
+      {tradingOff && (
+        <div className="mb-3 rounded-2xl bg-accent px-4 py-3 text-sm text-amber-300">
+          {mode.data === "retired" ? "DeepBook upgraded Predict. Betting is paused in Suish until we update; prices below are still live." : "DeepBook Predict isn't taking bets right now. Prices below are still live."}
+        </div>
+      )}
+      <div className="flex items-center justify-between rounded-2xl bg-card/60 px-4 py-3 ring-1 ring-white/5">
+        <div>
+          <p className="text-[11px] text-muted-foreground">Predict balance</p>
+          <p className="text-lg font-bold tabular-nums">{formatUsd(predictBal)}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[11px] text-muted-foreground">Wallet USDC</p>
+          <p className="font-semibold tabular-nums">{formatUsd(walletUsdc)}</p>
+        </div>
+        {predictBal > 0.01 && !step && (
+          <button onClick={withdraw} className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+            Withdraw
+          </button>
+        )}
+      </div>
+
+      {market && (
+        <div className="lg:hidden">
+          <PredictChart underlying={market.underlying!} target={b?.strikeUsd ?? null} expiryMs={Number(market.expiryMs)} label={`Round ${Math.max(1, list.findIndex((m) => m.id === market.id) + 1)}`} />
+        </div>
+      )}
+
+      {/* Rounds, one card each like Jupiter's prediction markets */}
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-lg font-bold">Open rounds</h2>
+        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+          </span>
+          New round every few minutes
+        </span>
+      </div>
+      {list.length > 1 && <p className="-mt-1 px-1 text-xs text-muted-foreground">Each round has one fixed target. Rounds can share a target; what differs is when each one settles.</p>}
+      {markets.isPending && [0, 1].map((i) => <div key={i} className="h-44 animate-pulse rounded-3xl bg-card/60" />)}
+      {markets.isError && <Notice text="Couldn't load rounds. Try again in a moment." />}
+      {!markets.isPending && !list.length && !markets.isError && <Notice text="No open rounds right now. New ones start every few minutes." />}
+      <div className="space-y-3">
+        {list.slice(0, 5).map((m, i) => (
+          <RoundCard
+            key={m.id}
+            market={m}
+            board={boards[i]?.data}
+            now={now}
+            featured={m.id === market?.id}
+            index={i}
+            total={Math.min(list.length, 5)}
+            gapMin={i ? Math.round((Number(m.expiryMs) - Number(list[0].expiryMs)) / 60_000) : 0}
+            onPick={(sd) => {
+              setSelectedId(m.id);
+              setSide(sd);
+              setPlaced(null);
+              setError(null);
+              setBetOpen(true);
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Phone: the bet opens over the page with the live chart on top, so you can watch while you bet. */}
+      {betOpen && market && createPortal(
+        <div className="fixed inset-0 z-[125] flex items-end bg-black/60 lg:hidden" onClick={closeBet}>
+          <div role="dialog" aria-label="Place a bet" className="max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl border bg-background p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-semibold">{betTitle}</h2>
+              <button onClick={closeBet} className="rounded-full p-1.5 text-muted-foreground hover:bg-accent" aria-label="Close">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <PredictChart underlying={market.underlying!} target={b?.strikeUsd ?? null} expiryMs={Number(market.expiryMs)} compact />
+            <div className="mt-4">{betBody}</div>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      </div>
+
+      {/* Desktop: live chart and the bet slip stay side by side with the rounds. */}
+      <aside className="hidden space-y-3 lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:overscroll-contain">
+        {market && <PredictChart underlying={market.underlying!} target={b?.strikeUsd ?? null} expiryMs={Number(market.expiryMs)} label={`Round ${Math.max(1, list.findIndex((m) => m.id === market.id) + 1)}`} compact />}
+        {market && (
+          <section className="rounded-3xl bg-card p-4">
+            <h2 className="mb-3 font-semibold">{betTitle}</h2>
+            {betBody}
+          </section>
+        )}
+      </aside>
+      </div>
 
       <MyBets bets={bets} now={now} network={network} onShare={setShareBet} onClear={() => setBets((cur) => cur.filter((x) => x.status === "pending" || x.status === "filled"))} />
 
@@ -379,7 +421,7 @@ function Shell({ children, goTo }: { children: React.ReactNode; goTo: (t: string
 }
 
 /** One round, Jupiter-style: question, target, odds bar and Up/Down buttons. */
-function RoundCard({ market, board, now, featured, index, total, gapMin, onPick }: { market: { id: string; underlying?: string | null; expiryMs: bigint | number | string }; board?: { strikeUsd: number; up: number; down: number }; now: number; featured?: boolean; index: number; total: number; gapMin: number; onPick: (s: Side) => void }) {
+function RoundCard({ market, board, now, featured, index, total, gapMin, onPick }: { market: { id: string; underlying?: string | null; expiryMs: bigint | number | string }; board?: { strikeUsd: number; up: number; down: number; upOpen: boolean; downOpen: boolean }; now: number; featured?: boolean; index: number; total: number; gapMin: number; onPick: (s: Side) => void }) {
   const left = Number(market.expiryMs) - now;
   const upPct = board ? Math.round((board.up / (board.up + board.down)) * 100) : 50;
   return (
@@ -413,11 +455,11 @@ function RoundCard({ market, board, now, featured, index, total, gapMin, onPick 
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2.5">
-        <button onClick={() => onPick("up")} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3 font-bold text-background active:scale-[0.98]">
-          <ArrowUpRight className="h-4 w-4" /> Up {board ? cents(board.up) : ""}
+        <button onClick={() => onPick("up")} disabled={board ? !board.upOpen : false} className="flex items-center justify-center gap-1.5 rounded-full bg-success py-3 font-bold text-background active:scale-[0.98] disabled:opacity-40">
+          <ArrowUpRight className="h-4 w-4" /> {board && !board.upOpen ? "Up closed" : `Up ${board ? cents(board.up) : ""}`}
         </button>
-        <button onClick={() => onPick("down")} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.62_0.2_25)] py-3 font-bold text-white active:scale-[0.98]">
-          <ArrowDownRight className="h-4 w-4" /> Down {board ? cents(board.down) : ""}
+        <button onClick={() => onPick("down")} disabled={board ? !board.downOpen : false} className="flex items-center justify-center gap-1.5 rounded-full bg-[oklch(0.62_0.2_25)] py-3 font-bold text-white active:scale-[0.98] disabled:opacity-40">
+          <ArrowDownRight className="h-4 w-4" /> {board && !board.downOpen ? "Down closed" : `Down ${board ? cents(board.down) : ""}`}
         </button>
       </div>
     </section>
@@ -428,12 +470,12 @@ function Notice({ text }: { text: string }) {
   return <div className="rounded-3xl bg-card/60 p-6 text-center text-sm text-muted-foreground">{text}</div>;
 }
 
-function SideButton({ side, price, active, onClick }: { side: Side; price?: number; active: boolean; onClick: () => void }) {
+function SideButton({ side, price, active, closed, onClick }: { side: Side; price?: number; active: boolean; closed?: boolean; onClick: () => void }) {
   const up = side === "up";
-  const activeCls = up ? "border-success bg-accent" : "border-destructive bg-accent";
+  const activeCls = up ? "border-success bg-accent" : "border-[oklch(0.62_0.2_25)] bg-accent";
   return (
-    <button onClick={onClick} className={`rounded-2xl border-2 p-3 text-left transition ${active ? activeCls : "border-transparent bg-accent/60"}`}>
-      <span className={`flex items-center gap-1 text-sm font-semibold ${up ? "text-success" : "text-destructive"}`}>
+    <button onClick={onClick} disabled={closed} className={`rounded-2xl border-2 p-3 text-left transition disabled:opacity-40 ${active ? activeCls : "border-transparent bg-accent"}`}>
+      <span className={`flex items-center gap-1 text-sm font-semibold ${up ? "text-success" : "text-destructive-foreground"}`}>
         {up ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
         {up ? "UP" : "DOWN"}
       </span>
