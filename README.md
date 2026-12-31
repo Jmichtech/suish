@@ -12,6 +12,18 @@ AI agents can connect to Suish over MCP and ask your wallet to trade. They never
 
 **[Open Suish](https://suish.vercel.app)** · **[Connect an AI agent](#ai-agent-access-yeti-connect)** · **[Read the security model](#trust-and-security-model)**
 
+## Note for judges
+
+Honest note: I'm a builder, not a presenter, and my [demo video](https://youtu.be/EOtun-zYLAA) doesn't do the app justice. It also runs a little past 5 minutes.
+
+The best way to judge Suish is to try it:
+
+1. Open [suish.vercel.app](https://suish.vercel.app) in a private window.
+2. Tap **Try the demo, no money needed**.
+3. Explore every feature with a sample wallet and live market data. Nothing gets signed.
+
+The rest of this README covers how everything works.
+
 Suish runs on Sui mainnet and was built for CLAY Hackathon III (Lofi the Yeti × Sui). It is experimental software. It holds no user funds, has no access to your keys, and charges no application fee today.
 
 <p align="center">
