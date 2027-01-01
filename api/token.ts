@@ -50,7 +50,9 @@ export async function GET(req: Request): Promise<Response> {
   if (!COIN_TYPE.test(type)) return new Response(JSON.stringify({ error: "bad coin type" }), { status: 400, headers });
 
   try {
-    const id = encodeURIComponent(type);
+    // GeckoTerminal knows native SUI only by its short address (0x2::sui::SUI), not the full 0x000…0002 form.
+    const gtType = /^0x0*2::sui::SUI$/i.test(type) ? "0x2::sui::SUI" : type;
+    const id = encodeURIComponent(gtType);
     // Token + its top pools in one call (was two), plus the info call; 3 calls per page with the chart.
     const [tok, info] = await Promise.all([gt(`/tokens/${id}?include=top_pools`), gt(`/tokens/${id}/info`).catch(() => null)]);
     const t = tok?.data?.attributes ?? {};
@@ -62,7 +64,7 @@ export async function GET(req: Request): Promise<Response> {
     const liquidity = poolList.slice(0, 10).reduce((s, p) => s + (num(p.attributes?.reserve_in_usd) ?? 0), 0);
 
     let points: { t: number; c: number }[] = [];
-    let partial = !info;
+    let partial = !info || t.price_usd == null;
     let change24h: number | null = null;
     if (top) {
       const isBase = String(top.relationships?.base_token?.data?.id ?? "").toLowerCase().endsWith(type.toLowerCase());
@@ -77,6 +79,7 @@ export async function GET(req: Request): Promise<Response> {
         .sort((a, b) => a.t - b.t);
     }
     const price = num(t.price_usd);
+    if (!points.length) partial = true; // never cache an empty chart for long
     if (change24h == null && points.length > 1 && price && tf === "1D") change24h = price / points[0].c - 1;
 
     const i = info?.data?.attributes ?? {};
