@@ -6,7 +6,7 @@
  *
  *   GET /api/token?type=<coin type>&tf=1H|1D|1W|1M|1Y
  */
-const CG_KEY = (process.env.COINGECKO_API_KEY ?? "").trim();
+const CG_KEY = String(((globalThis as any).process?.env ?? {}).COINGECKO_API_KEY ?? "").trim();
 // Same GeckoTerminal data, through CoinGecko's on-chain API when a key is set (own rate limit).
 const GT = CG_KEY ? "https://api.coingecko.com/api/v3/onchain/networks/sui-network" : "https://api.geckoterminal.com/api/v2/networks/sui-network";
 const HEAD: Record<string, string> = CG_KEY ? { accept: "application/json", "x-cg-demo-api-key": CG_KEY } : { accept: "application/json;version=20230302" };

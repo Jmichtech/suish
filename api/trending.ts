@@ -2,7 +2,7 @@
  * Trending tokens on Sui, from GeckoTerminal's trending pools (public, no key).
  * Cached at Vercel's edge for 2 minutes so every visitor shares one upstream call.
  */
-const CG_KEY = (process.env.COINGECKO_API_KEY ?? "").trim();
+const CG_KEY = String(((globalThis as any).process?.env ?? {}).COINGECKO_API_KEY ?? "").trim();
 // Same data through CoinGecko's on-chain API when a free Demo key is set (Suish's own rate limit).
 const BASE = CG_KEY ? "https://api.coingecko.com/api/v3/onchain/networks/sui-network" : "https://api.geckoterminal.com/api/v2/networks/sui-network";
 const HEAD: Record<string, string> = CG_KEY ? { accept: "application/json", "x-cg-demo-api-key": CG_KEY } : { accept: "application/json;version=20230302" };
