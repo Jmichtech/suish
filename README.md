@@ -56,7 +56,7 @@ Suish runs on Sui mainnet and was built for CLAY Hackathon III (Lofi the Yeti ×
 | Product | Implementation |
 |---|---|
 | Wallet | Built-in self-custody wallet. Create a 12-word phrase or import a phrase or private key (Ed25519, Secp256k1, Secp256r1). Several wallets, each with its own balance, rename, backup and remove |
-| Portfolio | Net worth across wallet, staked SUI and perps equity, 24h PnL, holdings, watchlist and trending tokens (GeckoTerminal) |
+| Portfolio | Net worth across wallet, staked SUI and perps equity, 24h PnL, holdings, watchlist and trending tokens |
 | Send and receive | Send to an address or a SuiNS name, receive with a QR code. USDC and other stablecoins on Sui's gasless list send for free, with no SUI needed for gas |
 | Transaction preview | Every transaction runs as a free simulation first. You see what leaves the wallet, what arrives, objects handed over and the network fee. Unexpected outflows are flagged before signing |
 | Swap | Market swaps quoted from Aftermath and Cetus side by side. Pick Auto, Aftermath or Cetus. Quotes expire after 30 seconds and are refreshed before signing |
@@ -184,6 +184,23 @@ curl -s https://suish.vercel.app/api/mcp \
 
 Request tools take an idempotency id, so retrying with the same id never creates a duplicate.
 
+## Data sources
+
+| Data | Source | Backup |
+|---|---|---|
+| Balances, transactions, activity, receipts | Sui mainnet (gRPC and GraphQL) | None needed |
+| Token pages and trending list | CoinGecko on-chain API (GeckoTerminal data) | DefiLlama for price and chart |
+| Prices on Home and in the portfolio | DefiLlama | None |
+| Swap quotes and routes | Aftermath and Cetus routers | The other router |
+| Perps, candles and funding | Aftermath | None |
+| Margin | DeepBook | None |
+| Predictions | DeepBook Predict, settled on the Pyth price | None |
+| Predictions live chart | Aftermath BTC index | None |
+| Staking rates and validators | Sui mainnet, Aftermath and liquid staking protocols | None |
+| Ask Yeti answers | Groq or Anthropic | None |
+
+Without `COINGECKO_API_KEY`, token pages use GeckoTerminal's shared free API, which often rate-limits. DefiLlama then fills in the price and chart, and market cap and holders can be missing for a moment.
+
 ## Technology
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, TanStack Query, lucide-react, three.js
@@ -191,7 +208,7 @@ Request tools take an idempotency id, so retrying with the same id never creates
 - **Trading:** `aftermath-ts-sdk`, `@cetusprotocol/aggregator-sdk`, lightweight-charts
 - **Server:** Vercel functions, Neon Postgres
 - **AI:** Groq or Anthropic for Ask Yeti, MCP for agent access
-- **Market data:** GeckoTerminal, DefiLlama
+- **Market data:** CoinGecko on-chain API (GeckoTerminal data), DefiLlama
 
 ## Repository structure
 
@@ -241,6 +258,7 @@ The wallet, swaps, staking, perps and predictions work with no configuration. As
 | `SUISH_DATABASE_URL` | Lofi Run leaderboard and Yeti Connect (Postgres) | For game and agents |
 | `GAME_SECRET` | Signs game session tokens | For the game |
 | `LOFI_WEEKLY_PRIZE` | Prize text on the leaderboard | No |
+| `COINGECKO_API_KEY` | Token pages and trending (a free CoinGecko Demo key gives Suish its own rate limit) | Recommended |
 | `VITE_SUISH_FEE_BPS` | Optional Suish fee in basis points, capped at 100 (1%) | No. Off when unset |
 | `VITE_SUISH_FEE_VAULT` | Sui address that receives the Suish fee | No. Off when unset |
 
