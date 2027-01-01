@@ -2,7 +2,11 @@
  * Trending tokens on Sui, from GeckoTerminal's trending pools (public, no key).
  * Cached at Vercel's edge for 2 minutes so every visitor shares one upstream call.
  */
-const UPSTREAM = (page: number) => `https://api.geckoterminal.com/api/v2/networks/sui-network/trending_pools?include=base_token,quote_token&page=${page}`;
+const CG_KEY = (process.env.COINGECKO_API_KEY ?? "").trim();
+// Same data through CoinGecko's on-chain API when a free Demo key is set (Suish's own rate limit).
+const BASE = CG_KEY ? "https://api.coingecko.com/api/v3/onchain/networks/sui-network" : "https://api.geckoterminal.com/api/v2/networks/sui-network";
+const HEAD: Record<string, string> = CG_KEY ? { accept: "application/json", "x-cg-demo-api-key": CG_KEY } : { accept: "application/json;version=20230302" };
+const UPSTREAM = (page: number) => `${BASE}/trending_pools?include=base_token,quote_token&page=${page}`;
 const SKIP = new Set(["SUI", "USDC", "USDT", "WUSDC", "WUSDT", "USDY", "AUSD", "BUCK", "FDUSD", "USDB", "SUIUSDT"]);
 
 export interface TrendingToken {
@@ -32,7 +36,7 @@ export async function GET(req: Request): Promise<Response> {
     // Two pages of trending pools (20 each) so the list still has ~25 tokens after de-duplication.
     const pages = await Promise.all(
       [1, 2].map(async (n) => {
-        const r = await fetch(UPSTREAM(n), { headers: { accept: "application/json;version=20230302" } });
+        const r = await fetch(UPSTREAM(n), { headers: HEAD });
         if (!r.ok) {
           if (n === 1) throw new Error(`upstream ${r.status}`);
           return { data: [], included: [] };
