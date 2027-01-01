@@ -190,7 +190,7 @@ Request tools take an idempotency id, so retrying with the same id never creates
 |---|---|---|
 | Balances, transactions, activity, receipts | Sui mainnet (gRPC and GraphQL) | None needed |
 | Token pages and trending list | CoinGecko on-chain API (GeckoTerminal data) | DefiLlama for price and chart |
-| Prices on Home and in the portfolio | DefiLlama | None |
+| Prices on Home and in the portfolio | Aftermath (price), DefiLlama (24h change) | None |
 | Swap quotes and routes | Aftermath and Cetus routers | The other router |
 | Perps, candles and funding | Aftermath | None |
 | Margin | DeepBook | None |
