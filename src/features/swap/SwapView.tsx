@@ -18,7 +18,7 @@ import { TokenIcon } from "../../components/TokenIcon";
 import { Sheet } from "../../components/Sheet";
 import { TokenPicker } from "./TokenPicker";
 import { USDC_TYPE, isCoinType } from "../../lib/tokens";
-import { formatAmount, formatUsd, toDecimal } from "../../lib/format";
+import { floorAmount, formatAmount, formatUsd, toDecimal } from "../../lib/format";
 
 const GAS_BUFFER_SUI = 0.05;
 const SLIPPAGE_PRESETS = [0.001, 0.005, 0.01];
@@ -220,7 +220,7 @@ export function SwapView({ goTo }: { goTo: (t: string) => void }) {
     const max = fromType === SUI_TYPE ? Math.max(0, balance - GAS_BUFFER_SUI) : balance;
     const v = max * p;
     setField("amount");
-    setAmount(v > 0 ? String(Number(v.toFixed(Math.min(fromInfo?.decimals ?? 9, 9)))) : "");
+    setAmount(floorAmount(v, fromInfo?.decimals ?? 9));
   }
   function press(k: PadKey) {
     if (field === "price") setLimitPrice((v) => applyKey(v, k, 9));

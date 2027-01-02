@@ -59,7 +59,8 @@ export async function fetchAccount(walletAddress: string): Promise<{ cap: Perpet
   return { cap, account };
 }
 
-const toRaw = (usdc: number) => BigInt(Math.floor(usdc * 10 ** USDC_DECIMALS));
+// Tiny nudge absorbs float error (0.29 * 1e6 = 289999.99999999994) without ever rounding a real amount up.
+const toRaw = (usdc: number) => BigInt(Math.floor(usdc * 10 ** USDC_DECIMALS + 1e-6));
 
 /** First deposit: creates the perps account and funds it in one transaction. */
 export async function onboardTx(walletAddress: string, usdc: number): Promise<Transaction> {

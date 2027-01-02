@@ -8,7 +8,7 @@ import { isValidSuiAddress, normalizeSuiAddress, parseToUnits } from "@mysten/su
 import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Loader2, ReceiptText } from "lucide-react";
 import { Sheet } from "../components/Sheet";
 import { TokenIcon } from "../components/TokenIcon";
-import { formatAmount, shortAddress } from "../lib/format";
+import { floorAmount, formatAmount, shortAddress } from "../lib/format";
 import { SUI_TYPE, type TokenHolding } from "../hooks/usePortfolio";
 import { FEE_BPS, FEE_ON, FEE_VAULT, feeFor, feeLabel, type FeeLine } from "../lib/fees";
 import { GASLESS_MIN, addGaslessPayments, isGaslessType } from "../lib/gasless";
@@ -92,7 +92,7 @@ export function SendSheet({
     if (!token) return;
     const base = token.coinType === SUI_TYPE ? Math.max(0, token.amount - 0.02) : token.amount;
     const max = FEE_ON ? (base * 10_000) / (10_000 + FEE_BPS) : base;
-    setAmount(String(Number(max.toFixed(Math.min(token.decimals, 9)))));
+    setAmount(floorAmount(max, token.decimals));
   }
 
   async function send() {

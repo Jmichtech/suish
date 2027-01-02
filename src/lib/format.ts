@@ -7,6 +7,15 @@ export function toDecimal(raw: string | bigint, decimals: number): number {
   return Number(whole) + Number(frac) / Number(base);
 }
 
+/** Rounds DOWN to `decimals` places and returns plain text (no "1e-7"), for filling amount inputs. */
+export function floorAmount(value: number, decimals: number): string {
+  if (!(value > 0)) return "";
+  const d = Math.max(0, Math.min(decimals, 9));
+  const f = Math.floor(value * 10 ** d) / 10 ** d;
+  const s = f.toFixed(d);
+  return d ? s.replace(/\.?0+$/, "") : s;
+}
+
 export function formatAmount(value: number, maxDigits = 4): string {
   if (value === 0) return "0";
   if (value < 0.0001) return "<0.0001";

@@ -5,6 +5,35 @@
 
 const AGGREGATOR = "https://aggregator.walrus-mainnet.walrus.space";
 const BLOB_RE = /^[A-Za-z0-9_-]{20,80}$/;
+const MAX_CARD = 3_000_000;
+
+/** Reads the body but stops once it passes `max` bytes. */
+async function readCapped(r: Response, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!r.body) {
+    const b = new Uint8Array(await r.arrayBuffer());
+    return b.byteLength > max ? null : b;
+  }
+  const reader = r.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.byteLength;
+  }
+  return out;
+}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
@@ -15,10 +44,11 @@ export async function GET(req: Request): Promise<Response> {
     if (!BLOB_RE.test(img)) return new Response("Bad blob id", { status: 400 });
     const res = await fetch(`${AGGREGATOR}/v1/blobs/${encodeURIComponent(img)}`);
     if (!res.ok) return new Response("Not found on Walrus", { status: 404 });
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_CARD) return new Response("Not a card", { status: 415 });
+    const bytes = await readCapped(res, MAX_CARD);
     // Only serve real PNGs (magic bytes) so this can't be used to host arbitrary content.
-    const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-    if (!png || bytes.length > 3_000_000) return new Response("Not a card", { status: 415 });
+    const png = !!bytes && bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    if (!bytes || !png) return new Response("Not a card", { status: 415 });
     return new Response(bytes, { headers: { "content-type": "image/png", "cache-control": "public, max-age=31536000, immutable" } });
   }
 
